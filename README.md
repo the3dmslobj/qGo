@@ -1,0 +1,66 @@
+# qGo
+
+Order ahead at the university canteen, pick a pickup slot, and know exactly
+when your food is ready.
+
+> **Core idea:** reduce queue anxiety by giving *certainty* ("ready at
+> 12:42"), not just speed.
+
+A Flutter app with two roles in one app:
+
+- **Students** browse stalls, order, choose a 10-minute pickup slot, track
+  their order live and show a QR code at pickup.
+- **Stall staff** run a live order board, mark items sold out, set capacity,
+  pause orders and scan QR codes to hand orders over.
+
+## Stack
+
+| Layer | Choice |
+|---|---|
+| App | Flutter 3.50, Dart 3.14, Material 3 (`material_ui`) |
+| State | Riverpod 3 with code generation |
+| Routing | go_router with a role-based redirect guard |
+| Backend | Supabase: Auth, Postgres + Row Level Security, Realtime, Edge Functions |
+| Push | Firebase Cloud Messaging (FCM only), sent from a Supabase Edge Function |
+| QR | `qr_flutter` / `mobile_scanner` |
+
+## Project layout
+
+```
+lib/
+  core/        config, theme, router, shared widgets, utils, errors
+  features/    auth, stalls, cart, orders, staff, profile
+               each split into data/ (repositories), domain/ (models),
+               presentation/ (screens, widgets, providers)
+supabase/
+  migrations/  schema, RLS policies, SQL functions
+  seed.sql     demo stalls, menus, slots and staff invite codes
+docs/SETUP.md  every manual setup step
+```
+
+## Getting started
+
+See **[docs/SETUP.md](docs/SETUP.md)**. In short:
+
+```bash
+cp env.example.json env.json   # fill in your Supabase keys
+flutter pub get
+dart run build_runner build
+flutter run --dart-define-from-file=env.json
+```
+
+## Checks
+
+```bash
+flutter analyze
+flutter test
+```
+
+## Build phases
+
+- [x] **1.** Setup, theme, router, Supabase, auth + role routing
+- [ ] **2.** Stalls list, menu, cart
+- [ ] **3.** Slots, transactional ordering, RLS, seed
+- [ ] **4.** Staff board (real-time)
+- [ ] **5.** Live tracker, QR, push notifications
+- [ ] **6.** QR handover, late pickup, edge cases, polish

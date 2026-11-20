@@ -1,0 +1,186 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../errors/app_exception.dart';
+import '../theme/status_colors.dart';
+import '../theme/tokens.dart';
+
+/// Centered spinner with an optional caption, announced to screen readers.
+class LoadingView extends StatelessWidget {
+  const LoadingView({super.key, this.label});
+
+  final String? label;
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: Semantics(
+        liveRegion: true,
+        label: label ?? 'Loading',
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const CircularProgressIndicator(),
+            if (label != null) ...[
+              const SizedBox(height: Gap.lg),
+              Text(label!, style: Theme.of(context).textTheme.bodyMedium),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Friendly illustration-less empty state: icon, title, message, action.
+class EmptyState extends StatelessWidget {
+  const EmptyState({
+    super.key,
+    required this.icon,
+    required this.title,
+    this.message,
+    this.action,
+  });
+
+  final IconData icon;
+  final String title;
+  final String? message;
+  final Widget? action;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Center(
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.all(Gap.xl),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 360),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              ExcludeSemantics(
+                child: CircleAvatar(
+                  radius: 36,
+                  backgroundColor: theme.colorScheme.surfaceContainerHighest,
+                  child: Icon(
+                    icon,
+                    size: 36,
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                ),
+              ),
+              const SizedBox(height: Gap.lg),
+              Text(
+                title,
+                style: theme.textTheme.titleMedium,
+                textAlign: TextAlign.center,
+              ),
+              if (message != null) ...[
+                const SizedBox(height: Gap.sm),
+                Text(
+                  message!,
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                  textAlign: TextAlign.center,
+                ),
+              ],
+              if (action != null) ...[const SizedBox(height: Gap.xl), action!],
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Full-area error with a retry button.
+class ErrorState extends StatelessWidget {
+  const ErrorState({super.key, required this.error, this.onRetry});
+
+  final Object error;
+  final VoidCallback? onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    return EmptyState(
+      icon: Icons.cloud_off_rounded,
+      title: 'Couldn’t load this',
+      message: friendlyError(error),
+      action: onRetry == null
+          ? null
+          : FilledButton.tonalIcon(
+              onPressed: onRetry,
+              icon: const Icon(Icons.refresh_rounded),
+              label: const Text('Try again'),
+            ),
+    );
+  }
+}
+
+/// Inline error banner for forms (e.g. "wrong password").
+class ErrorBanner extends StatelessWidget {
+  const ErrorBanner({super.key, required this.message});
+
+  final String message;
+
+  @override
+  Widget build(BuildContext context) {
+    final tone = context.tone(StatusTone.danger);
+    return Semantics(
+      liveRegion: true,
+      child: Container(
+        padding: const EdgeInsets.all(Gap.md),
+        decoration: BoxDecoration(
+          color: tone.container,
+          borderRadius: const BorderRadius.all(Radius.circular(Radii.md)),
+        ),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Icon(Icons.error_outline_rounded, color: tone.onContainer),
+            const SizedBox(width: Gap.md),
+            Expanded(
+              child: Text(message, style: TextStyle(color: tone.onContainer)),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Renders an [AsyncValue] with consistent loading / error / empty states.
+///
+/// Keeps showing previous data while refreshing, so lists don't flash.
+class AsyncValueView<T> extends StatelessWidget {
+  const AsyncValueView({
+    super.key,
+    required this.value,
+    required this.data,
+    this.isEmpty,
+    this.empty,
+    this.onRetry,
+    this.loadingLabel,
+  });
+
+  final AsyncValue<T> value;
+  final Widget Function(T data) data;
+  final bool Function(T data)? isEmpty;
+  final Widget? empty;
+  final VoidCallback? onRetry;
+  final String? loadingLabel;
+
+  @override
+  Widget build(BuildContext context) {
+    if (value.hasValue) {
+      final v = value.requireValue;
+      if (empty != null && (isEmpty?.call(v) ?? false)) return empty!;
+      return data(v);
+    }
+    if (value.hasError) {
+      return ErrorState(error: value.error!, onRetry: onRetry);
+    }
+    return LoadingView(label: loadingLabel);
+  }
+}

@@ -1,0 +1,279 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../../core/errors/app_exception.dart';
+import '../../../core/theme/tokens.dart';
+import '../../../core/utils/validators.dart';
+import '../../../core/widgets/state_views.dart';
+import '../data/auth_repository.dart';
+import 'auth_controller.dart';
+import 'widgets/qgo_wordmark.dart';
+
+enum _Mode { signIn, signUp }
+
+class SignInScreen extends ConsumerStatefulWidget {
+  const SignInScreen({super.key});
+
+  @override
+  ConsumerState<SignInScreen> createState() => _SignInScreenState();
+}
+
+class _SignInScreenState extends ConsumerState<SignInScreen> {
+  final _formKey = GlobalKey<FormState>();
+  final _name = TextEditingController();
+  final _email = TextEditingController();
+  final _password = TextEditingController();
+  _Mode _mode = _Mode.signIn;
+  bool _obscure = true;
+
+  /// Set after sign-up when Supabase requires email confirmation.
+  String? _confirmationSentTo;
+
+  @override
+  void dispose() {
+    _name.dispose();
+    _email.dispose();
+    _password.dispose();
+    super.dispose();
+  }
+
+  AuthController get _auth => ref.read(authControllerProvider.notifier);
+
+  Future<void> _submitEmail() async {
+    FocusScope.of(context).unfocus();
+    if (!_formKey.currentState!.validate()) return;
+    if (_mode == _Mode.signIn) {
+      await _auth.signInWithEmail(_email.text, _password.text);
+      return; // Router navigates when the session appears.
+    }
+    final result = await _auth.signUpWithEmail(
+      email: _email.text,
+      password: _password.text,
+      displayName: _name.text,
+    );
+    if (result == SignUpResult.needsEmailConfirmation && mounted) {
+      setState(() => _confirmationSentTo = _email.text.trim());
+    }
+  }
+
+  void _switchMode(_Mode mode) {
+    _auth.clearError();
+    setState(() {
+      _mode = mode;
+      _confirmationSentTo = null;
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final state = ref.watch(authControllerProvider);
+    final busy = state.isLoading;
+    final theme = Theme.of(context);
+    final isSignUp = _mode == _Mode.signUp;
+
+    return Scaffold(
+      body: SafeArea(
+        child: Center(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(Gap.screen),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: kMaxContentWidth),
+              child: AutofillGroup(
+                child: Form(
+                  key: _formKey,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      const SizedBox(height: Gap.xl),
+                      const Center(child: QgoWordmark(size: 56)),
+                      const SizedBox(height: Gap.md),
+                      Text(
+                        'Order ahead. Know exactly when it’s ready.',
+                        textAlign: TextAlign.center,
+                        style: theme.textTheme.bodyLarge?.copyWith(
+                          color: theme.colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                      const SizedBox(height: Gap.xxl),
+                      OutlinedButton.icon(
+                        onPressed: busy ? null : _auth.signInWithGoogle,
+                        icon: const Icon(Icons.g_mobiledata_rounded, size: 32),
+                        label: const Text('Continue with Google'),
+                      ),
+                      const SizedBox(height: Gap.xl),
+                      const _OrDivider(),
+                      const SizedBox(height: Gap.xl),
+                      SegmentedButton<_Mode>(
+                        segments: const [
+                          ButtonSegment(
+                            value: _Mode.signIn,
+                            label: Text('Sign in'),
+                          ),
+                          ButtonSegment(
+                            value: _Mode.signUp,
+                            label: Text('Create account'),
+                          ),
+                        ],
+                        selected: {_mode},
+                        showSelectedIcon: false,
+                        onSelectionChanged: busy
+                            ? null
+                            : (s) => _switchMode(s.first),
+                      ),
+                      const SizedBox(height: Gap.lg),
+                      if (_confirmationSentTo != null) ...[
+                        _ConfirmEmailNotice(email: _confirmationSentTo!),
+                        const SizedBox(height: Gap.lg),
+                      ],
+                      if (isSignUp) ...[
+                        TextFormField(
+                          controller: _name,
+                          enabled: !busy,
+                          textInputAction: TextInputAction.next,
+                          textCapitalization: TextCapitalization.words,
+                          autofillHints: const [AutofillHints.name],
+                          decoration: const InputDecoration(
+                            labelText: 'Your name',
+                            prefixIcon: Icon(Icons.badge_outlined),
+                          ),
+                          validator: Validators.displayName,
+                        ),
+                        const SizedBox(height: Gap.md),
+                      ],
+                      TextFormField(
+                        controller: _email,
+                        enabled: !busy,
+                        keyboardType: TextInputType.emailAddress,
+                        textInputAction: TextInputAction.next,
+                        autocorrect: false,
+                        autofillHints: const [AutofillHints.email],
+                        decoration: const InputDecoration(
+                          labelText: 'University email',
+                          prefixIcon: Icon(Icons.alternate_email_rounded),
+                        ),
+                        validator: Validators.email,
+                      ),
+                      const SizedBox(height: Gap.md),
+                      TextFormField(
+                        controller: _password,
+                        enabled: !busy,
+                        obscureText: _obscure,
+                        textInputAction: TextInputAction.done,
+                        autofillHints: [
+                          isSignUp
+                              ? AutofillHints.newPassword
+                              : AutofillHints.password,
+                        ],
+                        onFieldSubmitted: (_) => _submitEmail(),
+                        decoration: InputDecoration(
+                          labelText: 'Password',
+                          helperText: isSignUp ? 'At least 8 characters' : null,
+                          prefixIcon: const Icon(Icons.lock_outline_rounded),
+                          suffixIcon: IconButton(
+                            tooltip: _obscure
+                                ? 'Show password'
+                                : 'Hide password',
+                            onPressed: () =>
+                                setState(() => _obscure = !_obscure),
+                            icon: Icon(
+                              _obscure
+                                  ? Icons.visibility_outlined
+                                  : Icons.visibility_off_outlined,
+                            ),
+                          ),
+                        ),
+                        validator: Validators.password,
+                      ),
+                      const SizedBox(height: Gap.lg),
+                      if (state.hasError) ...[
+                        ErrorBanner(message: friendlyError(state.error!)),
+                        const SizedBox(height: Gap.lg),
+                      ],
+                      FilledButton(
+                        onPressed: busy ? null : _submitEmail,
+                        child: busy
+                            ? const SizedBox.square(
+                                dimension: 22,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2.5,
+                                  semanticsLabel: 'Signing in',
+                                ),
+                              )
+                            : Text(isSignUp ? 'Create account' : 'Sign in'),
+                      ),
+                      const SizedBox(height: Gap.xl),
+                      Text(
+                        'Stall staff: sign in with your own account, then '
+                        'enter your stall’s invite code in Profile.',
+                        textAlign: TextAlign.center,
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: theme.colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _OrDivider extends StatelessWidget {
+  const _OrDivider();
+
+  @override
+  Widget build(BuildContext context) {
+    final color = Theme.of(context).colorScheme.onSurfaceVariant;
+    return Row(
+      children: [
+        const Expanded(child: Divider()),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: Gap.md),
+          child: Text('or use email', style: TextStyle(color: color)),
+        ),
+        const Expanded(child: Divider()),
+      ],
+    );
+  }
+}
+
+class _ConfirmEmailNotice extends StatelessWidget {
+  const _ConfirmEmailNotice({required this.email});
+
+  final String email;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Semantics(
+      liveRegion: true,
+      child: Container(
+        padding: const EdgeInsets.all(Gap.md),
+        decoration: BoxDecoration(
+          color: scheme.primaryContainer,
+          borderRadius: const BorderRadius.all(Radius.circular(Radii.md)),
+        ),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Icon(
+              Icons.mark_email_read_outlined,
+              color: scheme.onPrimaryContainer,
+            ),
+            const SizedBox(width: Gap.md),
+            Expanded(
+              child: Text(
+                'Check $email for a confirmation link, then come back and sign in.',
+                style: TextStyle(color: scheme.onPrimaryContainer),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
