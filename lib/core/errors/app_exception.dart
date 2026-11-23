@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:http/http.dart' show ClientException;
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 /// An error that is safe to show to the user as-is.
@@ -22,9 +23,7 @@ class AppException implements Exception {
 /// (e.g. `invalid_invite`). Those are mapped here so copy stays consistent.
 String friendlyError(Object error) {
   if (error is AppException) return error.message;
-  if (error is SocketException || error is TimeoutException) {
-    return "You're offline or the connection is slow. Check your internet and try again.";
-  }
+  if (isNetworkError(error)) return kOfflineMessage;
   if (error is AuthException) return _authMessage(error);
   if (error is PostgrestException) {
     return _serverCodeMessages[error.message] ??
@@ -44,9 +43,23 @@ String _authMessage(AuthException e) {
     'weak_password' => 'Choose a stronger password (at least 8 characters).',
     'over_request_rate_limit' || 'over_email_send_rate_limit' =>
       'Too many attempts. Please wait a minute and try again.',
-    _ => e.message.isNotEmpty ? e.message : 'Sign-in failed. Please try again.',
+    // Never show raw server text: it's technical and sometimes English-only.
+    _ => 'Sign-in failed. Please try again.',
   };
 }
+
+const kOfflineMessage =
+    'You\u2019re offline or the connection is slow. '
+    'Check your internet and try again.';
+
+/// True for "couldn't reach the server" failures on any platform.
+/// Supabase wraps these differently on mobile (SocketException) and web
+/// (ClientException "Failed to fetch"), and Auth wraps both again.
+bool isNetworkError(Object error) =>
+    error is SocketException ||
+    error is TimeoutException ||
+    error is ClientException ||
+    error is AuthRetryableFetchException;
 
 /// Codes raised by our SQL functions (`raise exception '<code>'`).
 const _serverCodeMessages = <String, String>{

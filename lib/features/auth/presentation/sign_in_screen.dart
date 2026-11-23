@@ -127,6 +127,9 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
                       ],
                       if (isSignUp) ...[
                         TextFormField(
+                          // Stable keys keep each field's error with it when
+                          // the name field appears/disappears.
+                          key: const ValueKey('name'),
                           controller: _name,
                           enabled: !busy,
                           textInputAction: TextInputAction.next,
@@ -141,6 +144,7 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
                         const SizedBox(height: Gap.md),
                       ],
                       TextFormField(
+                        key: const ValueKey('email'),
                         controller: _email,
                         enabled: !busy,
                         keyboardType: TextInputType.emailAddress,
@@ -155,6 +159,7 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
                       ),
                       const SizedBox(height: Gap.md),
                       TextFormField(
+                        key: const ValueKey('password'),
                         controller: _password,
                         enabled: !busy,
                         obscureText: _obscure,

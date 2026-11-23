@@ -1,6 +1,6 @@
 import 'dart:async';
-import 'dart:io' show Platform;
 
+import 'package:flutter/foundation.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -31,7 +31,9 @@ class AuthRepository {
   }
 
   Future<void> _ensureGoogle() => _googleInit ??= _google.initialize(
-    clientId: Platform.isIOS && Env.googleIosClientId.isNotEmpty
+    clientId:
+        defaultTargetPlatform == TargetPlatform.iOS &&
+            Env.googleIosClientId.isNotEmpty
         ? Env.googleIosClientId
         : null,
     serverClientId: Env.googleWebClientId,

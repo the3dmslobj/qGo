@@ -73,4 +73,25 @@ void main() {
     await expectLater(tester, meetsGuideline(textContrastGuideline));
     handle.dispose();
   });
+
+  testWidgets('errors stay on their own field when switching modes', (
+    tester,
+  ) async {
+    await tester.pumpWidget(_app());
+    await tester.tap(find.widgetWithText(FilledButton, 'Sign in'));
+    await tester.pump();
+    await tester.tap(find.text('Create account').first);
+    await tester.pumpAndSettle();
+
+    final nameField = find.byKey(const ValueKey('name'));
+    final emailField = find.byKey(const ValueKey('email'));
+    expect(
+      find.descendant(of: nameField, matching: find.text('Enter your email')),
+      findsNothing,
+    );
+    expect(
+      find.descendant(of: emailField, matching: find.text('Enter your email')),
+      findsOneWidget,
+    );
+  });
 }
