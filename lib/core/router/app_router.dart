@@ -8,6 +8,7 @@ import '../../features/auth/presentation/join_staff_screen.dart';
 import '../../features/auth/presentation/sign_in_screen.dart';
 import '../../features/auth/presentation/splash_screen.dart';
 import '../../features/profile/presentation/profile_screen.dart';
+import '../../features/stalls/presentation/stalls_screen.dart';
 import '../widgets/app_shell.dart';
 import '../widgets/coming_soon.dart';
 import 'role_redirect.dart';
@@ -51,12 +52,7 @@ StatefulShellRoute _studentShell() => StatefulShellRoute.indexedStack(
       routes: [
         GoRoute(
           path: Routes.studentHome,
-          builder: (context, state) => const ComingSoon(
-            title: 'Stalls',
-            icon: Icons.storefront_rounded,
-            phase: 2,
-            detail: 'Browse stalls, see how busy they are and order ahead.',
-          ),
+          builder: (context, state) => const StallsScreen(),
         ),
       ],
     ),

@@ -9,6 +9,8 @@ abstract final class Routes {
   // Student
   static const studentRoot = '/s';
   static const studentHome = '/s/home';
+  static String stallMenu(String stallId) => '/s/home/stalls/$stallId';
+  static const cart = '/s/home/cart';
   static const studentOrders = '/s/orders';
   static const studentProfile = '/s/profile';
   static const joinStaff = '/s/profile/join-staff';
