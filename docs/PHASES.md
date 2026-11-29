@@ -8,8 +8,8 @@ phase starts. Your manual setup steps for each phase are in
 | Phase | What it delivers | Status |
 |---|---|---|
 | [1](#phase-1--setup-theme-router-auth-and-roles) | Setup, theme, router, sign-in, roles | ✅ Done |
-| [2](#phase-2--stalls-menu-and-cart) | Stalls list, menu, cart | ⏳ Next |
-| [3](#phase-3--slots-ordering-and-security) | Slots, ordering in one safe step, security rules, seed data | Planned |
+| [2](#phase-2--stalls-menu-and-cart) | Stalls list, menu, cart | ✅ Done |
+| [3](#phase-3--slots-ordering-and-security) | Slots, ordering in one safe step, security rules, seed data | ⏳ Next |
 | [4](#phase-4--staff-order-board) | Staff order board (live) | Planned |
 | [5](#phase-5--live-tracker-qr-and-push-notifications) | Live tracker, QR code, push notifications | Planned |
 | [6](#phase-6--handover-late-pickup-and-polish) | QR handover, late pickup, edge cases, polish | Planned |
@@ -108,7 +108,7 @@ your role.
 
 ## Phase 2 · Stalls, menu and cart
 
-**Status:** ⏳ Next.
+**Status:** ✅ Done.
 
 **Goal:** a student can browse stalls and build a cart.
 
@@ -160,6 +160,53 @@ your role.
   the total updates → remove the last item → the empty state appears.
 - Load-badge thresholds.
 
+### Built
+- **Stalls** (`lib/features/stalls`): live list from Supabase Realtime, so a
+  stall pausing shows up without a refresh. Skeleton cards while loading,
+  pull to refresh, empty and error states.
+- **Availability rules** (`stall_availability.dart`, pure and unit-tested):
+  - Earliest pickup = now + prep time, rounded up to the 10-minute slot grid
+    that starts at `open_from`.
+  - Before opening: "Closed · Opens 10:30". After closing, or when no slot
+    is left today: "Opens tomorrow 10:30". Closed hours win over paused.
+  - Load badge thresholds as in the table above. Until slots exist every
+    slot counts as open, so open stalls show **Quiet**.
+- **Stall menu:** categories in `sort_order`, sold-out items greyed with a
+  "Sold out" label and no add button. A paused or closed stall still shows
+  its menu, with ordering turned off and a note explaining why.
+- **Cart** (`lib/features/cart`): one stall per cart with the "Start a new
+  cart?" prompt, quantity stepper (max 20 per item), swipe or **Remove** with
+  **Undo**, a 120-character note, and the sticky cart bar on the stalls and
+  menu screens.
+- **Live cart:** each line re-syncs with the stall's live menu. An item that
+  sells out while in the cart is flagged and blocks checkout; so does a stall
+  that pauses or closes. "Choose pickup time" stays disabled until Phase 3.
+- The cart lives in memory for the session and resets when a different user
+  signs in.
+
+### Database (`supabase/migrations/…_menu_items.sql`)
+- `menu_items` with prices in whole satang.
+- Signed-in users can read menus. Staff can update **only** `available`,
+  and only on their own stall (column grant plus row policy).
+- `stalls` and `menu_items` added to the Realtime publication.
+- Seed: 6 items per stall. *Extra Large Khao Man Gai* is sold out, for
+  testing.
+- **Fixed:** re-running `seed.sql` failed once anyone had joined as staff
+  (deleting a stall cleared their `stall_id`). Stalls are now updated in
+  place.
+
+### Tests (102 passing in total)
+- Cart logic: add, increment, cap, remove, total, one-stall rule, note cap,
+  sold-out sync, live price sync.
+- Load-badge thresholds (including exactly 50% and 20%), earliest pickup
+  rounding, open / paused / closed / opens tomorrow.
+- Model parsing, category grouping, baht formatting, clock times.
+- Widget tests: stalls screen states, menu screen (sold out, paused, the
+  new-cart prompt), and the full cart flow from the spec, plus undo, sold out
+  while in the cart and the note limit.
+- Contrast and tap-target guidelines in light and dark mode.
+- Security rules checked against a local Postgres: 10 checks, all passing.
+
 ### Review checklist
 - [ ] Stalls show badges and earliest pickup. A paused stall can't be ordered
       from.
@@ -171,7 +218,7 @@ your role.
 
 ## Phase 3 · Slots, ordering and security
 
-**Status:** Planned.
+**Status:** ⏳ Next.
 
 **Goal:** a student can pick a 10-minute slot and place an order, and two
 students can never take the same last place.

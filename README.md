@@ -62,7 +62,7 @@ flutter test
 Details, scope and review checklists: **[docs/PHASES.md](docs/PHASES.md)**.
 
 - [x] **1.** Setup, theme, router, Supabase, auth + role routing
-- [ ] **2.** Stalls list, menu, cart
+- [x] **2.** Stalls list, menu, cart
 - [ ] **3.** Slots, transactional ordering, RLS, seed
 - [ ] **4.** Staff board (real-time)
 - [ ] **5.** Live tracker, QR, push notifications
