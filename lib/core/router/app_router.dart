@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../../features/auth/domain/auth_gate.dart';
+import '../../features/cart/presentation/cart_screen.dart';
 import '../../features/auth/presentation/auth_providers.dart';
 import '../../features/auth/presentation/join_staff_screen.dart';
 import '../../features/auth/presentation/sign_in_screen.dart';
@@ -59,6 +60,10 @@ StatefulShellRoute _studentShell() => StatefulShellRoute.indexedStack(
               path: 'stalls/:stallId',
               builder: (context, state) =>
                   StallMenuScreen(stallId: state.pathParameters['stallId']!),
+            ),
+            GoRoute(
+              path: 'cart',
+              builder: (context, state) => const CartScreen(),
             ),
           ],
         ),
