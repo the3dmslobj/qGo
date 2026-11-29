@@ -1,0 +1,413 @@
+# qGo build phases
+
+qGo is built in phases. Each phase ends with a review stop: `flutter analyze`
+must report no issues, all tests must pass, and you run the app before the next
+phase starts. Your manual setup steps for each phase are in
+[SETUP.md](SETUP.md).
+
+| Phase | What it delivers | Status |
+|---|---|---|
+| [1](#phase-1--setup-theme-router-auth-and-roles) | Setup, theme, router, sign-in, roles | ✅ Done |
+| [2](#phase-2--stalls-menu-and-cart) | Stalls list, menu, cart | ⏳ Next |
+| [3](#phase-3--slots-ordering-and-security) | Slots, ordering in one safe step, security rules, seed data | Planned |
+| [4](#phase-4--staff-order-board) | Staff order board (live) | Planned |
+| [5](#phase-5--live-tracker-qr-and-push-notifications) | Live tracker, QR code, push notifications | Planned |
+| [6](#phase-6--handover-late-pickup-and-polish) | QR handover, late pickup, edge cases, polish | Planned |
+| [7](#phase-7-optional--promptpay-and-truemoney) | PromptPay / TrueMoney payments | Optional |
+
+**Rules that apply to every phase**
+
+- Feature folders split into `data/` (repositories), `domain/` (immutable
+  models and pure logic) and `presentation/` (screens, widgets, providers).
+- Every screen has loading, empty and error states, built from the shared
+  widgets in `lib/core/widgets/state_views.dart`.
+- Status colours and labels come from one place (`lib/core/theme`), so
+  students and staff always see the same "Ready" green.
+- Tap targets are at least 48dp (64dp on the staff board). Text meets WCAG AA
+  contrast in light and dark mode.
+- Anything involving money, capacity or roles is enforced **in the database**
+  (SQL functions and Row Level Security), never only in the app.
+- No secrets are ever committed.
+
+---
+
+## Phase 1 · Setup, theme, router, auth and roles
+
+**Status:** ✅ Done.
+
+**Goal:** a running app where you can sign in and land in the right area for
+your role.
+
+### Built
+- **Project:** Flutter 3.50 for Android and iOS, Material 3 (`material_ui`),
+  Riverpod 3 with code generation, go_router 18, freezed models.
+- **Theme** (`lib/core/theme`):
+  - Indigo brand colour, chosen so it never competes with status colours.
+  - Status palette for light and dark mode: green = ready/success,
+    amber = preparing/busy, red = full/error.
+  - Spacing, radius and tap-target tokens.
+  - Light / dark / system setting, remembered between launches.
+- **Router with role guard** (`lib/core/router`):
+  - Students can only reach `/s/...`, staff only `/staff/...`.
+  - The redirect decision is a pure function with its own tests.
+- **Sign-in:**
+  - Email/password and native Google sign-in.
+  - Create-account mode and the "check your email" notice.
+  - A cancelled Google sheet is ignored quietly.
+  - Error messages are written for people, not developers.
+- **Staff invite codes:** Profile → *Join as stall staff* → enter a 10-character
+  code. The app then switches to the staff area by itself.
+- **Profile:** name, email, role chip, theme picker, sign out (with a
+  confirmation).
+- **App shells:** bottom navigation for students (Stalls / Orders / Profile)
+  and staff (Board / Menu / Capacity / Profile). The tabs for later phases
+  show a "Coming in phase N" placeholder.
+- **Missing config screen:** if the app is started without `env.json`, it
+  explains what to do instead of crashing.
+
+### Database (`supabase/migrations/…_auth_profiles.sql`)
+- **Tables:** `stalls`, `profiles`, `staff_invites`.
+- **Sign-up trigger:** every new account gets a `student` profile.
+- **`join_stall(code)`:** the *only* way to become staff.
+- **Security:**
+  - You can read and edit only your own profile, and only your name and push
+    token.
+  - Nobody can change their own `role` or `stall_id`.
+  - Invite codes can't be read by any app user.
+- **Seed:** 4 demo stalls and one invite code per stall.
+
+### Tests (33 passing)
+- Role redirect guard: every role × route combination, including `/s`
+  vs `/staff` prefix confusion.
+- Form validators.
+- Error-message mapping, including offline errors on web and mobile.
+- Sign-in widget tests: form validation, create-account mode, errors staying on
+  their own field, 48dp targets, accessibility guidelines in light and dark
+  mode.
+- Security rules were also checked by hand against a local Postgres: 12
+  checks, all passing.
+
+### Found by running the app (fixed)
+1. With no connection, the error banner showed raw text
+   (`ClientException: Failed to fetch…`). It now shows the friendly offline
+   message.
+2. Switching to *Create account* after a failed sign-in moved the error
+   messages onto the wrong fields. Fixed with stable field keys.
+
+### Review checklist
+- [ ] Run without `env.json` → the "qGo isn't configured" screen appears.
+- [ ] Create an email account → you land on **Stalls** (student area).
+- [ ] Wrong password → "That email and password don't match."
+- [ ] Airplane mode, then sign in → the offline message appears.
+- [ ] Profile → Join as stall staff → a wrong code shows a clear error.
+- [ ] A code from `seed.sql` → the app moves to the **Board** (staff area).
+- [ ] Switch light / dark / system: the choice is remembered after a restart.
+- [ ] Google sign-in works on Android and iOS (after setup step 6).
+
+---
+
+## Phase 2 · Stalls, menu and cart
+
+**Status:** ⏳ Next.
+
+**Goal:** a student can browse stalls and build a cart.
+
+### Screens
+- **Home (Stalls):**
+  - One card per stall: name, short description, **live load badge**, and
+    "Earliest pickup 12:40".
+  - Paused stalls show "Not taking orders" and can't be opened for ordering.
+  - Closed stalls show their opening time.
+  - Pull to refresh. Skeleton loading. Empty state ("No stalls open right
+    now"). Error state with retry.
+- **Stall menu:**
+  - Items grouped by category, with prices in ฿.
+  - Sold-out items are greyed out, show a "Sold out" label, and can't be added.
+  - Quantity stepper with 48dp targets.
+  - A **sticky cart bar** at the bottom: "3 items · ฿135 · View cart".
+- **Cart:**
+  - Line items, quantity changes, swipe or button to remove, total.
+  - A note field (for example "no chilli"), up to 120 characters.
+  - The slot picker and "Place order" arrive in Phase 3.
+
+### Business rules
+- **One stall per cart.** Adding from another stall asks: "Start a new cart?
+  Your Noodle Bar cart will be cleared."
+- **Load badge,** based on the share of the next hour's slots that are still
+  open:
+
+  | Open share | Badge | Colour |
+  |---|---|---|
+  | more than 50% | Quiet | green |
+  | 20 to 50% | Busy | amber |
+  | under 20% | Very busy | red |
+
+  Until slots exist (Phase 3), the badge uses the stall's settings only.
+- **Item sold out while it's in the cart:** the cart marks it and blocks
+  checkout until it's removed.
+
+### Data
+- New tables: `menu_items` (stall_id, name, description, price_cents,
+  category, available, sort_order). Students can read them; only staff of
+  that stall can change `available`.
+- Repositories: `StallRepository`, `MenuRepository` (live streams).
+- Models: `Stall`, `MenuItem`, `Cart`, `CartLine` (immutable).
+- The seed gets about 6 menu items per stall.
+
+### Tests
+- `Cart` logic: add, increment, remove, total, one-stall rule.
+- **Cart widget test:** add items → the cart bar updates → change quantity →
+  the total updates → remove the last item → the empty state appears.
+- Load-badge thresholds.
+
+### Review checklist
+- [ ] Stalls show badges and earliest pickup. A paused stall can't be ordered
+      from.
+- [ ] A sold-out item can't be added.
+- [ ] The cart bar total is correct. Adding from a second stall asks first.
+- [ ] Every screen has loading, empty and error states (try airplane mode).
+
+---
+
+## Phase 3 · Slots, ordering and security
+
+**Status:** Planned.
+
+**Goal:** a student can pick a 10-minute slot and place an order, and two
+students can never take the same last place.
+
+### Screens
+- **Slot picker** (in the cart):
+  - Chips for each 10-minute slot: "12:40 · 3 left".
+  - Full slots are disabled and labelled "Full".
+  - Slots sooner than the stall's prep time are hidden.
+  - The earliest available slot is pre-selected.
+- **Order confirmation:**
+  - Summary, slot, note and total.
+  - "Pay at pickup" badge.
+  - Order number (for example **#A042**).
+
+### Business rules
+- **Slots:** 10 minutes long, from the stall's `open_from` to `open_until`.
+  Each slot's capacity is the stall's `slot_capacity`.
+- **Earliest ready time:** the first slot that starts at least `prep_minutes`
+  from now and still has room.
+- **Booking in one safe step:** the `place_order()` SQL function:
+  1. Locks the slot row.
+  2. Rejects the order if the stall is paused or closed, the slot is full, or
+     an item is sold out.
+  3. **Recalculates prices from the menu,** ignoring prices sent by the app.
+  4. Creates the order and its items, then `booked += 1`.
+
+  All of this happens as one transaction.
+- **Order statuses:** placed → accepted → preparing → ready → collected. Exits:
+  cancelled, no_show. Cancelling gives the slot place back.
+- **Errors use clear wording:** "That slot just filled up. Pick another
+  time." (the slot picker refreshes), "Noodle Bar has paused orders.",
+  "Khao Man Gai sold out while you were ordering."
+
+### Data
+- New tables:
+  - `slots` (stall_id, slot_time, capacity, booked). `booked` can never go
+    above `capacity`.
+  - `orders` (order_no, user_id, stall_id, slot_id, slot_time, status, note,
+    total_cents, qr_token, ready_at, delay_minutes,
+    **payment_method, payment_status**, timestamps).
+  - `order_items` (with the price saved at the time of ordering).
+- SQL functions:
+  - `place_order`
+  - `ensure_slots(date)`, run daily by `pg_cron`.
+- Security rules:
+  - Students can read only their own orders.
+  - Nobody writes orders directly: every change goes through the SQL
+    functions.
+- `payment_method` defaults to `pay_at_pickup`. The columns exist now so
+  Phase 7 doesn't need to change the database again.
+
+### Tests
+- **Unit tests:** slot math (slot generation, hours, prep cut-off), the
+  earliest-ready-time rule, which status changes are allowed.
+- **SQL tests:**
+  - Two simultaneous bookings for the last place → exactly one succeeds.
+  - Paused stall → rejected.
+  - A tampered price in the app → ignored.
+  - A student can't read another student's order.
+
+### Review checklist
+- [ ] Full slots are disabled. The earliest slot respects prep time.
+- [ ] Place an order → the confirmation shows the order number and
+      "Pay at pickup".
+- [ ] Fill a slot from two phones → the second one gets the "slot just filled"
+      message.
+- [ ] Pause a stall in the dashboard → ordering is blocked with a clear
+      message.
+
+---
+
+## Phase 4 · Staff order board
+
+**Status:** Planned.
+
+**Goal:** staff manage their stall's orders live, quickly, with busy hands.
+
+### Screens
+- **Order board:**
+  - Three columns: **New / Preparing / Ready**. On a phone they become
+    swipeable tabs with counts. On a tablet they show side by side.
+  - Cards show the order number, slot time, items and note, plus a
+    countdown to the slot.
+  - **64dp action buttons.**
+  - New orders play a sound and vibrate, and flash briefly.
+  - A "Reconnecting…" banner appears if the live connection drops.
+- **Order detail:**
+  - One-tap status buttons (Accept → Start preparing → Mark ready).
+  - **"Delay order"** (+5 / +10 / +15 minutes), which notifies the student.
+  - Cancel, with a reason.
+- **Menu control:** a sold-out switch for each item, which updates students'
+  menus instantly.
+- **Capacity settings:**
+  - Orders per slot (stepper).
+  - Prep time.
+  - **Pause orders** switch, with a confirmation and a banner across the board
+    while paused.
+
+### Data and security
+- Staff can read and update only orders for their own `stall_id`, and only
+  through `set_order_status()` and `delay_order()`. Invalid status jumps are
+  rejected by the database.
+- Staff can update `available` on their own stall's menu items, and
+  `paused`, `prep_minutes` and `slot_capacity` on their own stall.
+- Staff can see the display name of students who ordered from their stall,
+  and nothing else about them.
+
+### Tests
+- Status changes: allowed and blocked jumps.
+- Board grouping and sorting (oldest slot first).
+- Widget test: tapping "Mark ready" moves the card to the Ready column.
+- SQL test: staff of stall A can't see or update stall B's orders.
+
+### Review checklist
+- [ ] Place an order on one phone → it appears on the staff board within
+      about a second, with sound.
+- [ ] Every status button works with one tap. A delay updates the student.
+- [ ] Turning sold out on and off changes the student's menu live.
+- [ ] Pause → students can't order. Unpause → they can again.
+
+---
+
+## Phase 5 · Live tracker, QR and push notifications
+
+**Status:** Planned.
+
+**Goal:** the student always knows exactly when their food is ready.
+
+### Screens
+- **Live order tracker:**
+  - Stepper: **Received → Preparing → Ready**, in the shared status colours.
+  - A large **"Ready at 12:42"**, a countdown, and the delay shown clearly
+    when staff push the time back.
+  - **QR code** plus the order number, shown big for scanning. The screen
+    stays awake while the QR is visible.
+- **Orders history:**
+  - Active orders at the top, past orders below.
+  - **One-tap reorder.** Sold-out or removed items are flagged before the
+    order goes into the cart.
+
+### Push notifications
+- A Firebase project used **only for FCM**. On iOS, FCM delivers through APNs
+  using your Apple Developer APNs key.
+- The app saves its FCM token to `profiles.fcm_token`. The token refreshes
+  and is cleared on sign-out.
+- **Flow:**
+  1. An order's status changes.
+  2. A Supabase database webhook calls the `notify-order` Edge Function.
+  3. The function sends the push through FCM.
+- **Which pushes:**
+  - "Your order is ready" and "Your order is delayed" go to the student.
+  - "New order" goes to staff.
+- The FCM service-account key is a **Supabase secret**, never in the repo.
+- When the app is open, an in-app banner appears instead of a system
+  notification.
+
+### Tests
+- Countdown formatting and edge cases (past due, delayed).
+- Tracker widget test: each status shows the right step and colour.
+- Edge Function unit test for building the push message.
+
+### Review checklist
+- [ ] The tracker updates live as staff tap through statuses.
+- [ ] A push arrives with the app **closed**, on both Android and iOS.
+- [ ] A delay updates the "Ready at" time and sends a push.
+- [ ] Reorder works, and flags sold-out items.
+
+---
+
+## Phase 6 · Handover, late pickup and polish
+
+**Status:** Planned.
+
+**Goal:** the full loop works, and the rough edges are gone.
+
+### Features
+- **Scan to hand over (staff):**
+  - A camera scanner (`mobile_scanner`) reads the student's QR, and
+    `collect_order()` marks the order collected.
+  - Clear results: ✅ "Collected #A042", "This order is for another stall",
+    "Already collected", "Not ready yet".
+  - Typing in the order number is a fallback if the camera is denied or not
+    working.
+- **Late pickup:**
+  - If a Ready order isn't collected within **15 minutes**, it gets a red
+    **"Late"** badge on the board and tracker.
+  - Staff can mark it **No-show**.
+  - The time is worked out from `ready_at`, so no server job is needed.
+- **Student cancel:** allowed only while the order is still "placed". The slot
+  place is given back.
+
+### Edge cases to cover
+- No connection or a dropped live connection: a banner, automatic reconnect,
+  and no duplicate orders on retry.
+- Tapping "Place order" twice creates only one order.
+- The session expires mid-order.
+- The stall pauses, or an item sells out, while the student is checking out.
+- Closing time passes while the student is choosing a slot.
+- Camera permission is denied.
+- An empty canteen (no stalls) and an empty order history.
+- Very long names and notes, and large system font sizes.
+
+### Polish
+- An accessibility pass on every screen: semantic labels, focus order, large
+  text, screen reader announcements for status changes.
+- Consistent motion, haptics on key actions, an app icon and splash screen.
+- Portfolio screenshots in light and dark mode.
+
+### Review checklist
+- [ ] Full loop: order → staff prepare → ready push → scan QR → collected.
+- [ ] A late order gets flagged, and no-show works.
+- [ ] Each edge case above behaves sensibly.
+- [ ] `flutter analyze` is clean and all tests pass.
+
+---
+
+## Phase 7 (optional) · PromptPay and TrueMoney
+
+**Status:** Optional. Decide after Phase 6.
+
+**Goal:** pay in the app, in **test mode**, using
+[Opn Payments (Omise)](https://docs.omise.co/payment-methods/thailand).
+
+- At checkout the student chooses **Pay at pickup** (the default),
+  **PromptPay** or **TrueMoney Wallet**.
+- **Flow:**
+  1. A `create-payment` Edge Function creates the charge with the Opn secret
+     key.
+  2. The app shows the PromptPay QR, or the TrueMoney phone-number and OTP
+     step.
+  3. Opn's webhook calls `payment-webhook`, which marks the order
+     `payment_status = paid`. The app is never trusted to say "paid".
+- **Payment states:** an unpaid order expires and gives its slot place back.
+- **Test mode is free.** You mark test charges successful or failed in the
+  Opn dashboard.
+- **Real money:** taking live payments requires a registered business to pass
+  Opn's verification, and Opn charges a fee (1.65% for PromptPay at the time
+  of writing).

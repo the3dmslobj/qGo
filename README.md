@@ -35,6 +35,7 @@ lib/
 supabase/
   migrations/  schema, RLS policies, SQL functions
   seed.sql     demo stalls, menus, slots and staff invite codes
+docs/PHASES.md what each build phase delivers + review checklists
 docs/SETUP.md  every manual setup step
 ```
 
@@ -58,9 +59,12 @@ flutter test
 
 ## Build phases
 
+Details, scope and review checklists: **[docs/PHASES.md](docs/PHASES.md)**.
+
 - [x] **1.** Setup, theme, router, Supabase, auth + role routing
 - [ ] **2.** Stalls list, menu, cart
 - [ ] **3.** Slots, transactional ordering, RLS, seed
 - [ ] **4.** Staff board (real-time)
 - [ ] **5.** Live tracker, QR, push notifications
 - [ ] **6.** QR handover, late pickup, edge cases, polish
+- [ ] **7.** *(optional)* PromptPay / TrueMoney via Opn, test mode
