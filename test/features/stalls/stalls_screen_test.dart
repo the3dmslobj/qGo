@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:qgo/core/theme/app_theme.dart';
 import 'package:qgo/core/utils/clock.dart';
 import 'package:qgo/core/utils/clock_time.dart';
+import 'package:qgo/features/auth/presentation/auth_providers.dart';
 import 'package:qgo/features/stalls/domain/stall.dart';
 import 'package:qgo/features/stalls/presentation/stall_providers.dart';
 import 'package:qgo/features/stalls/presentation/stalls_screen.dart';
@@ -36,6 +37,7 @@ Widget _app(Stream<List<Stall>> stalls, {ThemeMode mode = ThemeMode.light}) =>
     ProviderScope(
       retry: (_, _) => null,
       overrides: [
+        currentUserIdProvider.overrideWithValue('student-1'),
         stallsProvider.overrideWith((ref) => stalls),
         clockProvider.overrideWith(
           (ref) => Stream.value(DateTime(2026, 12, 1, 12, 31)),

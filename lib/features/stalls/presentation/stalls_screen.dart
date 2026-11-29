@@ -8,6 +8,7 @@ import '../../../core/router/routes.dart';
 import '../../../core/theme/tokens.dart';
 import '../../../core/utils/clock.dart';
 import '../../../core/widgets/state_views.dart';
+import '../../cart/presentation/widgets/cart_bar.dart';
 import '../domain/stall.dart';
 import '../domain/stall_availability.dart';
 import 'stall_providers.dart';
@@ -33,6 +34,7 @@ class StallsScreen extends ConsumerWidget {
 
     return Scaffold(
       appBar: AppBar(title: const Text('Stalls')),
+      bottomNavigationBar: const CartBar(),
       body: RefreshIndicator(
         onRefresh: () => _refresh(ref),
         child: AsyncValueView<List<Stall>>(
