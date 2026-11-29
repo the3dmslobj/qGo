@@ -9,8 +9,8 @@ phase starts. Your manual setup steps for each phase are in
 |---|---|---|
 | [1](#phase-1--setup-theme-router-auth-and-roles) | Setup, theme, router, sign-in, roles | ✅ Done |
 | [2](#phase-2--stalls-menu-and-cart) | Stalls list, menu, cart | ✅ Done |
-| [3](#phase-3--slots-ordering-and-security) | Slots, ordering in one safe step, security rules, seed data | ⏳ Next |
-| [4](#phase-4--staff-order-board) | Staff order board (live) | Planned |
+| [3](#phase-3--slots-ordering-and-security) | Slots, ordering in one safe step, security rules, seed data | ✅ Done |
+| [4](#phase-4--staff-order-board) | Staff order board (live) | ⏳ Next |
 | [5](#phase-5--live-tracker-qr-and-push-notifications) | Live tracker, QR code, push notifications | Planned |
 | [6](#phase-6--handover-late-pickup-and-polish) | QR handover, late pickup, edge cases, polish | Planned |
 | [7](#phase-7-optional--promptpay-and-truemoney) | PromptPay / TrueMoney payments | Optional |
@@ -218,7 +218,7 @@ your role.
 
 ## Phase 3 · Slots, ordering and security
 
-**Status:** ⏳ Next.
+**Status:** ✅ Done.
 
 **Goal:** a student can pick a 10-minute slot and place an order, and two
 students can never take the same last place.
@@ -280,6 +280,42 @@ students can never take the same last place.
   - A tampered price in the app → ignored.
   - A student can't read another student's order.
 
+### Built
+- **Database** (`supabase/migrations/…_slots_orders.sql`):
+  - `slots`, `orders`, `order_items`, plus a per-stall daily counter for
+    order numbers (`#A001`, letters A to D from `stalls.order_prefix`).
+  - `place_order()` locks the stall and the slot, rejects paused or closed
+    stalls, full or too-soon slots and sold-out items, prices the order from
+    the menu, then creates it and books the slot, all in one transaction.
+  - **No duplicate orders on retry:** the app sends a request id once per
+    checkout; repeating it returns the same order (pulled forward from
+    Phase 6).
+  - `cancel_order()` for students while "placed", giving the place back.
+    The button arrives in Phase 6.
+  - `order_transition_allowed()` holds the status rules Phase 4 will use.
+  - Slots are made by `ensure_slots(date)` on a daily `pg_cron` job, and by
+    `ensure_today_slots()` from the app as a fallback.
+- **Stalls:** "Earliest pickup" is now the first slot with room, the badge
+  uses how full the next hour really is, and a new red **Full today** state
+  appears when every remaining slot is booked.
+- **Cart:** slot chips ("12:40 · 3 left", "Full"), the earliest open slot
+  pre-selected, **Place order · ฿105** with "Pay at pickup", clear errors,
+  and a fall-back to the next open slot when the chosen one fills up.
+- **Order confirmation** (`/s/orders/:id`): large order number, pickup time,
+  stall, "Pay at pickup", status, items, note and total.
+
+### Tests
+- **Flutter (164 passing in total):** slot rules (prep cut-off,
+  earliest open slot, fallback when full, next-hour share), slot-based badges
+  and "Full today", status transitions, order parsing, error copy, the
+  place-order controller (request id reuse, double tap), checkout and
+  confirmation widget tests.
+- **Database** (`supabase/tests/local/run.sh`, 60 checks): slot
+  generation, every rejection above, a tampered price ignored, idempotent
+  retries, cancel rules, a student can't read another student's order, no
+  direct writes, and **two sessions racing for the last place: exactly one
+  succeeds**.
+
 ### Review checklist
 - [ ] Full slots are disabled. The earliest slot respects prep time.
 - [ ] Place an order → the confirmation shows the order number and
@@ -293,7 +329,7 @@ students can never take the same last place.
 
 ## Phase 4 · Staff order board
 
-**Status:** Planned.
+**Status:** ⏳ Next.
 
 **Goal:** staff manage their stall's orders live, quickly, with busy hands.
 

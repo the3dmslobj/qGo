@@ -29,12 +29,13 @@ A Flutter app with two roles in one app:
 ```
 lib/
   core/        config, theme, router, shared widgets, utils, errors
-  features/    auth, stalls, cart, orders, staff, profile
+  features/    auth, stalls, slots, cart, orders, staff, profile
                each split into data/ (repositories), domain/ (models),
                presentation/ (screens, widgets, providers)
 supabase/
   migrations/  schema, RLS policies, SQL functions
   seed.sql     demo stalls, menus, slots and staff invite codes
+  tests/local/ database tests against a throwaway local Postgres
 docs/PHASES.md what each build phase delivers + review checklists
 docs/SETUP.md  every manual setup step
 ```
@@ -55,6 +56,7 @@ flutter run --dart-define-from-file=env.json
 ```bash
 flutter analyze
 flutter test
+supabase/tests/local/run.sh   # database rules and ordering, needs local Postgres
 ```
 
 ## Build phases
@@ -63,7 +65,7 @@ Details, scope and review checklists: **[docs/PHASES.md](docs/PHASES.md)**.
 
 - [x] **1.** Setup, theme, router, Supabase, auth + role routing
 - [x] **2.** Stalls list, menu, cart
-- [ ] **3.** Slots, transactional ordering, RLS, seed
+- [x] **3.** Slots, transactional ordering, RLS, seed
 - [ ] **4.** Staff board (real-time)
 - [ ] **5.** Live tracker, QR, push notifications
 - [ ] **6.** QR handover, late pickup, edge cases, polish
