@@ -9,6 +9,8 @@ import '../../../core/theme/tokens.dart';
 import '../../../core/utils/clock.dart';
 import '../../../core/widgets/state_views.dart';
 import '../../cart/presentation/widgets/cart_bar.dart';
+import '../../slots/domain/slot.dart';
+import '../../slots/presentation/slot_providers.dart';
 import '../domain/stall.dart';
 import '../domain/stall_availability.dart';
 import 'stall_providers.dart';
@@ -31,6 +33,7 @@ class StallsScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final stalls = ref.watch(stallsProvider);
     final now = ref.watch(clockProvider).value ?? DateTime.now();
+    final slots = ref.watch(todaySlotsProvider).value;
 
     return Scaffold(
       appBar: AppBar(title: const Text('Stalls')),
@@ -43,7 +46,7 @@ class StallsScreen extends ConsumerWidget {
           loading: const _Skeleton(),
           isEmpty: (list) => list.isEmpty,
           empty: const _ScrollableEmpty(),
-          data: (list) => _StallList(stalls: list, now: now),
+          data: (list) => _StallList(stalls: list, now: now, slots: slots),
         ),
       ),
     );
@@ -51,10 +54,11 @@ class StallsScreen extends ConsumerWidget {
 }
 
 class _StallList extends StatelessWidget {
-  const _StallList({required this.stalls, required this.now});
+  const _StallList({required this.stalls, required this.now, this.slots});
 
   final List<Stall> stalls;
   final DateTime now;
+  final List<Slot>? slots;
 
   @override
   Widget build(BuildContext context) {
@@ -64,7 +68,7 @@ class _StallList extends StatelessWidget {
         final stall = stalls[i];
         return StallCard(
           stall: stall,
-          availability: availabilityOf(stall, now),
+          availability: availabilityOf(stall, now, slots: slots),
           now: now,
           onTap: () => context.go(Routes.stallMenu(stall.id)),
         );

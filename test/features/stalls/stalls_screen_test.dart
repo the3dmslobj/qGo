@@ -7,6 +7,8 @@ import 'package:qgo/core/theme/app_theme.dart';
 import 'package:qgo/core/utils/clock.dart';
 import 'package:qgo/core/utils/clock_time.dart';
 import 'package:qgo/features/auth/presentation/auth_providers.dart';
+import 'package:qgo/features/slots/domain/slot.dart';
+import 'package:qgo/features/slots/presentation/slot_providers.dart';
 import 'package:qgo/features/stalls/domain/stall.dart';
 import 'package:qgo/features/stalls/presentation/stall_providers.dart';
 import 'package:qgo/features/stalls/presentation/stalls_screen.dart';
@@ -33,23 +35,42 @@ const _closed = Stall(
   openUntil: ClockTime(16, 0),
 );
 
-Widget _app(Stream<List<Stall>> stalls, {ThemeMode mode = ThemeMode.light}) =>
-    ProviderScope(
-      retry: (_, _) => null,
-      overrides: [
-        currentUserIdProvider.overrideWithValue('student-1'),
-        stallsProvider.overrideWith((ref) => stalls),
-        clockProvider.overrideWith(
-          (ref) => Stream.value(DateTime(2026, 12, 1, 12, 31)),
-        ),
-      ],
-      child: MaterialApp(
-        theme: AppTheme.light,
-        darkTheme: AppTheme.dark,
-        themeMode: mode,
-        home: const StallsScreen(),
-      ),
-    );
+const _booked = Stall(
+  id: 'd',
+  name: 'Som Tam Station',
+  openFrom: ClockTime(10, 30),
+  openUntil: ClockTime(14, 30),
+);
+
+Slot _slot(String stallId, int hour, int minute, {int booked = 0}) => Slot(
+  id: '$stallId-$hour$minute',
+  stallId: stallId,
+  slotTime: DateTime(2026, 12, 1, hour, minute),
+  capacity: 8,
+  booked: booked,
+);
+
+Widget _app(
+  Stream<List<Stall>> stalls, {
+  ThemeMode mode = ThemeMode.light,
+  List<Slot> slots = const [],
+}) => ProviderScope(
+  retry: (_, _) => null,
+  overrides: [
+    currentUserIdProvider.overrideWithValue('student-1'),
+    stallsProvider.overrideWith((ref) => stalls),
+    todaySlotsProvider.overrideWith((ref) => Stream.value(slots)),
+    clockProvider.overrideWith(
+      (ref) => Stream.value(DateTime(2026, 12, 1, 12, 31)),
+    ),
+  ],
+  child: MaterialApp(
+    theme: AppTheme.light,
+    darkTheme: AppTheme.dark,
+    themeMode: mode,
+    home: const StallsScreen(),
+  ),
+);
 
 void main() {
   testWidgets('shows load badge and earliest pickup for open stalls', (
@@ -60,6 +81,71 @@ void main() {
 
     expect(find.text('Noodle Bar'), findsOneWidget);
     expect(find.text('Quiet'), findsOneWidget);
+    expect(find.text('Earliest pickup 12:50'), findsOneWidget);
+  });
+
+  testWidgets('with slots, earliest pickup is the first slot with room', (
+    tester,
+  ) async {
+    // 12:31 + 10 minutes prep: 12:40 is too soon, 12:50 is full.
+    await tester.pumpWidget(
+      _app(
+        Stream.value([_open]),
+        slots: [
+          _slot('a', 12, 40),
+          _slot('a', 12, 50, booked: 8),
+          _slot('a', 13, 0, booked: 6),
+          _slot('a', 13, 10),
+        ],
+      ),
+    );
+    await tester.pump();
+
+    expect(find.text('Earliest pickup 13:00'), findsOneWidget);
+    // Next hour (12:40, 12:50, 13:00, 13:10): 18 of 32 places left.
+    expect(find.text('Quiet'), findsOneWidget);
+  });
+
+  testWidgets('the load badge comes from how full the next hour is', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      _app(
+        Stream.value([_open]),
+        slots: [
+          _slot('a', 12, 50, booked: 8),
+          _slot('a', 13, 0, booked: 6),
+          _slot('a', 13, 10, booked: 4),
+        ],
+      ),
+    );
+    await tester.pump();
+
+    // 6 of 24 places left in the next hour: 25%.
+    expect(find.text('Busy'), findsOneWidget);
+    expect(find.text('Earliest pickup 13:00'), findsOneWidget);
+  });
+
+  testWidgets('a stall whose remaining slots are all full says so', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      _app(
+        Stream.value([_open, _booked]),
+        slots: [
+          _slot('a', 12, 50),
+          // A slot too soon to pick doesn't count, even with room.
+          _slot('d', 12, 40),
+          _slot('d', 12, 50, booked: 8),
+          _slot('d', 13, 0, booked: 8),
+        ],
+      ),
+    );
+    await tester.pump();
+
+    expect(find.text('Full today'), findsOneWidget);
+    expect(find.text('Every pickup time today is taken.'), findsOneWidget);
+    // The other stall is unaffected.
     expect(find.text('Earliest pickup 12:50'), findsOneWidget);
   });
 
@@ -102,7 +188,11 @@ void main() {
     final handle = tester.ensureSemantics();
     for (final mode in [ThemeMode.light, ThemeMode.dark]) {
       await tester.pumpWidget(
-        _app(Stream.value([_open, _paused, _closed]), mode: mode),
+        _app(
+          Stream.value([_open, _paused, _closed, _booked]),
+          mode: mode,
+          slots: [_slot('d', 12, 50, booked: 8)],
+        ),
       );
       await tester.pumpAndSettle();
       await expectLater(tester, meetsGuideline(textContrastGuideline));

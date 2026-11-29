@@ -6,6 +6,8 @@ import 'package:qgo/core/utils/clock.dart';
 import 'package:qgo/core/utils/clock_time.dart';
 import 'package:qgo/features/auth/presentation/auth_providers.dart';
 import 'package:qgo/features/cart/presentation/cart_providers.dart';
+import 'package:qgo/features/slots/domain/slot.dart';
+import 'package:qgo/features/slots/presentation/slot_providers.dart';
 import 'package:qgo/features/stalls/domain/menu_item.dart';
 import 'package:qgo/features/stalls/domain/stall.dart';
 import 'package:qgo/features/stalls/presentation/stall_menu_screen.dart';
@@ -66,6 +68,8 @@ Widget _app({Stall stall = _chicken}) => ProviderScope(
       (ref) => Stream.value(DateTime(2026, 12, 1, 12, 0)),
     ),
     stallsProvider.overrideWith((ref) => Stream.value([stall, _noodles])),
+    // No slots yet: availability falls back to the stall's settings.
+    todaySlotsProvider.overrideWith((ref) => Stream.value(<Slot>[])),
     stallMenuProvider('chicken').overrideWith((ref) => Stream.value(_menu)),
     stallMenuProvider('noodles')
         .overrideWith((ref) => Stream.value([_boatNoodles])),

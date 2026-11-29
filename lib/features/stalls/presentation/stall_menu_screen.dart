@@ -8,6 +8,7 @@ import '../../../core/widgets/state_views.dart';
 import '../../cart/presentation/add_to_cart.dart';
 import '../../cart/presentation/cart_providers.dart';
 import '../../cart/presentation/widgets/cart_bar.dart';
+import '../../slots/presentation/slot_providers.dart';
 import '../domain/menu_item.dart';
 import '../domain/stall.dart';
 import '../domain/stall_availability.dart';
@@ -27,6 +28,7 @@ class StallMenuScreen extends ConsumerWidget {
     final stall = stalls.value?.where((s) => s.id == stallId).firstOrNull;
     final menu = ref.watch(stallMenuProvider(stallId));
     final now = ref.watch(clockProvider).value ?? DateTime.now();
+    final slots = ref.watch(todaySlotsProvider).value;
 
     if (stalls.hasValue && stall == null) {
       return Scaffold(
@@ -54,7 +56,9 @@ class StallMenuScreen extends ConsumerWidget {
         ),
         data: (items) => _Menu(
           stall: stall,
-          availability: stall == null ? null : availabilityOf(stall, now),
+          availability: stall == null
+              ? null
+              : availabilityOf(stall, now, slots: slots),
           now: now,
           sections: groupByCategory(items),
         ),
