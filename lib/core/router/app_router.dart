@@ -8,6 +8,7 @@ import '../../features/auth/presentation/auth_providers.dart';
 import '../../features/auth/presentation/join_staff_screen.dart';
 import '../../features/auth/presentation/sign_in_screen.dart';
 import '../../features/auth/presentation/splash_screen.dart';
+import '../../features/orders/presentation/order_confirmation_screen.dart';
 import '../../features/profile/presentation/profile_screen.dart';
 import '../../features/stalls/presentation/stall_menu_screen.dart';
 import '../../features/stalls/presentation/stalls_screen.dart';
@@ -79,6 +80,14 @@ StatefulShellRoute _studentShell() => StatefulShellRoute.indexedStack(
             phase: 5,
             detail: 'Track live orders and reorder past favourites.',
           ),
+          routes: [
+            GoRoute(
+              path: ':orderId',
+              builder: (context, state) => OrderConfirmationScreen(
+                orderId: state.pathParameters['orderId']!,
+              ),
+            ),
+          ],
         ),
       ],
     ),

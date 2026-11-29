@@ -12,6 +12,7 @@ abstract final class Routes {
   static String stallMenu(String stallId) => '/s/home/stalls/$stallId';
   static const cart = '/s/home/cart';
   static const studentOrders = '/s/orders';
+  static String order(String orderId) => '/s/orders/$orderId';
   static const studentProfile = '/s/profile';
   static const joinStaff = '/s/profile/join-staff';
 

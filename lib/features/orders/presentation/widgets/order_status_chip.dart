@@ -1,0 +1,37 @@
+import 'package:material_ui/material_ui.dart';
+
+import '../../../../core/theme/status_colors.dart';
+import '../../../../core/widgets/tone_chip.dart';
+import '../../domain/order_status.dart';
+
+/// The one place order statuses get their colour, so students and staff
+/// always see the same "Ready" green.
+extension OrderStatusStyle on OrderStatus {
+  StatusTone get tone => switch (this) {
+    OrderStatus.placed || OrderStatus.accepted => StatusTone.info,
+    OrderStatus.preparing => StatusTone.warning,
+    OrderStatus.ready => StatusTone.success,
+    OrderStatus.collected => StatusTone.neutral,
+    OrderStatus.cancelled || OrderStatus.noShow => StatusTone.danger,
+  };
+
+  IconData get icon => switch (this) {
+    OrderStatus.placed => Icons.receipt_long_rounded,
+    OrderStatus.accepted => Icons.thumb_up_alt_outlined,
+    OrderStatus.preparing => Icons.soup_kitchen_outlined,
+    OrderStatus.ready => Icons.check_circle_outline_rounded,
+    OrderStatus.collected => Icons.done_all_rounded,
+    OrderStatus.cancelled => Icons.cancel_outlined,
+    OrderStatus.noShow => Icons.person_off_outlined,
+  };
+}
+
+class OrderStatusChip extends StatelessWidget {
+  const OrderStatusChip({super.key, required this.status});
+
+  final OrderStatus status;
+
+  @override
+  Widget build(BuildContext context) =>
+      ToneChip(label: status.label, tone: status.tone, icon: status.icon);
+}
