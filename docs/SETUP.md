@@ -165,9 +165,57 @@ flutter run --dart-define-from-file=env.json
 
 ---
 
+## Phase 3: Slots and ordering
+
+### 1. Turn on pg_cron (once)
+
+**Database → Extensions**, search for **pg_cron** and enable it. The
+migration in the next step then schedules a job that creates each day's
+pickup slots just after midnight Bangkok time.
+
+> If you skip this, ordering still works: the app creates today's slots on
+> demand. The job just makes sure they exist before anyone opens the app.
+
+### 2. Apply the migration and re-run the seed
+
+```bash
+supabase db push            # slots, orders, place_order(), cancel_order()
+```
+
+Then run `supabase/seed.sql` in the **SQL Editor** again. It sets the order
+number letters (A to D) and creates today's and tomorrow's slots.
+
+Check the job exists: **SQL Editor** → `select jobname, schedule from cron.job;`
+should list `qgo-ensure-slots`. If you enabled pg_cron *after* pushing, run
+the `do $$ ... $$` block at the end of
+`supabase/migrations/20261202000001_slots_orders.sql` once.
+
+### 3. Try it
+
+- Add items, pick a pickup time and tap **Place order**. The confirmation
+  shows an order number like **#A001** and "Pay at pickup".
+- **Two phones, one slot:** in **Table Editor → slots**, set a slot's
+  `capacity` to `1`. Both phones choose it and tap Place order; the second
+  one gets "That slot just filled up. Pick another time."
+- **Paused:** set `paused` to `true` on the stall while a cart is open.
+  Ordering is blocked with "Noodle Bar has paused orders."
+
+### 4. Database tests (optional)
+
+With a local Postgres 16+ running (`brew install postgresql@16`):
+
+```bash
+supabase/tests/local/run.sh
+```
+
+It builds a throwaway database from the migrations and seed, checks the
+security rules and ordering functions, and races two bookings for the last
+place in a slot. It prints `N passed, 0 failed`.
+
+---
+
 ## Coming in later phases
 
-- **Phase 3:** run new migrations (`supabase db push`) and the updated seed.
 - **Phase 5:** Firebase project **for FCM only**, `flutterfire configure`,
   upload your **APNs key** (.p8) from your Apple Developer account, enable
   the iOS *Push Notifications* capability, deploy the `notify-order` Edge
