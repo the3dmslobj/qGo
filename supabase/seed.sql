@@ -1,21 +1,22 @@
 -- qGo demo data. Safe to re-run, even after people have joined as staff.
 -- Seeds the demo stalls, about 6 menu items per stall and one staff invite
--- code per stall. Phase 3 extends this file with today's slots.
+-- code per stall, plus today's and tomorrow's pickup slots.
 --
 -- Stalls are updated in place (never deleted), so staff stay linked to their
 -- stall. Menus are replaced and invite codes are regenerated on every run.
 
 insert into public.stalls
-  (id, name, description, open_from, open_until, prep_minutes, slot_capacity, sort_order)
+  (id, name, description, open_from, open_until, prep_minutes, slot_capacity,
+   sort_order, order_prefix)
 values
   ('11111111-1111-4111-8111-111111111111', 'Khao Man Gai Corner',
-   'Hainanese chicken rice, soup on the side', '10:00', '15:00', 8, 10, 1),
+   'Hainanese chicken rice, soup on the side', '10:00', '15:00', 8, 10, 1, 'A'),
   ('22222222-2222-4222-8222-222222222222', 'Noodle Bar',
-   'Boat noodles, tom yum and dry egg noodles', '10:30', '14:30', 10, 8, 2),
+   'Boat noodles, tom yum and dry egg noodles', '10:30', '14:30', 10, 8, 2, 'B'),
   ('33333333-3333-4333-8333-333333333333', 'Krapow & Rice',
-   'Made-to-order stir fries over jasmine rice', '10:30', '14:00', 12, 6, 3),
+   'Made-to-order stir fries over jasmine rice', '10:30', '14:00', 12, 6, 3, 'C'),
   ('44444444-4444-4444-8444-444444444444', 'Cha Yen Drinks',
-   'Thai milk tea, coffee and fruit smoothies', '08:00', '16:00', 4, 12, 4)
+   'Thai milk tea, coffee and fruit smoothies', '08:00', '16:00', 4, 12, 4, 'D')
 on conflict (id) do update set
   name          = excluded.name,
   description   = excluded.description,
@@ -24,6 +25,7 @@ on conflict (id) do update set
   prep_minutes  = excluded.prep_minutes,
   slot_capacity = excluded.slot_capacity,
   sort_order    = excluded.sort_order,
+  order_prefix  = excluded.order_prefix,
   paused        = false;
 
 delete from public.menu_items
@@ -112,6 +114,10 @@ where id in (
   '33333333-3333-4333-8333-333333333333',
   '44444444-4444-4444-8444-444444444444'
 );
+
+-- Pickup slots for today and tomorrow. Existing slots and bookings are kept.
+select public.ensure_slots(public.canteen_today());
+select public.ensure_slots(public.canteen_today() + 1);
 
 -- Print the codes so you can hand them to staff testers.
 select s.name as stall, i.code as invite_code
