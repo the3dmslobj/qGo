@@ -5,10 +5,18 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/router/routes.dart';
 import '../../../core/theme/status_colors.dart';
 import '../../../core/theme/tokens.dart';
+import '../../../core/errors/app_exception.dart';
 import '../../../core/utils/clock.dart';
+import '../../../core/utils/clock_time.dart';
 import '../../../core/utils/money.dart';
 import '../../../core/widgets/state_views.dart';
 import '../../../core/widgets/tone_chip.dart';
+import '../../orders/domain/order_errors.dart';
+import '../../orders/presentation/order_providers.dart';
+import '../../slots/domain/slot.dart';
+import '../../slots/domain/slot_rules.dart';
+import '../../slots/presentation/slot_providers.dart';
+import '../../slots/presentation/widgets/slot_picker.dart';
 import '../../stalls/domain/stall_availability.dart';
 import '../../stalls/presentation/stall_providers.dart';
 import '../../stalls/presentation/widgets/availability.dart';
@@ -51,6 +59,23 @@ class _CartScreenState extends ConsumerState<CartScreen> {
       );
   }
 
+  Future<void> _place(Cart cart, Slot slot) async {
+    final order = await ref
+        .read(placeOrderControllerProvider.notifier)
+        .submit(cart: cart, slot: slot);
+    if (!mounted) return;
+    if (order != null) {
+      context.go(Routes.order(order.id));
+      return;
+    }
+    final error = ref.read(placeOrderControllerProvider).error;
+    if (error != null && isSlotProblem(error)) {
+      // Fall back to the earliest open slot and fetch fresh counts.
+      ref.read(cartControllerProvider.notifier).selectSlot(null);
+      ref.invalidate(todaySlotsProvider);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final cart = ref.watch(liveCartProvider);
@@ -61,7 +86,16 @@ class _CartScreenState extends ConsumerState<CartScreen> {
         .value
         ?.where((s) => s.id == cart.stallId)
         .firstOrNull;
-    final availability = stall == null ? null : availabilityOf(stall, now);
+    final slotsValue = ref.watch(todaySlotsProvider);
+    final slots = slotsValue.value;
+    final availability = stall == null
+        ? null
+        : availabilityOf(stall, now, slots: slots);
+    final pickable = stall == null || slots == null
+        ? const <Slot>[]
+        : pickableSlots(slots, stall, now);
+    final slot = resolveSlot(pickable, cart.slotId);
+    final placing = ref.watch(placeOrderControllerProvider);
 
     if (cart.isEmpty) {
       return Scaffold(
@@ -83,7 +117,20 @@ class _CartScreenState extends ConsumerState<CartScreen> {
 
     return Scaffold(
       appBar: AppBar(title: const Text('Your cart')),
-      bottomNavigationBar: _CheckoutBar(blockedReason: blocked),
+      bottomNavigationBar: _CheckoutBar(
+        totalCents: cart.totalCents,
+        slot: slot,
+        blocked: blocked != null,
+        slotsLoading: slots == null && !slotsValue.hasError,
+        placing: placing.isLoading,
+        error: placing.hasError
+            ? placeOrderErrorMessage(
+                placing.error!,
+                stallName: cart.stallName ?? 'This stall',
+              )
+            : null,
+        onPlace: slot == null ? null : () => _place(cart, slot),
+      ),
       body: Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: kMaxContentWidth),
@@ -121,6 +168,36 @@ class _CartScreenState extends ConsumerState<CartScreen> {
                   ),
                 ),
               const Divider(height: Gap.xl),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: Gap.screen),
+                child: Semantics(
+                  header: true,
+                  child: Text(
+                    'Pickup time',
+                    style: theme.textTheme.titleMedium,
+                  ),
+                ),
+              ),
+              const SizedBox(height: Gap.sm),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: Gap.screen),
+                child: slots == null
+                    ? _SlotsPlaceholder(
+                        error: slotsValue.error,
+                        onRetry: () => ref.invalidate(todaySlotsProvider),
+                      )
+                    : SlotPicker(
+                        slots: pickable,
+                        selected: slot,
+                        onSelected: (s) {
+                          controller.selectSlot(s.id);
+                          ref
+                              .read(placeOrderControllerProvider.notifier)
+                              .dismissError();
+                        },
+                      ),
+              ),
+              const SizedBox(height: Gap.xl),
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: Gap.screen),
                 child: TextField(
@@ -284,16 +361,73 @@ class _SwipeBackground extends StatelessWidget {
   }
 }
 
-/// "Choose pickup time" lives here. Slots and ordering arrive in Phase 3, so
-/// for now it explains what's next, or what's blocking checkout.
-class _CheckoutBar extends StatelessWidget {
-  const _CheckoutBar({required this.blockedReason});
+class _SlotsPlaceholder extends StatelessWidget {
+  const _SlotsPlaceholder({required this.error, required this.onRetry});
 
-  final String? blockedReason;
+  final Object? error;
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    final error = this.error;
+    if (error != null) {
+      return Row(
+        children: [
+          Expanded(
+            child: Text('Couldn’t load pickup times. ${friendlyError(error)}'),
+          ),
+          TextButton(onPressed: onRetry, child: const Text('Try again')),
+        ],
+      );
+    }
+    return const Row(
+      children: [
+        SizedBox.square(
+          dimension: 20,
+          child: CircularProgressIndicator(strokeWidth: 2),
+        ),
+        SizedBox(width: Gap.md),
+        Text('Loading pickup times…'),
+      ],
+    );
+  }
+}
+
+/// "Place order · ฿105", with what happens next or why it can't yet.
+class _CheckoutBar extends StatelessWidget {
+  const _CheckoutBar({
+    required this.totalCents,
+    required this.slot,
+    required this.blocked,
+    required this.slotsLoading,
+    required this.placing,
+    required this.error,
+    required this.onPlace,
+  });
+
+  final int totalCents;
+  final Slot? slot;
+
+  /// Something above (sold out, paused, closed, full) stops checkout.
+  final bool blocked;
+  final bool slotsLoading;
+  final bool placing;
+  final String? error;
+  final VoidCallback? onPlace;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final slot = this.slot;
+    final enabled = !blocked && !placing && slot != null && onPlace != null;
+    final caption = blocked
+        ? 'Fix the issue above to continue.'
+        : slot != null
+        ? 'Pay at pickup · Ready at ${formatClock(slot.slotTime)}'
+        : slotsLoading
+        ? 'Loading pickup times…'
+        : 'No pickup times left today.';
+
     return Material(
       color: theme.colorScheme.surfaceContainer,
       child: SafeArea(
@@ -309,19 +443,29 @@ class _CheckoutBar extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              FilledButton.icon(
-                onPressed: null,
+              if (error != null) ...[
+                ErrorBanner(message: error!),
+                const SizedBox(height: Gap.sm),
+              ],
+              FilledButton(
+                key: const Key('place-order'),
+                onPressed: enabled ? onPlace : null,
                 style: FilledButton.styleFrom(
                   minimumSize: const Size.fromHeight(56),
                 ),
-                icon: const Icon(Icons.schedule_rounded),
-                label: const Text('Choose pickup time'),
+                child: placing
+                    ? Semantics(
+                        label: 'Placing your order',
+                        child: const SizedBox.square(
+                          dimension: 22,
+                          child: CircularProgressIndicator(strokeWidth: 2.5),
+                        ),
+                      )
+                    : Text('Place order · ${formatBaht(totalCents)}'),
               ),
               const SizedBox(height: Gap.xs),
               Text(
-                blockedReason == null
-                    ? 'Pickup times and ordering arrive in phase 3.'
-                    : 'Fix the issue above to continue.',
+                caption,
                 textAlign: TextAlign.center,
                 style: theme.textTheme.bodySmall?.copyWith(
                   color: theme.colorScheme.onSurfaceVariant,

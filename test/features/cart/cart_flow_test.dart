@@ -10,6 +10,8 @@ import 'package:qgo/core/utils/clock.dart';
 import 'package:qgo/core/utils/clock_time.dart';
 import 'package:qgo/features/auth/presentation/auth_providers.dart';
 import 'package:qgo/features/cart/presentation/cart_screen.dart';
+import 'package:qgo/features/slots/domain/slot.dart';
+import 'package:qgo/features/slots/presentation/slot_providers.dart';
 import 'package:qgo/features/stalls/domain/menu_item.dart';
 import 'package:qgo/features/stalls/domain/stall.dart';
 import 'package:qgo/features/stalls/presentation/stall_menu_screen.dart';
@@ -37,6 +39,19 @@ const _soup = MenuItem(
   category: 'Sides',
   sortOrder: 2,
 );
+
+// The test clock is 12:00 and prep takes 10 minutes, so 12:10 is the first
+// pickable slot.
+final _slots = [
+  for (final minute in [10, 20, 30])
+    Slot(
+      id: 'slot-12$minute',
+      stallId: _stall.id,
+      slotTime: DateTime(2026, 12, 1, 12, minute),
+      capacity: 8,
+      booked: 3,
+    ),
+];
 
 GoRouter _router() => GoRouter(
   initialLocation: Routes.stallMenu(_stall.id),
@@ -66,6 +81,7 @@ Widget _app(Stream<List<MenuItem>> menu, {ThemeMode mode = ThemeMode.light}) =>
         ),
         stallsProvider.overrideWith((ref) => Stream.value([_stall])),
         stallMenuProvider(_stall.id).overrideWith((ref) => menu),
+        todaySlotsProvider.overrideWith((ref) => Stream.value(_slots)),
       ],
       child: MaterialApp.router(
         theme: AppTheme.light,
@@ -74,6 +90,23 @@ Widget _app(Stream<List<MenuItem>> menu, {ThemeMode mode = ThemeMode.light}) =>
         routerConfig: _router(),
       ),
     );
+
+/// A phone-sized screen, tall enough to show the whole cart.
+Future<void> _pump(
+  WidgetTester tester,
+  Stream<List<MenuItem>> menu, {
+  ThemeMode mode = ThemeMode.light,
+}) async {
+  tester.view
+    ..physicalSize = const Size(412, 915) * 3
+    ..devicePixelRatio = 3;
+  addTearDown(tester.view.reset);
+  await tester.pumpWidget(_app(menu, mode: mode));
+  await tester.pumpAndSettle();
+}
+
+FilledButton _placeOrder(WidgetTester tester) =>
+    tester.widget<FilledButton>(find.byKey(const Key('place-order')));
 
 String _total(WidgetTester tester) =>
     tester.widget<Text>(find.byKey(const Key('cart-total'))).data!;
@@ -88,8 +121,7 @@ void main() {
   testWidgets('add, change quantity and remove until the cart is empty', (
     tester,
   ) async {
-    await tester.pumpWidget(_app(Stream.value([_rice, _soup])));
-    await tester.pumpAndSettle();
+    await _pump(tester, Stream.value([_rice, _soup]));
 
     // No bar while the cart is empty.
     expect(find.byKey(const Key('cart-bar')), findsNothing);
@@ -108,10 +140,13 @@ void main() {
 
     await _openCart(tester);
     expect(_total(tester), '฿105');
+    expect(find.text('Place order · ฿105'), findsOneWidget);
+    expect(find.text('Pay at pickup · Ready at 12:10'), findsOneWidget);
 
     await tester.tap(find.byTooltip('One more Soup'));
     await tester.pump();
     expect(_total(tester), '฿120');
+    expect(find.text('Place order · ฿120'), findsOneWidget);
 
     await tester.tap(find.byTooltip('One less Khao Man Gai'));
     await tester.pump();
@@ -131,8 +166,7 @@ void main() {
   });
 
   testWidgets('undo brings a removed line back', (tester) async {
-    await tester.pumpWidget(_app(Stream.value([_rice, _soup])));
-    await tester.pumpAndSettle();
+    await _pump(tester, Stream.value([_rice, _soup]));
     await tester.tap(find.byTooltip('Add Soup'));
     await tester.pump();
     await _openCart(tester);
@@ -154,13 +188,14 @@ void main() {
     addTearDown(menu.close);
     menu.add([_rice, _soup]);
 
-    await tester.pumpWidget(_app(menu.stream));
-    await tester.pumpAndSettle();
+    await _pump(tester, menu.stream);
     await tester.tap(find.byTooltip('Add Khao Man Gai'));
     await tester.tap(find.byTooltip('Add Soup'));
     await tester.pump();
     await _openCart(tester);
-    expect(find.text('Pickup times and ordering arrive in phase 3.'), findsOne);
+    expect(find.text('Place order · ฿60'), findsOneWidget);
+    expect(find.text('Pay at pickup · Ready at 12:10'), findsOneWidget);
+    expect(_placeOrder(tester).onPressed, isNotNull);
 
     // Staff mark it sold out while the student is looking at the cart.
     menu.add([_rice.copyWith(available: false), _soup]);
@@ -176,16 +211,20 @@ void main() {
       find.widgetWithIcon(IconButton, Icons.add).first,
     );
     expect(plus.onPressed, isNull);
+    expect(find.text('Fix the issue above to continue.'), findsOneWidget);
+    expect(_placeOrder(tester).onPressed, isNull);
 
     await tester.tap(find.widgetWithText(TextButton, 'Remove').first);
     await tester.pumpAndSettle();
     expect(find.textContaining('sold out'), findsNothing);
     expect(_total(tester), '฿15');
+    expect(find.text('Place order · ฿15'), findsOneWidget);
+    expect(find.text('Pay at pickup · Ready at 12:10'), findsOneWidget);
+    expect(_placeOrder(tester).onPressed, isNotNull);
   });
 
   testWidgets('note is limited to 120 characters', (tester) async {
-    await tester.pumpWidget(_app(Stream.value([_rice])));
-    await tester.pumpAndSettle();
+    await _pump(tester, Stream.value([_rice]));
     await tester.tap(find.byTooltip('Add Khao Man Gai'));
     await tester.pump();
     await _openCart(tester);
@@ -203,8 +242,7 @@ void main() {
       tester,
     ) async {
       final handle = tester.ensureSemantics();
-      await tester.pumpWidget(_app(Stream.value([_rice]), mode: mode));
-      await tester.pumpAndSettle();
+      await _pump(tester, Stream.value([_rice]), mode: mode);
       await tester.tap(find.byTooltip('Add Khao Man Gai'));
       await tester.pump();
       await _openCart(tester);
