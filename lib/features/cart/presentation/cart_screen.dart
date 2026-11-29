@@ -179,6 +179,7 @@ String? _blockedReason(
   final name = cart.stallName ?? 'This stall';
   return switch (availability) {
     StallPaused() => '$name has paused orders.',
+    StallFull() => '$name is fully booked for today.',
     final StallClosed closed => '$name is closed. ${opensLabel(closed, now)}.',
     _ => null,
   };

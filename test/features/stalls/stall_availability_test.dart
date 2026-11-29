@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:qgo/core/utils/clock_time.dart';
+import 'package:qgo/features/slots/domain/slot.dart';
 import 'package:qgo/features/stalls/domain/stall.dart';
 import 'package:qgo/features/stalls/domain/stall_availability.dart';
 
@@ -88,11 +89,6 @@ void main() {
       expect(a.canOrder, isTrue);
     });
 
-    test('badge follows the open share', () {
-      final a = availabilityOf(_stall, _at(12, 0), openShare: 0.1);
-      expect((a as StallOpen).load, LoadLevel.veryBusy);
-    });
-
     test('paused stall cannot take orders', () {
       final a = availabilityOf(_stall.copyWith(paused: true), _at(12, 0));
       expect(a, isA<StallPaused>());
@@ -123,6 +119,75 @@ void main() {
       final a = availabilityOf(_stall, _at(14, 15));
       expect(a, isA<StallClosed>());
       expect(a.canOrder, isFalse);
+    });
+  });
+
+  group('availabilityOf with slots', () {
+    Slot slot(int h, int m, {int capacity = 8, int booked = 0}) => Slot(
+      id: '$h:$m',
+      stallId: 's1',
+      slotTime: _at(h, m),
+      capacity: capacity,
+      booked: booked,
+    );
+
+    test('earliest pickup is the first slot with room', () {
+      final a = availabilityOf(
+        _stall,
+        _at(12, 0),
+        slots: [slot(12, 10, booked: 8), slot(12, 20, booked: 3)],
+      );
+      expect((a as StallOpen).earliestPickup, _at(12, 20));
+    });
+
+    test('badge comes from how full the next hour is', () {
+      final busy = availabilityOf(
+        _stall,
+        _at(12, 0),
+        slots: [
+          for (var m = 10; m <= 50; m += 10) slot(12, m, booked: 7),
+          slot(11, 50), // started already: not in the window
+        ],
+      );
+      // 5 slots x 8 places, 5 left → 12.5% open.
+      expect((busy as StallOpen).load, LoadLevel.veryBusy);
+
+      final quiet = availabilityOf(
+        _stall,
+        _at(12, 0),
+        slots: [slot(12, 10), slot(12, 20, booked: 2)],
+      );
+      expect((quiet as StallOpen).load, LoadLevel.quiet);
+    });
+
+    test('every slot full means full today', () {
+      final a = availabilityOf(
+        _stall,
+        _at(14, 0),
+        slots: [slot(14, 10, booked: 8), slot(14, 20, booked: 8)],
+      );
+      expect(a, isA<StallFull>());
+      expect(a.canOrder, isFalse);
+    });
+
+    test('paused wins over full', () {
+      final a = availabilityOf(
+        _stall.copyWith(paused: true),
+        _at(14, 0),
+        slots: [slot(14, 10, booked: 8)],
+      );
+      expect(a, isA<StallPaused>());
+    });
+
+    test('no slot left after prep time counts as closed', () {
+      final a = availabilityOf(_stall, _at(14, 15), slots: [slot(14, 20)]);
+      expect(a, isA<StallClosed>());
+    });
+
+    test('other stalls’ slots fall back to the settings grid', () {
+      final other = slot(12, 10).copyWith(stallId: 'other', booked: 8);
+      final a = availabilityOf(_stall, _at(12, 31), slots: [other]);
+      expect((a as StallOpen).earliestPickup, _at(12, 50));
     });
   });
 }

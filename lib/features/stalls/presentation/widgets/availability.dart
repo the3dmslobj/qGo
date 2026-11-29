@@ -44,6 +44,11 @@ class AvailabilityChip extends StatelessWidget {
       tone: StatusTone.neutral,
       icon: Icons.pause_circle_outline_rounded,
     ),
+    StallFull() => const ToneChip(
+      label: 'Full today',
+      tone: StatusTone.danger,
+      icon: Icons.block_rounded,
+    ),
     StallClosed() => const ToneChip(
       label: 'Closed',
       tone: StatusTone.neutral,
@@ -74,6 +79,10 @@ class AvailabilityDetail extends StatelessWidget {
       StallPaused() => (
         Icons.info_outline_rounded,
         'Paused by the stall. Check back soon.',
+      ),
+      StallFull() => (
+        Icons.event_busy_rounded,
+        'Every pickup time today is taken.',
       ),
       final StallClosed closed => (
         Icons.event_rounded,

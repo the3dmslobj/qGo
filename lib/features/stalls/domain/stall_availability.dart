@@ -1,3 +1,5 @@
+import '../../slots/domain/slot.dart';
+import '../../slots/domain/slot_rules.dart';
 import 'stall.dart';
 
 /// Pickup slots are 10 minutes long, starting at the stall's `open_from`.
@@ -41,6 +43,11 @@ final class StallPaused extends StallAvailability {
   const StallPaused();
 }
 
+/// Open, but every pickup slot left today is fully booked.
+final class StallFull extends StallAvailability {
+  const StallFull();
+}
+
 /// Outside opening hours, or no slot left today.
 final class StallClosed extends StallAvailability {
   const StallClosed({required this.opensAt});
@@ -56,30 +63,38 @@ final class StallClosed extends StallAvailability {
 
 /// Works out [StallAvailability] for [stall] at [now].
 ///
-/// [openShare] is the share of the next hour's slots that still have room.
-/// Slots and bookings arrive in Phase 3; until then every slot is open, so
-/// the badge comes from the stall's settings alone.
+/// With today's [slots], the earliest pickup is the first slot with room and
+/// the load badge comes from how full the next hour is. Until slots have
+/// loaded (or if none exist), it falls back to the stall's settings: the
+/// 10-minute grid from `open_from`, with every slot assumed open.
 StallAvailability availabilityOf(
   Stall stall,
   DateTime now, {
-  double openShare = 1,
+  Iterable<Slot>? slots,
 }) {
   final opens = stall.openFrom.on(now);
   final closes = stall.openUntil.on(now);
-  final lastSlot = closes.subtract(const Duration(minutes: kSlotMinutes));
   final opensTomorrow = stall.openFrom.on(now.add(const Duration(days: 1)));
 
   if (now.isBefore(opens)) return StallClosed(opensAt: opens);
+  if (!now.isBefore(closes)) return StallClosed(opensAt: opensTomorrow);
 
-  final pickup = earliestPickup(stall, now);
-  if (pickup == null || !now.isBefore(closes) || pickup.isAfter(lastSlot)) {
-    return StallClosed(opensAt: opensTomorrow);
+  final mine = slots?.where((s) => s.stallId == stall.id).toList() ?? const [];
+  if (mine.isEmpty) {
+    final pickup = earliestPickup(stall, now);
+    if (pickup == null) return StallClosed(opensAt: opensTomorrow);
+    if (stall.paused) return const StallPaused();
+    return StallOpen(earliestPickup: pickup, load: LoadLevel.quiet);
   }
-  if (stall.paused) return const StallPaused();
 
+  final pickable = pickableSlots(mine, stall, now);
+  if (pickable.isEmpty) return StallClosed(opensAt: opensTomorrow);
+  if (stall.paused) return const StallPaused();
+  final earliest = earliestOpenSlot(pickable);
+  if (earliest == null) return const StallFull();
   return StallOpen(
-    earliestPickup: pickup,
-    load: LoadLevel.fromOpenShare(openShare),
+    earliestPickup: earliest.slotTime,
+    load: LoadLevel.fromOpenShare(openShareNextHour(mine, stall.id, now)),
   );
 }
 
