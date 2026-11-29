@@ -31,6 +31,8 @@ class CartController extends _$CartController {
 
   void setNote(String note) => state = state.withNote(note);
 
+  void selectSlot(String? slotId) => state = state.withSlot(slotId);
+
   /// Puts back an earlier cart, e.g. for "Undo" after removing a line.
   void restore(Cart previous) => state = previous;
 

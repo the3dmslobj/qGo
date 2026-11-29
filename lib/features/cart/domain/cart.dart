@@ -31,6 +31,10 @@ abstract class Cart with _$Cart {
     String? stallName,
     @Default(<CartLine>[]) List<CartLine> lines,
     @Default('') String note,
+
+    /// The pickup slot the student tapped, if any. If it fills up, the
+    /// earliest open slot is used instead (see `resolveSlot`).
+    String? slotId,
   }) = _Cart;
 
   const Cart._();
@@ -94,6 +98,8 @@ abstract class Cart with _$Cart {
       _update(itemId, (l) => l.copyWith(quantity: l.quantity - 1));
 
   Cart remove(String itemId) => _update(itemId, (l) => null);
+
+  Cart withSlot(String? id) => copyWith(slotId: id);
 
   Cart withNote(String value) => copyWith(
     note: value.length > kMaxNoteLength

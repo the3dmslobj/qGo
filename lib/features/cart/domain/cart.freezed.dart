@@ -300,7 +300,9 @@ $MenuItemCopyWith<$Res> get item {
 /// @nodoc
 mixin _$Cart {
 
- String? get stallId; String? get stallName; List<CartLine> get lines; String get note;
+ String? get stallId; String? get stallName; List<CartLine> get lines; String get note;/// The pickup slot the student tapped, if any. If it fills up, the
+/// earliest open slot is used instead (see `resolveSlot`).
+ String? get slotId;
 /// Create a copy of Cart
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -312,20 +314,20 @@ $CartCopyWith<Cart> get copyWith => _$CartCopyWithImpl<Cart>(this as Cart, _$ide
 @override
 bool operator ==(Object other) {
   final _this = this as Cart;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is Cart&&(identical(other.stallId, _this.stallId) || other.stallId == _this.stallId)&&(identical(other.stallName, _this.stallName) || other.stallName == _this.stallName)&&const DeepCollectionEquality().equals(other.lines, _this.lines)&&(identical(other.note, _this.note) || other.note == _this.note));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is Cart&&(identical(other.stallId, _this.stallId) || other.stallId == _this.stallId)&&(identical(other.stallName, _this.stallName) || other.stallName == _this.stallName)&&const DeepCollectionEquality().equals(other.lines, _this.lines)&&(identical(other.note, _this.note) || other.note == _this.note)&&(identical(other.slotId, _this.slotId) || other.slotId == _this.slotId));
 }
 
 
 @override
 int get hashCode {
   final _this = this as Cart;
-  return Object.hash(runtimeType,_this.stallId,_this.stallName,const DeepCollectionEquality().hash(_this.lines),_this.note);
+  return Object.hash(runtimeType,_this.stallId,_this.stallName,const DeepCollectionEquality().hash(_this.lines),_this.note,_this.slotId);
 }
 
 @override
 String toString() {
   final _this = this as Cart;
-  return 'Cart(stallId: ${_this.stallId}, stallName: ${_this.stallName}, lines: ${_this.lines}, note: ${_this.note})';
+  return 'Cart(stallId: ${_this.stallId}, stallName: ${_this.stallName}, lines: ${_this.lines}, note: ${_this.note}, slotId: ${_this.slotId})';
 }
 
 
@@ -336,7 +338,7 @@ abstract mixin class $CartCopyWith<$Res>  {
   factory $CartCopyWith(Cart value, $Res Function(Cart) _then) = _$CartCopyWithImpl;
 @useResult
 $Res call({
- String? stallId, String? stallName, List<CartLine> lines, String note
+ String? stallId, String? stallName, List<CartLine> lines, String note, String? slotId
 });
 
 
@@ -353,13 +355,14 @@ class _$CartCopyWithImpl<$Res>
 
 /// Create a copy of Cart
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? stallId = freezed,Object? stallName = freezed,Object? lines = null,Object? note = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? stallId = freezed,Object? stallName = freezed,Object? lines = null,Object? note = null,Object? slotId = freezed,}) {
   return _then(Cart(
 stallId: freezed == stallId ? _self.stallId : stallId // ignore: cast_nullable_to_non_nullable
 as String?,stallName: freezed == stallName ? _self.stallName : stallName // ignore: cast_nullable_to_non_nullable
 as String?,lines: null == lines ? _self.lines : lines // ignore: cast_nullable_to_non_nullable
 as List<CartLine>,note: null == note ? _self.note : note // ignore: cast_nullable_to_non_nullable
-as String,
+as String,slotId: freezed == slotId ? _self.slotId : slotId // ignore: cast_nullable_to_non_nullable
+as String?,
   ));
 }
 
@@ -444,10 +447,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String? stallId,  String? stallName,  List<CartLine> lines,  String note)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String? stallId,  String? stallName,  List<CartLine> lines,  String note,  String? slotId)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _Cart() when $default != null:
-return $default(_that.stallId,_that.stallName,_that.lines,_that.note);case _:
+return $default(_that.stallId,_that.stallName,_that.lines,_that.note,_that.slotId);case _:
   return orElse();
 
 }
@@ -465,10 +468,10 @@ return $default(_that.stallId,_that.stallName,_that.lines,_that.note);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String? stallId,  String? stallName,  List<CartLine> lines,  String note)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String? stallId,  String? stallName,  List<CartLine> lines,  String note,  String? slotId)  $default,) {final _that = this;
 switch (_that) {
 case _Cart():
-return $default(_that.stallId,_that.stallName,_that.lines,_that.note);case _:
+return $default(_that.stallId,_that.stallName,_that.lines,_that.note,_that.slotId);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -485,10 +488,10 @@ return $default(_that.stallId,_that.stallName,_that.lines,_that.note);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String? stallId,  String? stallName,  List<CartLine> lines,  String note)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String? stallId,  String? stallName,  List<CartLine> lines,  String note,  String? slotId)?  $default,) {final _that = this;
 switch (_that) {
 case _Cart() when $default != null:
-return $default(_that.stallId,_that.stallName,_that.lines,_that.note);case _:
+return $default(_that.stallId,_that.stallName,_that.lines,_that.note,_that.slotId);case _:
   return null;
 
 }
@@ -500,7 +503,7 @@ return $default(_that.stallId,_that.stallName,_that.lines,_that.note);case _:
 
 
 class _Cart extends Cart {
-  const _Cart({this.stallId, this.stallName,  List<CartLine> lines = const <CartLine>[], this.note = ''}): _lines = lines,super._();
+  const _Cart({this.stallId, this.stallName,  List<CartLine> lines = const <CartLine>[], this.note = '', this.slotId}): _lines = lines,super._();
   
 
 @override final  String? stallId;
@@ -513,6 +516,9 @@ class _Cart extends Cart {
 }
 
 @override@JsonKey() final  String note;
+/// The pickup slot the student tapped, if any. If it fills up, the
+/// earliest open slot is used instead (see `resolveSlot`).
+@override final  String? slotId;
 
 /// Create a copy of Cart
 /// with the given fields replaced by the non-null parameter values.
@@ -524,18 +530,18 @@ _$CartCopyWith<_Cart> get copyWith => __$CartCopyWithImpl<_Cart>(this, _$identit
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _Cart&&(identical(other.stallId, stallId) || other.stallId == stallId)&&(identical(other.stallName, stallName) || other.stallName == stallName)&&const DeepCollectionEquality().equals(other.lines, _lines)&&(identical(other.note, note) || other.note == note));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _Cart&&(identical(other.stallId, stallId) || other.stallId == stallId)&&(identical(other.stallName, stallName) || other.stallName == stallName)&&const DeepCollectionEquality().equals(other.lines, _lines)&&(identical(other.note, note) || other.note == note)&&(identical(other.slotId, slotId) || other.slotId == slotId));
 }
 
 
 @override
 int get hashCode {
-    return Object.hash(runtimeType,stallId,stallName,const DeepCollectionEquality().hash(_lines),note);
+    return Object.hash(runtimeType,stallId,stallName,const DeepCollectionEquality().hash(_lines),note,slotId);
 }
 
 @override
 String toString() {
-    return 'Cart(stallId: $stallId, stallName: $stallName, lines: $lines, note: $note)';
+    return 'Cart(stallId: $stallId, stallName: $stallName, lines: $lines, note: $note, slotId: $slotId)';
 }
 
 
@@ -546,7 +552,7 @@ abstract mixin class _$CartCopyWith<$Res> implements $CartCopyWith<$Res> {
   factory _$CartCopyWith(_Cart value, $Res Function(_Cart) _then) = __$CartCopyWithImpl;
 @override @useResult
 $Res call({
- String? stallId, String? stallName, List<CartLine> lines, String note
+ String? stallId, String? stallName, List<CartLine> lines, String note, String? slotId
 });
 
 
@@ -563,13 +569,14 @@ class __$CartCopyWithImpl<$Res>
 
 /// Create a copy of Cart
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? stallId = freezed,Object? stallName = freezed,Object? lines = null,Object? note = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? stallId = freezed,Object? stallName = freezed,Object? lines = null,Object? note = null,Object? slotId = freezed,}) {
   return _then(_Cart(
 stallId: freezed == stallId ? _self.stallId : stallId // ignore: cast_nullable_to_non_nullable
 as String?,stallName: freezed == stallName ? _self.stallName : stallName // ignore: cast_nullable_to_non_nullable
 as String?,lines: null == lines ? _self._lines : lines // ignore: cast_nullable_to_non_nullable
 as List<CartLine>,note: null == note ? _self.note : note // ignore: cast_nullable_to_non_nullable
-as String,
+as String,slotId: freezed == slotId ? _self.slotId : slotId // ignore: cast_nullable_to_non_nullable
+as String?,
   ));
 }
 

@@ -47,7 +47,7 @@ final class CartControllerProvider
   }
 }
 
-String _$cartControllerHash() => r'1662f76e016f2435b1f0d59da45636a5829fcd07';
+String _$cartControllerHash() => r'9f2ccb5128e57690e6b2d291d079ad0abdf7285d';
 
 /// The student's cart. Kept in memory for the session and cleared when a
 /// different user signs in, so carts never leak between accounts.

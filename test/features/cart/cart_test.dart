@@ -148,4 +148,21 @@ void main() {
       expect(const Cart().canCheckout, isFalse);
     });
   });
+
+  group('pickup slot', () {
+    test('selected slot is remembered', () {
+      expect(_withRice().withSlot('slot-1').slotId, 'slot-1');
+    });
+
+    test('a new cart for another stall forgets the slot', () {
+      final cart = _withRice()
+          .withSlot('slot-1')
+          .startNewWith(_noodles, stallName: 'Noodle Bar');
+      expect(cart.slotId, isNull);
+    });
+
+    test('emptying the cart forgets the slot', () {
+      expect(_withRice().withSlot('slot-1').remove('rice').slotId, isNull);
+    });
+  });
 }
