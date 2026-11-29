@@ -47,7 +47,8 @@ Then open **SQL Editor** in the dashboard, paste the contents of
 `supabase/seed.sql` and run it. The last result table shows **one staff invite
 code per stall**. Copy them, you'll need one to test the staff side.
 
-> Re-running `seed.sql` resets the demo stalls and makes new codes.
+> Re-running `seed.sql` resets the demo stalls and menus and makes new codes.
+> People who already joined as staff stay linked to their stall.
 
 ### 5. Email sign-in
 
@@ -128,6 +129,39 @@ configured" screen instead of crashing.
    you to the **staff** area (Board / Menu / Capacity / Profile).
 3. To get back to student: in the dashboard **Table Editor → profiles**, set
    `role` to `student` and clear `stall_id` (or just use a second account).
+
+---
+
+## Phase 2: Stalls, menu and cart
+
+### 1. Apply the menu migration
+
+```bash
+supabase db push            # adds the menu_items table
+```
+
+### 2. Re-run the seed
+
+Paste `supabase/seed.sql` into the **SQL Editor** again and run it. It adds
+6 menu items per stall. Invite codes change, but anyone who already joined
+as staff stays linked to their stall.
+
+### 3. Regenerate code and run
+
+```bash
+dart run build_runner build
+flutter run --dart-define-from-file=env.json
+```
+
+### 4. Try it
+
+- **Stalls** shows each stall with a badge and "Earliest pickup". Stalls
+  outside their hours show "Closed" and when they open.
+- To test **paused**: **Table Editor → stalls**, set `paused` to `true`. The
+  card changes to "Not taking orders" straight away.
+- To test **sold out**: *Extra Large Khao Man Gai* is sold out in the seed.
+  Or set `available` to `false` on any item in **menu_items** while it's in
+  your cart: the cart flags it and blocks checkout.
 
 ---
 
