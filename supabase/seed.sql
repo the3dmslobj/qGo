@@ -1,15 +1,9 @@
--- qGo demo data. Safe to re-run: it wipes and recreates the demo stalls.
+-- qGo demo data. Safe to re-run, even after people have joined as staff.
 -- Seeds the demo stalls, about 6 menu items per stall and one staff invite
 -- code per stall. Phase 3 extends this file with today's slots.
--- Deleting a stall also deletes its menu items and invites (cascade).
-
-delete from public.stalls
-where id in (
-  '11111111-1111-4111-8111-111111111111',
-  '22222222-2222-4222-8222-222222222222',
-  '33333333-3333-4333-8333-333333333333',
-  '44444444-4444-4444-8444-444444444444'
-);
+--
+-- Stalls are updated in place (never deleted), so staff stay linked to their
+-- stall. Menus are replaced and invite codes are regenerated on every run.
 
 insert into public.stalls
   (id, name, description, open_from, open_until, prep_minutes, slot_capacity, sort_order)
@@ -21,7 +15,24 @@ values
   ('33333333-3333-4333-8333-333333333333', 'Krapow & Rice',
    'Made-to-order stir fries over jasmine rice', '10:30', '14:00', 12, 6, 3),
   ('44444444-4444-4444-8444-444444444444', 'Cha Yen Drinks',
-   'Thai milk tea, coffee and fruit smoothies', '08:00', '16:00', 4, 12, 4);
+   'Thai milk tea, coffee and fruit smoothies', '08:00', '16:00', 4, 12, 4)
+on conflict (id) do update set
+  name          = excluded.name,
+  description   = excluded.description,
+  open_from     = excluded.open_from,
+  open_until    = excluded.open_until,
+  prep_minutes  = excluded.prep_minutes,
+  slot_capacity = excluded.slot_capacity,
+  sort_order    = excluded.sort_order,
+  paused        = false;
+
+delete from public.menu_items
+where stall_id in (
+  '11111111-1111-4111-8111-111111111111',
+  '22222222-2222-4222-8222-222222222222',
+  '33333333-3333-4333-8333-333333333333',
+  '44444444-4444-4444-8444-444444444444'
+);
 
 -- Menu items. Prices are in satang (฿45 = 4500).
 insert into public.menu_items
@@ -84,6 +95,14 @@ values
    'Fresh mango, no added sugar on request', 5000, true, 6);
 
 -- One invite per stall. Codes are random each run; read them back below.
+delete from public.staff_invites
+where stall_id in (
+  '11111111-1111-4111-8111-111111111111',
+  '22222222-2222-4222-8222-222222222222',
+  '33333333-3333-4333-8333-333333333333',
+  '44444444-4444-4444-8444-444444444444'
+);
+
 insert into public.staff_invites (code, stall_id)
 select public.generate_invite_code(), id
 from public.stalls
