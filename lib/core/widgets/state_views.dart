@@ -162,6 +162,7 @@ class AsyncValueView<T> extends StatelessWidget {
     this.empty,
     this.onRetry,
     this.loadingLabel,
+    this.loading,
   });
 
   final AsyncValue<T> value;
@@ -170,6 +171,9 @@ class AsyncValueView<T> extends StatelessWidget {
   final Widget? empty;
   final VoidCallback? onRetry;
   final String? loadingLabel;
+
+  /// Replaces the default spinner, e.g. with skeleton cards.
+  final Widget? loading;
 
   @override
   Widget build(BuildContext context) {
@@ -181,6 +185,6 @@ class AsyncValueView<T> extends StatelessWidget {
     if (value.hasError) {
       return ErrorState(error: value.error!, onRetry: onRetry);
     }
-    return LoadingView(label: loadingLabel);
+    return loading ?? LoadingView(label: loadingLabel);
   }
 }
