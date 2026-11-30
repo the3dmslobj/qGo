@@ -366,8 +366,11 @@ GoRouter _router(String initialLocation) => GoRouter(
   initialLocation: initialLocation,
   routes: [
     StatefulShellRoute.indexedStack(
-      builder: (context, state, shell) =>
-          AppShell(shell: shell, destinations: AppShell.studentDestinations),
+      builder: (context, state, shell) => AppShell(
+        shell: shell,
+        destinations: AppShell.studentDestinations,
+        location: state.uri.path,
+      ),
       branches: [
         StatefulShellBranch(
           routes: [
@@ -411,8 +414,11 @@ GoRouter _router(String initialLocation) => GoRouter(
       ],
     ),
     StatefulShellRoute.indexedStack(
-      builder: (context, state, shell) =>
-          AppShell(shell: shell, destinations: AppShell.staffDestinations),
+      builder: (context, state, shell) => AppShell(
+        shell: shell,
+        destinations: AppShell.staffDestinations,
+        location: state.uri.path,
+      ),
       branches: [
         StatefulShellBranch(
           routes: [

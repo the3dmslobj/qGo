@@ -650,6 +650,9 @@ void main() {
             builder: (context, state, shell) => AppShell(
               shell: shell,
               destinations: AppShell.staffDestinations,
+              // Test branches use their own paths; show the nav as on a
+              // tab root.
+              location: AppShell.staffDestinations.first.path,
             ),
             branches: [
               for (var i = 0; i < 4; i++)
