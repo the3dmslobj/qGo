@@ -1,11 +1,16 @@
 import 'package:material_ui/material_ui.dart';
 
-/// The three semantic tones used everywhere status is shown, so a "Ready"
-/// chip looks identical on the student tracker and the staff board.
+/// The semantic tones used everywhere status is shown, so a "Ready" chip
+/// looks identical on the student tracker and the staff board.
 ///
-/// * success (green): ready, collected, "Quiet"
-/// * warning (amber): preparing, busy, delayed
-/// * danger (red): full, cancelled, error, late pickup
+/// qGo is monochrome, so tones differ by weight rather than hue, and every
+/// status also carries a label (and usually an icon):
+///
+/// * danger: solid black (white in dark mode). Full, cancelled, errors,
+///   late pickup, destructive buttons.
+/// * success: mid grey. Ready, collected, "Quiet".
+/// * warning: light grey. Preparing, busy, delayed.
+/// * info / neutral: the faintest greys, from the colour scheme.
 enum StatusTone { neutral, info, success, warning, danger }
 
 /// Colour pair for one tone: a strong foreground (icons, borders, text on the
@@ -46,37 +51,37 @@ class StatusColors extends ThemeExtension<StatusColors> {
 
   static const light = StatusColors(
     success: ToneColors(
-      base: Color(0xFF1B7F3B),
-      container: Color(0xFFD3F5DC),
-      onContainer: Color(0xFF0B3D1C),
+      base: Color(0xFF0A0A0A),
+      container: Color(0xFFD4D4D4),
+      onContainer: Color(0xFF0A0A0A),
     ),
     warning: ToneColors(
-      base: Color(0xFF8A5A00),
-      container: Color(0xFFFFE7B0),
-      onContainer: Color(0xFF3D2800),
+      base: Color(0xFF0A0A0A),
+      container: Color(0xFFEBEBEB),
+      onContainer: Color(0xFF0A0A0A),
     ),
     danger: ToneColors(
-      base: Color(0xFFB3261E),
-      container: Color(0xFFF9DEDC),
-      onContainer: Color(0xFF410E0B),
+      base: Color(0xFF0A0A0A),
+      container: Color(0xFF0A0A0A),
+      onContainer: Color(0xFFFFFFFF),
     ),
   );
 
   static const dark = StatusColors(
     success: ToneColors(
-      base: Color(0xFF6FDB8F),
-      container: Color(0xFF0F4D26),
-      onContainer: Color(0xFFC6F5D3),
+      base: Color(0xFFFAFAFA),
+      container: Color(0xFF404040),
+      onContainer: Color(0xFFFAFAFA),
     ),
     warning: ToneColors(
-      base: Color(0xFFF5C04A),
-      container: Color(0xFF5A3D00),
-      onContainer: Color(0xFFFFE7B0),
+      base: Color(0xFFFAFAFA),
+      container: Color(0xFF262626),
+      onContainer: Color(0xFFFAFAFA),
     ),
     danger: ToneColors(
-      base: Color(0xFFF2B8B5),
-      container: Color(0xFF8C1D18),
-      onContainer: Color(0xFFF9DEDC),
+      base: Color(0xFFFAFAFA),
+      container: Color(0xFFFAFAFA),
+      onContainer: Color(0xFF0A0A0A),
     ),
   );
 
