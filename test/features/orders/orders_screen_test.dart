@@ -8,7 +8,11 @@ import 'package:material_ui/material_ui.dart';
 import 'package:qgo/core/errors/app_exception.dart';
 import 'package:qgo/core/router/routes.dart';
 import 'package:qgo/core/theme/app_theme.dart';
+import 'package:qgo/core/theme/status_colors.dart';
+import 'package:qgo/core/utils/clock.dart';
 import 'package:qgo/core/utils/clock_time.dart';
+import 'package:qgo/core/widgets/reconnecting_banner.dart';
+import 'package:qgo/core/widgets/tone_chip.dart';
 import 'package:qgo/features/auth/presentation/auth_providers.dart';
 import 'package:qgo/features/cart/domain/cart.dart';
 import 'package:qgo/features/cart/presentation/cart_providers.dart';
@@ -23,6 +27,9 @@ import 'package:qgo/features/stalls/domain/stall.dart';
 import 'package:qgo/features/stalls/presentation/stall_providers.dart';
 
 // ---------------------------------------------------------------- fixtures
+
+/// The test clock: lunchtime on the day of the active order.
+final _now = DateTime(2026, 12, 1, 12, 30);
 
 const _noodleBar = Stall(
   id: 'noodles',
@@ -181,11 +188,14 @@ Future<void> _pump(
   Stream<List<Order>> Function()? orders,
   Future<Order> Function()? fullOrder,
   Stream<List<MenuItem>> Function()? menu,
+  Stream<DateTime> Function()? clock,
+  List<Stall> stalls = const [_noodleBar, _chickenRice],
   ThemeMode mode = ThemeMode.light,
-}) async {
   // Tall enough that every card is built and checked.
+  Size size = const Size(800, 2400),
+}) async {
   tester.view
-    ..physicalSize = const Size(800, 2400)
+    ..physicalSize = size
     ..devicePixelRatio = 1;
   addTearDown(tester.view.reset);
 
@@ -198,8 +208,9 @@ Future<void> _pump(
           (ref) =>
               orders?.call() ?? Stream.value([_active, _collected, _cancelled]),
         ),
-        stallsProvider.overrideWith(
-          (ref) => Stream.value(const [_noodleBar, _chickenRice]),
+        stallsProvider.overrideWith((ref) => Stream.value(stalls)),
+        clockProvider.overrideWith(
+          (ref) => clock?.call() ?? Stream.value(_now),
         ),
         orderProvider('p1').overrideWith(
           (ref) => fullOrder?.call() ?? Future.value(_collectedFull),
@@ -580,6 +591,160 @@ void main() {
         isNotNull,
       );
     });
+  });
+
+  group('late pickup', () {
+    // Ready at 12:15, not collected yet.
+    final waiting = _active.copyWith(
+      status: OrderStatus.ready,
+      delayMinutes: 0,
+      readyAt: DateTime(2026, 12, 1, 12, 15),
+    );
+    final lateChip = find.descendant(
+      of: _card('a1'),
+      matching: find.byKey(const Key('order-late')),
+    );
+
+    testWidgets('a red Late chip and a nudge appear from 15 minutes after '
+        'ready', (tester) async {
+      final ticks = StreamController<DateTime>.broadcast();
+      addTearDown(ticks.close);
+      await _pump(
+        tester,
+        orders: () => Stream.value([waiting, _collected]),
+        clock: () async* {
+          yield DateTime(2026, 12, 1, 12, 29, 59);
+          yield* ticks.stream;
+        },
+      );
+
+      expect(
+        find.descendant(of: _card('a1'), matching: find.text('Ready')),
+        findsOneWidget,
+      );
+      expect(lateChip, findsNothing);
+      expect(find.text('Late'), findsNothing);
+
+      ticks.add(DateTime(2026, 12, 1, 12, 30));
+      await tester.pumpAndSettle();
+
+      expect(lateChip, findsOneWidget);
+      expect(
+        find.descendant(of: lateChip, matching: find.text('Late')),
+        findsOneWidget,
+      );
+      final chip = tester.widget<ToneChip>(lateChip);
+      expect(chip.tone, StatusTone.danger);
+      // The status chip stays next to it.
+      expect(
+        find.descendant(of: _card('a1'), matching: find.text('Ready')),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(
+          of: _card('a1'),
+          matching: find.text('Waiting 15 min. Please collect it soon.'),
+        ),
+        findsOneWidget,
+      );
+      // Past orders are never late.
+      expect(
+        find.descendant(of: _card('p1'), matching: find.text('Late')),
+        findsNothing,
+      );
+    });
+
+    testWidgets('a collected order is not late, however long ago it was '
+        'ready', (tester) async {
+      await _pump(
+        tester,
+        orders: () =>
+            Stream.value([waiting.copyWith(status: OrderStatus.collected)]),
+        clock: () => Stream.value(DateTime(2026, 12, 1, 14)),
+      );
+
+      expect(find.text('Late'), findsNothing);
+    });
+
+    for (final mode in [ThemeMode.light, ThemeMode.dark]) {
+      testWidgets('meets contrast guidelines (${mode.name})', (tester) async {
+        final handle = tester.ensureSemantics();
+        await _pump(
+          tester,
+          orders: () => Stream.value([waiting, _collected]),
+          mode: mode,
+        );
+
+        expect(lateChip, findsOneWidget);
+        await expectLater(tester, meetsGuideline(textContrastGuideline));
+        handle.dispose();
+      });
+    }
+  });
+
+  testWidgets('a dropped connection keeps the orders under a Reconnecting '
+      'banner', (tester) async {
+    final controller = StreamController<List<Order>>()
+      ..add([_active, _collected]);
+    addTearDown(controller.close);
+    await _pump(tester, orders: () => controller.stream);
+    expect(find.byType(ReconnectingBanner), findsNothing);
+
+    controller.addError(const SocketException('offline'));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(ReconnectingBanner), findsOneWidget);
+    expect(find.text('Reconnecting…'), findsOneWidget);
+    expect(_card('a1'), findsOneWidget);
+    expect(_card('p1'), findsOneWidget);
+    expect(find.text(kOfflineMessage), findsNothing);
+    expect(
+      tester.getTopLeft(find.byType(ReconnectingBanner)).dy,
+      lessThan(_top(tester, find.text('Active'))),
+    );
+
+    controller.add([_collected]);
+    await tester.pumpAndSettle();
+    expect(find.byType(ReconnectingBanner), findsNothing);
+    expect(_card('a1'), findsNothing);
+  });
+
+  testWidgets('long names and 2× text fit 360×800 without overflowing', (
+    tester,
+  ) async {
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    const longName =
+        'Grandma Somchai’s Original Boat Noodles & Crispy Pork Kitchen';
+    expect(longName.length, greaterThanOrEqualTo(60));
+    final orders = [
+      _active.copyWith(
+        status: OrderStatus.ready,
+        readyAt: _now.subtract(const Duration(minutes: 40)),
+        totalCents: 123400,
+      ),
+      _active.copyWith(id: 'a2', orderNo: 'A043'),
+      _collected.copyWith(stallId: 'noodles'),
+      _cancelled.copyWith(id: 'p3', status: OrderStatus.noShow),
+    ];
+    await _pump(
+      tester,
+      orders: () => Stream.value(orders),
+      stalls: [
+        _noodleBar.copyWith(name: longName),
+        _chickenRice,
+      ],
+      size: const Size(360, 800),
+    );
+    expect(tester.takeException(), isNull);
+    expect(find.text('Late'), findsOneWidget);
+
+    for (var i = 0; i < 10; i++) {
+      await tester.drag(find.byType(Scrollable).first, const Offset(0, -400));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+    }
+    expect(find.text('#X003'), findsOneWidget);
   });
 
   test('past dates are formatted by hand, locale-free', () {

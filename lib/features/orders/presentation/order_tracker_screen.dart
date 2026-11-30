@@ -13,7 +13,11 @@ import '../../../core/utils/clock_time.dart';
 import '../../../core/utils/money.dart';
 import '../../../core/widgets/state_views.dart';
 import '../../../core/widgets/tone_chip.dart';
+import '../../../core/widgets/reconnecting_body.dart';
+import '../data/order_repository.dart';
+import '../domain/late_pickup.dart';
 import '../domain/order.dart';
+import '../domain/order_errors.dart';
 import '../domain/order_status.dart';
 import '../domain/tracker.dart';
 import 'order_providers.dart';
@@ -104,7 +108,10 @@ class _OrderTrackerScreenState extends ConsumerState<OrderTrackerScreen> {
         ),
         title: const Text('Your order'),
       ),
-      body: _body(live),
+      body: ReconnectingBody(
+        reconnecting: live.isReconnecting,
+        child: _body(live),
+      ),
     );
   }
 
@@ -183,6 +190,13 @@ class _Tracker extends StatelessWidget {
             if (_showsQr(merged)) ...[
               const SizedBox(height: Gap.xl),
               OrderQrCard(order: merged),
+            ],
+            if (merged.status.studentCanCancel) ...[
+              const SizedBox(height: Gap.sm),
+              _CancelOrderButton(
+                key: const Key('tracker-cancel'),
+                order: merged,
+              ),
             ],
             const SizedBox(height: Gap.lg),
             Wrap(
@@ -389,6 +403,18 @@ class _StatusHero extends StatelessWidget {
               textAlign: TextAlign.center,
               style: sub,
             ),
+            if (isLatePickup(order, now)) ...[
+              const SizedBox(height: Gap.md),
+              _ToneNote(
+                key: const Key('tracker-late'),
+                tone: StatusTone.danger,
+                icon: Icons.alarm_rounded,
+                title:
+                    'Your order has been waiting '
+                    '${minutesWaiting(order, now)} min. Please collect it '
+                    'soon — the stall may mark it as not collected.',
+              ),
+            ],
           ],
         );
       case OrderStatus.collected:
@@ -434,6 +460,96 @@ class _StatusHero extends StatelessWidget {
           ],
         );
     }
+  }
+}
+
+/// "Cancel order", shown only while the stall hasn't accepted the order yet.
+///
+/// Asks first, then calls `cancel_order()`, which gives the slot place back.
+/// The live stream then shows the cancelled state and this button goes away.
+/// If the stall accepted in the meantime, the server refuses and its reason
+/// is shown instead.
+class _CancelOrderButton extends ConsumerStatefulWidget {
+  const _CancelOrderButton({super.key, required this.order});
+
+  final Order order;
+
+  @override
+  ConsumerState<_CancelOrderButton> createState() => _CancelOrderButtonState();
+}
+
+class _CancelOrderButtonState extends ConsumerState<_CancelOrderButton> {
+  bool _cancelling = false;
+
+  Future<void> _cancel() async {
+    final order = widget.order;
+    // Captured up front: if the status changes while the dialog is open, this
+    // button is removed, but the answer still goes through and is reported.
+    final repo = ref.read(orderRepositoryProvider);
+    final messenger = ScaffoldMessenger.of(context);
+
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => _ConfirmCancelDialog(order: order),
+    );
+    if (confirmed != true) return;
+
+    if (mounted) setState(() => _cancelling = true);
+    String message;
+    try {
+      await repo.cancel(order.id);
+      // Stays disabled until the live row turns cancelled and hides it.
+      message = 'Order ${order.displayNumber} cancelled.';
+    } on Object catch (e) {
+      message = cancelOrderErrorMessage(e);
+      if (mounted) setState(() => _cancelling = false);
+    }
+    messenger
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(message)));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final danger = context.tone(StatusTone.danger).base;
+    return Center(
+      child: TextButton.icon(
+        onPressed: _cancelling ? null : _cancel,
+        style: TextButton.styleFrom(
+          foregroundColor: danger,
+          minimumSize: const Size(TapTarget.min, TapTarget.min),
+        ),
+        icon: const Icon(Icons.close_rounded),
+        label: const Text('Cancel order'),
+      ),
+    );
+  }
+}
+
+class _ConfirmCancelDialog extends StatelessWidget {
+  const _ConfirmCancelDialog({required this.order});
+
+  final Order order;
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: Text('Cancel order ${order.displayNumber}?'),
+      content: const Text('Your pickup time will be released.'),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(false),
+          child: const Text('Keep order'),
+        ),
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(true),
+          style: TextButton.styleFrom(
+            foregroundColor: context.tone(StatusTone.danger).base,
+          ),
+          child: const Text('Cancel order'),
+        ),
+      ],
+    );
   }
 }
 

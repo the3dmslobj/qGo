@@ -6,9 +6,11 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/router/routes.dart';
 import '../../../core/theme/tokens.dart';
+import '../../../core/utils/clock.dart';
 import '../../../core/widgets/state_views.dart';
 import '../../stalls/domain/stall.dart';
 import '../../stalls/presentation/stall_providers.dart';
+import '../../../core/widgets/reconnecting_body.dart';
 import '../domain/order.dart';
 import 'order_providers.dart';
 import 'widgets/order_history_card.dart';
@@ -29,6 +31,7 @@ class OrdersScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final orders = ref.watch(myOrdersProvider);
+    final now = ref.watch(clockProvider).value ?? DateTime.now();
     final stalls = ref.watch(stallsProvider).value;
     final stallNames = {
       for (final s in stalls ?? const <Stall>[]) s.id: s.name,
@@ -36,14 +39,18 @@ class OrdersScreen extends ConsumerWidget {
 
     return Scaffold(
       appBar: AppBar(title: const Text('My orders')),
-      body: RefreshIndicator(
-        onRefresh: () => _refresh(ref),
-        child: AsyncValueView<List<Order>>(
-          value: orders,
-          onRetry: () => ref.invalidate(myOrdersProvider),
-          isEmpty: (list) => list.isEmpty,
-          empty: const _ScrollableEmpty(),
-          data: (list) => _OrderList(orders: list, stallNames: stallNames),
+      body: ReconnectingBody(
+        reconnecting: orders.isReconnecting,
+        child: RefreshIndicator(
+          onRefresh: () => _refresh(ref),
+          child: AsyncValueView<List<Order>>(
+            value: orders,
+            onRetry: () => ref.invalidate(myOrdersProvider),
+            isEmpty: (list) => list.isEmpty,
+            empty: const _ScrollableEmpty(),
+            data: (list) =>
+                _OrderList(orders: list, stallNames: stallNames, now: now),
+          ),
         ),
       ),
     );
@@ -51,10 +58,15 @@ class OrdersScreen extends ConsumerWidget {
 }
 
 class _OrderList extends StatelessWidget {
-  const _OrderList({required this.orders, required this.stallNames});
+  const _OrderList({
+    required this.orders,
+    required this.stallNames,
+    required this.now,
+  });
 
   final List<Order> orders;
   final Map<String, String> stallNames;
+  final DateTime now;
 
   @override
   Widget build(BuildContext context) {
@@ -84,6 +96,7 @@ class _OrderList extends StatelessWidget {
               child: OrderHistoryCard(
                 order: order,
                 stallName: stallNames[order.stallId] ?? 'Stall',
+                now: now,
                 onTap: () => context.push(Routes.order(order.id)),
               ),
             ),

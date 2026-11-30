@@ -1,8 +1,11 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../../../core/theme/status_colors.dart';
 import '../../../../core/theme/tokens.dart';
 import '../../../../core/utils/clock_time.dart';
 import '../../../../core/utils/money.dart';
+import '../../../../core/widgets/tone_chip.dart';
+import '../../domain/late_pickup.dart';
 import '../../domain/order.dart';
 import 'order_history_reorder_button.dart';
 import 'order_status_chip.dart';
@@ -14,11 +17,15 @@ class OrderHistoryCard extends StatelessWidget {
     super.key,
     required this.order,
     required this.stallName,
+    required this.now,
     required this.onTap,
   });
 
   final Order order;
   final String stallName;
+
+  /// For the "Late" chip on a ready order that hasn't been collected.
+  final DateTime now;
   final VoidCallback onTap;
 
   @override
@@ -26,6 +33,7 @@ class OrderHistoryCard extends StatelessWidget {
     final theme = Theme.of(context);
     final muted = theme.colorScheme.onSurfaceVariant;
     final active = order.status.isActive;
+    final late = isLatePickup(order, now);
     final when = active
         ? 'Ready at ${formatClock(order.readyBy)}'
         : formatOrderDate(order.slotTime);
@@ -42,31 +50,67 @@ class OrderHistoryCard extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              order.displayNumber,
-                              style: theme.textTheme.titleMedium,
-                            ),
-                            const SizedBox(height: 2),
-                            Text(
-                              stallName,
-                              style: theme.textTheme.bodyMedium?.copyWith(
-                                color: muted,
+                  LayoutBuilder(
+                    builder: (context, constraints) => Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                order.displayNumber,
+                                style: theme.textTheme.titleMedium,
                               ),
-                            ),
-                          ],
+                              const SizedBox(height: 2),
+                              Text(
+                                stallName,
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                                style: theme.textTheme.bodyMedium?.copyWith(
+                                  color: muted,
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
-                      ),
-                      const SizedBox(width: Gap.sm),
-                      OrderStatusChip(status: order.status),
-                    ],
+                        const SizedBox(width: Gap.sm),
+                        // At most half the row, so large text wraps inside
+                        // the chips instead of overflowing.
+                        ConstrainedBox(
+                          constraints: BoxConstraints(
+                            maxWidth: constraints.maxWidth / 2,
+                          ),
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            crossAxisAlignment: CrossAxisAlignment.end,
+                            children: [
+                              OrderStatusChip(status: order.status),
+                              if (late) ...[
+                                const SizedBox(height: Gap.xs),
+                                const ToneChip(
+                                  key: Key('order-late'),
+                                  label: 'Late',
+                                  tone: StatusTone.danger,
+                                  icon: Icons.alarm_rounded,
+                                ),
+                              ],
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
+                  if (late) ...[
+                    const SizedBox(height: Gap.sm),
+                    Text(
+                      'Waiting ${minutesWaiting(order, now)} min. Please '
+                      'collect it soon.',
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        color: context.tone(StatusTone.danger).base,
+                      ),
+                    ),
+                  ],
                   const SizedBox(height: Gap.md),
                   Row(
                     children: [
