@@ -214,6 +214,38 @@ place in a slot. It prints `N passed, 0 failed`.
 
 ---
 
+## Phase 4: Staff order board
+
+### 1. Apply the migration
+
+```bash
+supabase db push            # staff status changes, delays, stall settings
+```
+
+No seed changes this time.
+
+### 2. Try it with two devices
+
+You need one **student** account and one **staff** account (Profile → Join
+as stall staff, with a code from `seed.sql`). Use two phones, or a phone and
+a simulator.
+
+1. On the staff device, open **Board**. Keep it open.
+2. On the student device, order from that staff member's stall. The order
+   appears under **New** within about a second, with a sound and a flash.
+3. Tap **Accept**, **Start preparing**, **Mark ready**, **Hand over**. Each
+   moves the card to the next column.
+4. Open an order and tap **+10 min**. The order's ready time moves back.
+   (The student gets a push about it in Phase 5.)
+5. **Menu** tab: switch a dish off. The student's menu shows "Sold out"
+   straight away.
+6. **Capacity** tab: turn on **Pause orders**. The board shows a banner and
+   students can't order. Turn it off again.
+7. Turn on airplane mode on the staff device for a few seconds: the board
+   shows "Reconnecting…" and catches up when you're back online.
+
+---
+
 ## Coming in later phases
 
 - **Phase 5:** Firebase project **for FCM only**, `flutterfire configure`,
