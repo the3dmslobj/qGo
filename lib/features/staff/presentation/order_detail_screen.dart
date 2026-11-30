@@ -10,6 +10,7 @@ import '../../../core/theme/tokens.dart';
 import '../../../core/utils/clock.dart';
 import '../../../core/utils/clock_time.dart';
 import '../../../core/utils/money.dart';
+import '../../../core/widgets/cobalt_top.dart';
 import '../../../core/widgets/state_views.dart';
 import '../../../core/widgets/tone_chip.dart';
 import '../../orders/domain/late_pickup.dart';
@@ -417,17 +418,19 @@ class _Details extends StatelessWidget {
       ],
     ];
 
-    // One list: the cobalt top scrolls away with the sheet, so large text
-    // never squeezes the actions.
-    return ListView(
+    final header = StaffCobaltTop(
+      sheetColor: scheme.surface,
+      child: _DetailTop(order: order, now: now),
+    );
+    final pinned = pinCobaltTop(context);
+    // The cobalt top stays put and the sheet scrolls under it; with large
+    // text it scrolls away too, so it never squeezes the actions.
+    final list = ListView(
       padding: EdgeInsets.only(
         bottom: Gap.xl + MediaQuery.paddingOf(context).bottom,
       ),
       children: [
-        StaffCobaltTop(
-          sheetColor: scheme.surface,
-          child: _DetailTop(order: order, now: now),
-        ),
+        if (!pinned) header,
         if (reconnecting) const ReconnectingBanner(),
         Center(
           child: ConstrainedBox(
@@ -441,6 +444,14 @@ class _Details extends StatelessWidget {
             ),
           ),
         ),
+      ],
+    );
+    if (!pinned) return list;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        header,
+        Expanded(child: list),
       ],
     );
   }

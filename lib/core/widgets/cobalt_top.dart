@@ -9,9 +9,19 @@ import '../theme/tokens.dart';
 /// Height of the rounded sheet edge that sits on the bottom of a cobalt top.
 const double kSheetLip = 28;
 
+/// Whether a cobalt top should stay put while the sheet scrolls under it.
+///
+/// It does, except with large text or on a short (landscape) screen: there a
+/// pinned top would eat the room the content needs, so the top scrolls away
+/// with the sheet instead.
+bool pinCobaltTop(BuildContext context) {
+  final textScale = MediaQuery.textScalerOf(context).scale(16) / 16;
+  return textScale < 1.6 && MediaQuery.sizeOf(context).height >= 560;
+}
+
 /// The "Midnight" page: a flat cobalt top holding [top], then a white sheet
-/// with rounded top corners carrying [slivers]. Everything scrolls together,
-/// so large text simply makes the top taller.
+/// with rounded top corners carrying [slivers]. The top stays put and only
+/// the sheet scrolls (see [pinCobaltTop] for when the top scrolls too).
 ///
 /// The top's text and icons are white. A back button appears automatically
 /// when the route can pop; [actions] go on the right of that row.
@@ -55,82 +65,92 @@ class CobaltTopScaffold extends StatelessWidget {
     final canPop = showBack ?? GoRouter.maybeOf(context)?.canPop() ?? false;
     final hasRow = canPop || actions.isNotEmpty;
 
+    final header = ColoredBox(
+      color: qgo.cobalt,
+      child: SafeArea(
+        bottom: false,
+        child: IconTheme.merge(
+          data: IconThemeData(color: qgo.onCobalt),
+          child: DefaultTextStyle.merge(
+            style: TextStyle(color: qgo.onCobalt),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (hasRow)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(
+                      Gap.xs,
+                      Gap.xs,
+                      Gap.xs,
+                      0,
+                    ),
+                    child: Row(
+                      children: [
+                        if (canPop)
+                          IconButton(
+                            tooltip: 'Back',
+                            color: qgo.onCobalt,
+                            onPressed: () => Navigator.maybePop(context),
+                            icon: const Icon(PhosphorIconsRegular.arrowLeft),
+                          ),
+                        const Spacer(),
+                        ...actions,
+                      ],
+                    ),
+                  ),
+                Padding(
+                  padding: EdgeInsets.fromLTRB(
+                    Gap.screen + Gap.xs,
+                    hasRow ? Gap.xs : Gap.xl,
+                    Gap.screen + Gap.xs,
+                    Gap.xl,
+                  ),
+                  child: top,
+                ),
+                Container(
+                  height: kSheetLip,
+                  decoration: BoxDecoration(
+                    color: sheet,
+                    borderRadius: Radii.sheet,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    final pinned = pinCobaltTop(context);
+
     Widget scroll = CustomScrollView(
       controller: controller,
       // Pull-to-refresh must work even when the content is short.
       physics: onRefresh != null ? const AlwaysScrollableScrollPhysics() : null,
       slivers: [
-        SliverToBoxAdapter(
-          child: ColoredBox(
-            color: qgo.cobalt,
-            child: SafeArea(
-              bottom: false,
-              child: IconTheme.merge(
-                data: IconThemeData(color: qgo.onCobalt),
-                child: DefaultTextStyle.merge(
-                  style: TextStyle(color: qgo.onCobalt),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      if (hasRow)
-                        Padding(
-                          padding: const EdgeInsets.fromLTRB(
-                            Gap.xs,
-                            Gap.xs,
-                            Gap.xs,
-                            0,
-                          ),
-                          child: Row(
-                            children: [
-                              if (canPop)
-                                IconButton(
-                                  tooltip: 'Back',
-                                  color: qgo.onCobalt,
-                                  onPressed: () => Navigator.maybePop(context),
-                                  icon: const Icon(
-                                    PhosphorIconsRegular.arrowLeft,
-                                  ),
-                                ),
-                              const Spacer(),
-                              ...actions,
-                            ],
-                          ),
-                        ),
-                      Padding(
-                        padding: EdgeInsets.fromLTRB(
-                          Gap.screen + Gap.xs,
-                          hasRow ? Gap.xs : Gap.xl,
-                          Gap.screen + Gap.xs,
-                          Gap.xl,
-                        ),
-                        child: top,
-                      ),
-                      Container(
-                        height: kSheetLip,
-                        decoration: BoxDecoration(
-                          color: sheet,
-                          borderRadius: Radii.sheet,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ),
+        if (!pinned) SliverToBoxAdapter(child: header),
         ...slivers,
       ],
     );
     if (onRefresh != null) {
       scroll = RefreshIndicator(onRefresh: onRefresh!, child: scroll);
     }
+    // Pinned: the sheet's rounded edge stays under the top and the content
+    // slides up beneath it.
+    final body = pinned
+        ? Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              header,
+              Expanded(child: scroll),
+            ],
+          )
+        : scroll;
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle.light,
       child: Scaffold(
         backgroundColor: sheet,
-        body: scroll,
+        body: body,
         bottomNavigationBar: bottomBar,
         floatingActionButton: floatingActionButton,
       ),

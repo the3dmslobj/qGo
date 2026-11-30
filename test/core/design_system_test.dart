@@ -6,6 +6,7 @@ import 'package:qgo/core/theme/qgo_colors.dart';
 import 'package:qgo/core/theme/status_colors.dart';
 import 'package:qgo/core/widgets/action_tile.dart';
 import 'package:qgo/core/widgets/app_shell.dart';
+import 'package:qgo/core/widgets/cobalt_top.dart';
 import 'package:qgo/core/widgets/floating_pill_nav.dart';
 import 'package:qgo/core/widgets/status_dot.dart';
 
@@ -151,6 +152,47 @@ void main() {
       );
       handle.dispose();
     });
+
+    for (final (scale, pinned) in [(1.0, true), (2.0, false)]) {
+      testWidgets('cobalt top at ${scale}x text: '
+          '${pinned ? 'stays put' : 'scrolls away'} as the sheet scrolls', (
+        tester,
+      ) async {
+        tester.view.physicalSize = const Size(360, 800);
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.reset);
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: AppTheme.light,
+            builder: (context, child) => MediaQuery(
+              data: MediaQuery.of(context)
+                  .copyWith(textScaler: TextScaler.linear(scale)),
+              child: child!,
+            ),
+            home: CobaltTopScaffold(
+              top: const Text('What’s for lunch?'),
+              slivers: [
+                SliverList.list(
+                  children: [
+                    for (var i = 0; i < 40; i++)
+                      SizedBox(height: 60, child: Text('Row $i')),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        );
+        final before = tester.getTopLeft(find.text('What’s for lunch?')).dy;
+        await tester.drag(find.text('Row 3'), const Offset(0, -400));
+        await tester.pumpAndSettle();
+        expect(find.text('Row 3'), findsNothing);
+        if (pinned) {
+          expect(tester.getTopLeft(find.text('What’s for lunch?')).dy, before);
+        } else {
+          expect(find.text('What’s for lunch?'), findsNothing);
+        }
+      });
+    }
 
     testWidgets('status dot reads as its label only', (tester) async {
       final handle = tester.ensureSemantics();
