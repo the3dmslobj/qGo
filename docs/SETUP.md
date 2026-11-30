@@ -383,8 +383,3 @@ dart run flutter_native_splash:create
 ```bash
 flutter test tool/screenshots   # writes docs/screenshots/*.png
 ```
-
----
-
-## Coming in later phases
-
