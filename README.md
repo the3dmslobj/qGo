@@ -7,7 +7,8 @@ when your food is ready.
 > 12:42"), not just speed.
 
 **New here?** Read **[docs/HOW_IT_WORKS.md](docs/HOW_IT_WORKS.md)** for a full
-walkthrough of the architecture, database, security and order flow.
+walkthrough of the architecture, database, security and order flow, also
+online at **<https://qgo-guide.vercel.app>**.
 
 A Flutter app with two roles in one app:
 

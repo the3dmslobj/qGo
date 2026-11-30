@@ -1,0 +1,505 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>How qGo Works</title>
+<meta name="description" content="A walkthrough of the qGo canteen pre-order app: architecture, database, security, order flow, push notifications and testing.">
+<meta property="og:title" content="How qGo Works">
+<meta property="og:description" content="Architecture, database, security, order flow, push notifications and testing of the qGo canteen pre-order app.">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230a0a0a'/%3E%3Ctext x='50%25' y='54%25' text-anchor='middle' dominant-baseline='middle' font-family='Arial,sans-serif' font-weight='800' font-size='42' fill='%23fff'%3Eq%3C/text%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+  /* Layout: qGo's own monochrome look. A sticky contents rail beside one
+     readable column on wide screens; a single column on phones. */
+  :root {
+    --bg: #ffffff;
+    --fg: #0a0a0a;
+    --muted: #595959;
+    --line: #e5e5e5;
+    --soft: #f5f5f5;
+    --chip: #ebebeb;
+    --ink: #0a0a0a;
+    --on-ink: #ffffff;
+    --font-display: "Plus Jakarta Sans", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+    --font-body: "Plus Jakarta Sans", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+    --font-mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    --measure: 70ch;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #0a0a0a; --fg: #fafafa; --muted: #a3a3a3; --line: #262626;
+      --soft: #141414; --chip: #262626; --ink: #fafafa; --on-ink: #0a0a0a;
+      color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #0a0a0a; --fg: #fafafa; --muted: #a3a3a3; --line: #262626;
+    --soft: #141414; --chip: #262626; --ink: #fafafa; --on-ink: #0a0a0a;
+    color-scheme: dark;
+  }
+
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; scroll-padding-top: 24px; }
+  @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--fg);
+    font: 400 16px/1.65 var(--font-body);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .page {
+    max-width: 1180px;
+    margin: 0 auto;
+    padding-left: max(16px, env(safe-area-inset-left, 0px));
+    padding-right: max(16px, env(safe-area-inset-right, 0px));
+    padding-block: 40px 96px;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 40px;
+  }
+  @media (min-width: 1000px) {
+    .page { grid-template-columns: 250px minmax(0, 1fr); gap: 64px; }
+  }
+
+  /* ---------- contents rail ---------- */
+  .rail { min-width: 0; }
+  @media (min-width: 1000px) {
+    .rail { position: sticky; top: calc(env(safe-area-inset-top, 0px) + 32px); align-self: start; max-height: calc(100vh - 64px); overflow-y: auto; }
+  }
+  .wordmark { font: 800 34px/1 var(--font-display); letter-spacing: -1.2px; margin: 0 0 4px; }
+  .wordmark span { color: var(--muted); }
+  .rail-sub { color: var(--muted); font-size: 13px; margin: 0 0 24px; }
+  .rail h2 { font: 700 11px/1 var(--font-body); letter-spacing: 1.2px; text-transform: uppercase; color: var(--muted); margin: 0 0 10px; }
+  .toc { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+  .toc a {
+    display: grid; grid-template-columns: 26px 1fr; gap: 6px; align-items: baseline;
+    padding: 7px 10px; border-radius: 10px; color: var(--fg); text-decoration: none;
+    font-size: 14px; font-weight: 500; line-height: 1.35;
+  }
+  .toc a:hover { background: var(--soft); }
+  .toc a:focus-visible { outline: 2px solid var(--fg); outline-offset: 1px; }
+  .toc a.active { background: var(--ink); color: var(--on-ink); }
+  .toc a.active .toc-no { color: var(--on-ink); opacity: .7; }
+  .toc-no { color: var(--muted); font: 600 12px/1 var(--font-mono); font-variant-numeric: tabular-nums; }
+  @media (max-width: 999px) {
+    .toc { grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); }
+  }
+
+  /* ---------- main column ---------- */
+  main { min-width: 0; }
+  .hero { padding-bottom: 40px; border-bottom: 1px solid var(--line); margin-bottom: 8px; display: grid; gap: 28px; }
+  .eyebrow { font: 700 11px/1 var(--font-body); letter-spacing: 1.4px; text-transform: uppercase; color: var(--muted); margin: 0; }
+  .hero h1 { font: 800 clamp(36px, 6vw, 60px)/1.02 var(--font-display); letter-spacing: -2px; margin: 10px 0 14px; text-wrap: balance; }
+  .lede { font-size: 18px; color: var(--muted); max-width: 58ch; margin: 0; }
+
+  /* the order ticket: the thing this whole system exists to produce */
+  .ticket {
+    border: 1px solid var(--line); border-radius: 20px; padding: 20px 22px;
+    display: grid; gap: 16px; max-width: 520px; background: var(--bg);
+  }
+  .ticket-top { display: flex; flex-wrap: wrap; gap: 12px 20px; align-items: baseline; justify-content: space-between; }
+  .ticket-no { font: 800 40px/1 var(--font-display); letter-spacing: -1.4px; }
+  .ticket-time { font-weight: 700; font-size: 18px; }
+  .ticket-time small { display: block; color: var(--muted); font-weight: 500; font-size: 13px; }
+  .steps { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; list-style: none; margin: 0; padding: 0; }
+  .steps li { font-size: 12px; font-weight: 600; color: var(--muted); display: grid; gap: 6px; }
+  .steps li::before { content: ""; height: 6px; border-radius: 3px; background: var(--chip); }
+  .steps li.done { color: var(--fg); }
+  .steps li.done::before { background: var(--ink); }
+  .ticket-meta { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chip { font-size: 12px; font-weight: 600; padding: 5px 10px; border-radius: 8px; background: var(--chip); }
+  .chip.solid { background: var(--ink); color: var(--on-ink); }
+
+  .doc-section { padding-top: 48px; }
+  .doc-section h2 {
+    font: 800 clamp(26px, 3.4vw, 34px)/1.15 var(--font-display); letter-spacing: -.9px;
+    margin: 0 0 18px; display: flex; gap: 14px; align-items: baseline; text-wrap: balance;
+  }
+  .sec-no { font: 600 14px/1 var(--font-mono); color: var(--muted); min-width: 1.6em; font-variant-numeric: tabular-nums; }
+  .doc-section h3 { font: 700 19px/1.3 var(--font-display); letter-spacing: -.3px; margin: 32px 0 10px; }
+  .doc-section p, .doc-section ul, .doc-section ol { max-width: var(--measure); }
+  .doc-section p { margin: 0 0 14px; }
+  .doc-section ul, .doc-section ol { margin: 0 0 16px; padding-left: 1.3em; display: grid; gap: 6px; }
+  .doc-section li::marker { color: var(--muted); font-weight: 600; }
+  strong { font-weight: 700; }
+  a { color: var(--fg); text-decoration-thickness: 1px; text-underline-offset: 3px; }
+  a:hover { text-decoration-thickness: 2px; }
+  code {
+    font: 500 .86em/1.4 var(--font-mono); background: var(--soft); border: 1px solid var(--line);
+    padding: .08em .35em; border-radius: 6px; overflow-wrap: anywhere;
+  }
+
+  .table-wrap { overflow-x: auto; margin: 6px 0 22px; border: 1px solid var(--line); border-radius: 14px; }
+  .nested { margin-left: 1.3em; }
+  table { border-collapse: collapse; width: 100%; font-size: 14.5px; line-height: 1.5; }
+  th, td { text-align: left; vertical-align: top; padding: 10px 14px; border-bottom: 1px solid var(--line); }
+  tbody tr:last-child td { border-bottom: 0; }
+  th { font-size: 11.5px; letter-spacing: .9px; text-transform: uppercase; color: var(--muted); font-weight: 700; background: var(--soft); white-space: nowrap; }
+  td:first-child { font-weight: 600; min-width: 120px; }
+  td code { white-space: nowrap; }
+
+  .diagram {
+    margin: 8px 0 26px; padding: 20px; border: 1px solid var(--line); border-radius: 16px;
+    overflow-x: auto; background: var(--bg);
+  }
+  .diagram pre.mermaid { margin: 0; display: flex; justify-content: center; font-family: var(--font-body); }
+  pre.code {
+    margin: 6px 0 22px; padding: 18px 20px; background: var(--soft); border: 1px solid var(--line);
+    border-radius: 14px; overflow-x: auto; font: 400 13.5px/1.6 var(--font-mono);
+  }
+  pre.code code { background: none; border: 0; padding: 0; font: inherit; overflow-wrap: normal; }
+
+  /* questions: each one stands alone so it's easy to find before a viva */
+  .faq .qa { border-top: 1px solid var(--line); padding: 18px 0 4px; max-width: var(--measure); }
+  .faq .qa .q { font: 700 17px/1.4 var(--font-display); letter-spacing: -.2px; margin: 0 0 6px; }
+  .faq .qa .a { color: var(--fg); margin: 0 0 12px; }
+
+  footer { margin-top: 64px; padding-top: 20px; border-top: 1px solid var(--line); color: var(--muted); font-size: 13px; }
+</style>
+
+</head>
+<body>
+<div class="page">
+  <aside class="rail" aria-label="Contents">
+    <p class="wordmark"><span>q</span>Go</p>
+    <p class="rail-sub">University canteen pre-order app</p>
+    <h2>Contents</h2>
+    <ol class="toc" id="toc"><li><a href="#1-the-idea-in-one-minute"><span class="toc-no">1</span><span>The idea in one minute</span></a></li><li><a href="#2-the-big-picture"><span class="toc-no">2</span><span>The big picture</span></a></li><li><a href="#3-technology-what-each-tool-is-for"><span class="toc-no">3</span><span>Technology: what each tool is for</span></a></li><li><a href="#4-the-database"><span class="toc-no">4</span><span>The database</span></a></li><li><a href="#5-the-life-of-an-order"><span class="toc-no">5</span><span>The life of an order</span></a></li><li><a href="#6-security-who-can-do-what"><span class="toc-no">6</span><span>Security: who can do what</span></a></li><li><a href="#7-pickup-slots-and-capacity"><span class="toc-no">7</span><span>Pickup slots and capacity</span></a></li><li><a href="#8-real-time-updates"><span class="toc-no">8</span><span>Real-time updates</span></a></li><li><a href="#9-push-notifications"><span class="toc-no">9</span><span>Push notifications</span></a></li><li><a href="#10-inside-the-flutter-app"><span class="toc-no">10</span><span>Inside the Flutter app</span></a></li><li><a href="#11-design-and-accessibility"><span class="toc-no">11</span><span>Design and accessibility</span></a></li><li><a href="#12-testing"><span class="toc-no">12</span><span>Testing</span></a></li><li><a href="#13-questions-you-might-be-asked"><span class="toc-no">13</span><span>Questions you might be asked</span></a></li><li><a href="#14-glossary"><span class="toc-no">14</span><span>Glossary</span></a></li></ol>
+  </aside>
+
+  <main>
+    <header class="hero">
+      <div>
+        <p class="eyebrow">System guide</p>
+        <h1>How qGo works</h1>
+        <p class="lede">What each part of the app and backend does, how one order moves from a student's tap to the counter, and why it was built this way.</p>
+      </div>
+      <div class="ticket" aria-label="Example order: number A042, preparing, ready at 12:42">
+        <div class="ticket-top">
+          <span class="ticket-no">#A042</span>
+          <span class="ticket-time">Ready at 12:42<small>Noodle Bar · slot 12:40</small></span>
+        </div>
+        <ol class="steps">
+          <li class="done">Placed</li>
+          <li class="done">Preparing</li>
+          <li>Ready</li>
+          <li>Collected</li>
+        </ol>
+        <div class="ticket-meta">
+          <span class="chip solid">Pay at pickup</span>
+          <span class="chip">2× Boat noodles</span>
+          <span class="chip">฿90</span>
+        </div>
+      </div>
+    </header>
+
+    <section id="1-the-idea-in-one-minute" class="doc-section">
+<h2><span class="sec-no">1</span>The idea in one minute</h2>
+<p><strong>The problem.</strong> At lunch, university canteen queues are long. Students waste their break standing in line, and stall staff are swamped all at once.</p>
+<p><strong>The solution.</strong> qGo lets a student order ahead from their phone and pick a <strong>pickup time slot</strong> (every 10 minutes). Each slot only takes a limited number of orders, so a stall never gets more than it can cook. The student watches the order live (Received → Preparing → Ready), gets a notification when it's ready, and collects it by showing a <strong>QR code</strong> at the counter.</p>
+<p><strong>Two kinds of users, one app.</strong></p>
+<div class="table-wrap"><table><thead><tr><th>Role</th><th>What they do</th></tr></thead><tbody><tr><td><strong>Student</strong></td><td>Browse stalls and menus, order for a pickup slot, track the order live, show the QR code, cancel before the stall starts, reorder past meals.</td></tr><tr><td><strong>Staff</strong></td><td>See a live board of their stall's orders, move each one along (Accept → Preparing → Ready → Collected), scan the student's QR code, delay or cancel orders, mark sold-out dishes, pause orders, set how many orders each slot takes.</td></tr></tbody></table></div>
+<p>Everyone signs up as a student. A student becomes staff by entering their stall's <strong>invite code</strong> (Profile → Join as stall staff).</p>
+<p>Payment is <strong>pay at pickup</strong>. In-app payment (PromptPay / TrueMoney) was planned as an optional Phase 7 and deliberately skipped; the database already has the columns for it.</p>
+</section>
+<section id="2-the-big-picture" class="doc-section">
+<h2><span class="sec-no">2</span>The big picture</h2>
+<figure class="diagram"><pre class="mermaid">flowchart TB
+    subgraph Phone[&quot;📱 Flutter app&quot;]
+        UI[Screens]
+    end
+
+    subgraph Supabase[&quot;☁️ Supabase&quot;]
+        Auth[Auth&lt;br/&gt;sign-in, sessions]
+        DB[(Postgres database&lt;br/&gt;tables + SQL functions&lt;br/&gt;+ Row Level Security)]
+        RT[Realtime&lt;br/&gt;live changes]
+        Hook[Database webhook]
+        Fn[Edge Function&lt;br/&gt;notify-order]
+        Cron[pg_cron&lt;br/&gt;daily job]
+    end
+
+    FCM[Firebase Cloud Messaging]
+    APNs[Apple push service]
+
+    UI -- &quot;sign in&quot; --&gt; Auth
+    UI -- &quot;read data, call functions&lt;br/&gt;(e.g. place_order)&quot; --&gt; DB
+    DB -- &quot;row changed&quot; --&gt; RT
+    RT -- &quot;live updates&quot; --&gt; UI
+    DB -- &quot;order inserted / updated&quot; --&gt; Hook
+    Hook --&gt; Fn
+    Fn -- &quot;send push&quot; --&gt; FCM
+    FCM -- &quot;Android&quot; --&gt; UI
+    FCM --&gt; APNs -- &quot;iPhone&quot; --&gt; UI
+    Cron -- &quot;creates tomorrow&#x27;s slots&quot; --&gt; DB</pre></figure>
+<p>In words:</p>
+<ol><li>The <strong>app</strong> is the only thing users touch. It never talks to Firebase directly except to receive notifications.</li><li><strong>Supabase</strong> is the whole backend: login, database, live updates and a small server function. There is no separate server to run.</li><li>All the important rules (capacity, who can change what, valid status changes) live <strong>inside the database</strong> as SQL functions and security policies, so a modified or buggy app can't break them.</li><li>When an order changes, the database itself triggers a <strong>webhook</strong>, which runs the <strong><code>notify-order</code> function</strong>, which sends the push notification through <strong>Firebase Cloud Messaging (FCM)</strong>.</li></ol>
+</section>
+<section id="3-technology-what-each-tool-is-for" class="doc-section">
+<h2><span class="sec-no">3</span>Technology: what each tool is for</h2>
+<h3 id="the-app">The app</h3>
+<div class="table-wrap"><table><thead><tr><th>Tool</th><th>What it's for</th><th>Why this one</th></tr></thead><tbody><tr><td><strong>Flutter 3.50 / Dart 3.14</strong></td><td>One codebase for Android and iOS.</td><td>Builds real native apps for both platforms from one code base; fast to iterate (hot reload).</td></tr><tr><td><strong>Material 3</strong> (<code>material_ui</code> package)</td><td>Buttons, cards, text fields, navigation bar.</td><td>Accessible, well-tested widgets; themed to look monochrome.</td></tr><tr><td><strong>Riverpod 3</strong></td><td><em>State management</em>: holds data (the cart, the signed-in user, live orders) and rebuilds screens when it changes.</td><td>Testable (any piece can be swapped for a fake in tests), no global variables, handles loading/error states.</td></tr><tr><td><strong>go_router 18</strong></td><td>Navigation between screens, deep links (e.g. tapping a notification opens one order).</td><td>Supports a <em>redirect guard</em>: the app decides where you're allowed to be from your login state and role.</td></tr><tr><td><strong>freezed + json_serializable</strong></td><td>Generate immutable data classes (<code>Order</code>, <code>Stall</code>, …) and JSON conversion.</td><td>Removes hand-written boilerplate and bugs from copy/equality/JSON code.</td></tr><tr><td><strong>supabase_flutter</strong></td><td>Talk to Supabase: auth, queries, function calls, live streams.</td><td>Official client.</td></tr><tr><td><strong>firebase_messaging</strong></td><td>Receive push notifications.</td><td>Standard way to get pushes on Android and iOS.</td></tr><tr><td><strong>mobile_scanner</strong></td><td>Camera QR scanner for staff.</td><td>Fast, maintained, works on both platforms.</td></tr><tr><td><strong>qr_flutter</strong></td><td>Draws the student's QR code.</td><td>Simple, no network needed.</td></tr><tr><td><strong>wakelock_plus</strong></td><td>Keeps the screen on while the QR code is showing.</td><td>So the phone doesn't lock at the counter.</td></tr><tr><td><strong>Plus Jakarta Sans</strong> (font) and <strong>Phosphor</strong> (icons)</td><td>The look.</td><td>Bundled in <code>assets/fonts</code>, so they work offline.</td></tr></tbody></table></div>
+<h3 id="the-backend">The backend</h3>
+<div class="table-wrap"><table><thead><tr><th>Tool</th><th>What it's for</th></tr></thead><tbody><tr><td><strong>Supabase Auth</strong></td><td>Accounts, email/password and Google sign-in, login sessions (JWT tokens).</td></tr><tr><td><strong>Postgres</strong> (inside Supabase)</td><td>All data, plus the business rules written as SQL functions.</td></tr><tr><td><strong>Row Level Security (RLS)</strong></td><td>Per-row permissions: e.g. a student can only read <em>their own</em> orders. See <a href="#6-security-who-can-do-what">section 6</a>.</td></tr><tr><td><strong>Supabase Realtime</strong></td><td>Pushes database changes to the app instantly (the live board and tracker).</td></tr><tr><td><strong>pg_cron</strong></td><td>Runs a job every night that creates the next day's pickup slots.</td></tr><tr><td><strong>Database webhook</strong></td><td>Calls a URL whenever a row in <code>orders</code> is inserted or updated.</td></tr><tr><td><strong>Edge Function <code>notify-order</code></strong> (Deno / TypeScript)</td><td>Decides who should get a notification and sends it through FCM.</td></tr><tr><td><strong>Firebase Cloud Messaging</strong></td><td>Delivers notifications to phones (Android directly, iPhone via Apple's APNs). Firebase is used <strong>only</strong> for this.</td></tr></tbody></table></div>
+<h3 id="why-supabase-instead-of-writing-my-own-server">Why Supabase instead of writing my own server?</h3>
+<p>A canteen app needs login, a database, live updates and a little server logic. Supabase gives all four, hosted, and Postgres is a real relational database with transactions, which matters for the "last place in a slot" problem (<a href="#7-pickup-slots-and-capacity">section 7</a>). Writing and hosting a custom server would add a lot of work and more things to secure, without making the app better.</p>
+</section>
+<section id="4-the-database" class="doc-section">
+<h2><span class="sec-no">4</span>The database</h2>
+<p>Eight tables, all in the <code>public</code> schema. Every migration file in <code>supabase/migrations/</code> adds or changes some of them; running <code>supabase db push</code> applies them in date order.</p>
+<figure class="diagram"><pre class="mermaid">erDiagram
+    stalls ||--o{ menu_items : sells
+    stalls ||--o{ slots : &quot;has pickup times&quot;
+    stalls ||--o{ staff_invites : &quot;invite codes&quot;
+    stalls ||--o{ profiles : &quot;staff work at&quot;
+    stalls ||--o{ orders : receives
+    slots ||--o{ orders : &quot;booked by&quot;
+    orders ||--|{ order_items : contains
+    profiles ||--o{ orders : places
+    stalls ||--o{ order_counters : &quot;numbers per day&quot;</pre></figure>
+<div class="table-wrap"><table><thead><tr><th>Table</th><th>What one row is</th><th>Key columns</th></tr></thead><tbody><tr><td><code>profiles</code></td><td>A user (created automatically on sign-up).</td><td><code>role</code> (student/staff), <code>stall_id</code> (staff only), <code>display_name</code>, <code>fcm_token</code> (for push). A check makes sure staff always have a stall and students never do.</td></tr><tr><td><code>stalls</code></td><td>A food stall.</td><td><code>open_from</code>/<code>open_until</code>, <code>paused</code>, <code>prep_minutes</code> (how long food takes), <code>slot_capacity</code> (orders per slot).</td></tr><tr><td><code>menu_items</code></td><td>A dish.</td><td><code>price_cents</code>, <code>category</code>, <code>available</code> (false = sold out).</td></tr><tr><td><code>staff_invites</code></td><td>An invite code for one stall.</td><td>10-character <code>code</code>, <code>revoked</code>.</td></tr><tr><td><code>slots</code></td><td>One pickup time at one stall, e.g. Noodle Bar 12:40.</td><td><code>slot_time</code>, <code>capacity</code>, <code>booked</code>. A check guarantees <code>booked</code> is never more than <code>capacity</code>.</td></tr><tr><td><code>orders</code></td><td>One order.</td><td><code>order_no</code> (#A042), <code>status</code>, <code>slot_time</code>, <code>delay_minutes</code>, <code>ready_at</code>, <code>qr_token</code>, <code>request_id</code>, <code>payment_method</code>.</td></tr><tr><td><code>order_items</code></td><td>One line of an order.</td><td><code>name</code> and <code>unit_price_cents</code> are <strong>copied</strong> at order time, so a later price change doesn't change old orders.</td></tr><tr><td><code>order_counters</code></td><td>Today's last order number per stall.</td><td>Used to give out #A001, #A002, … safely.</td></tr></tbody></table></div>
+<p><strong>Why prices are stored in cents</strong> (<code>price_cents int</code>): decimals in floating-point numbers can't represent money exactly (0.1 + 0.2 ≠ 0.3). Whole numbers of satang are always exact. The app turns <code>4500</code> into <code>฿45</code>.</p>
+<p><strong>Order numbers</strong> look like <code>#A042</code>: one letter per stall plus a counter that restarts each day. They're short so staff can call them out.</p>
+<h3 id="the-sql-functions-the-rules">The SQL functions (the "rules")</h3>
+<p>Instead of letting the app write to tables directly, important actions are SQL functions that check everything and then make the change in one transaction. The app calls them like an API (<code>supabase.rpc(&#x27;place_order&#x27;)</code>).</p>
+<div class="table-wrap"><table><thead><tr><th>Function</th><th>Who calls it</th><th>What it does</th></tr></thead><tbody><tr><td><code>place_order</code></td><td>Student</td><td>Checks the stall is open and not paused, the slot has room and isn't too soon, every dish is available; computes the total <strong>on the server</strong>; books the slot; creates the order and its items.</td></tr><tr><td><code>cancel_order</code></td><td>Student</td><td>Cancels their own order, only while it's still "placed". Gives the slot place back.</td></tr><tr><td><code>set_order_status</code></td><td>Staff</td><td>Moves an order to its next status, only if that change is allowed. Records <code>ready_at</code> when it becomes ready. Refuses no-show until 15 minutes after ready. Gives the place back on cancel.</td></tr><tr><td><code>delay_order</code></td><td>Staff</td><td>Adds 5, 10 or 15 minutes to the ready time (max 2 hours total).</td></tr><tr><td><code>collect_order</code></td><td>Staff</td><td>Hand-over: finds the order by QR token or typed order number, checks it belongs to this stall and is ready, marks it collected.</td></tr><tr><td><code>join_stall</code></td><td>Student</td><td>Turns the user into staff for the stall matching an invite code.</td></tr><tr><td><code>ensure_slots</code> / <code>ensure_today_slots</code></td><td>pg_cron / the app</td><td>Creates pickup slots for a day if they don't exist yet.</td></tr><tr><td><code>my_role</code> / <code>my_stall_id</code></td><td>Security policies</td><td>Small helpers that look up the current user's role and stall.</td></tr></tbody></table></div>
+<p>Triggers do small automatic jobs: <code>handle_new_user</code> creates a profile when someone signs up; <code>orders_customer_name</code> copies the student's name onto the order for the staff board; <code>sync_slot_capacity</code> updates upcoming slots when a stall changes its capacity; <code>touch_updated_at</code> keeps <code>updated_at</code> current.</p>
+<p>When a rule fails, a function raises a short <strong>error code</strong> (for example <code>slot_full</code>, <code>stall_paused</code>, <code>item_sold_out</code>). The app maps each code to a friendly sentence such as <em>"That slot just filled up. Pick another time."</em> (<code>lib/features/orders/domain/order_errors.dart</code>).</p>
+</section>
+<section id="5-the-life-of-an-order" class="doc-section">
+<h2><span class="sec-no">5</span>The life of an order</h2>
+<h3 id="the-statuses">The statuses</h3>
+<figure class="diagram"><pre class="mermaid">stateDiagram-v2
+    [*] --&gt; placed: student orders
+    placed --&gt; accepted: staff Accept
+    placed --&gt; cancelled: student or staff cancels
+    accepted --&gt; preparing: staff Start preparing
+    accepted --&gt; cancelled: staff cancels
+    preparing --&gt; ready: staff Mark ready
+    preparing --&gt; cancelled: staff cancels
+    ready --&gt; collected: staff scans QR / Hand over
+    ready --&gt; no_show: staff, 15+ min after ready
+    collected --&gt; [*]
+    cancelled --&gt; [*]
+    no_show --&gt; [*]</pre></figure>
+<p>Only these arrows are allowed. The list lives in one SQL function, <code>order_transition_allowed</code>, and the same list exists in the app (<code>OrderStatus.canTransitionTo</code>) so buttons only appear when they'll work. If someone tries a jump that isn't allowed (e.g. placed → collected), the database refuses with <code>invalid_transition</code>.</p>
+<p>The student sees three steps: <strong>Received</strong> (placed/accepted) → <strong>Preparing</strong> → <strong>Ready</strong>.</p>
+<h3 id="one-order-step-by-step">One order, step by step</h3>
+<figure class="diagram"><pre class="mermaid">sequenceDiagram
+    actor S as Student app
+    participant DB as Supabase (Postgres)
+    participant RT as Realtime
+    participant F as notify-order + FCM
+    actor T as Staff app
+
+    S-&gt;&gt;DB: place_order(stall, slot, items, request_id)
+    Note over DB: checks + locks slot row&lt;br/&gt;books place, creates #A042
+    DB--&gt;&gt;S: order #A042
+    DB-&gt;&gt;RT: orders row inserted
+    RT--&gt;&gt;T: new card on the board (sound + flash)
+    DB-&gt;&gt;F: webhook (INSERT)
+    F--&gt;&gt;T: push &quot;New order #A042&quot;
+
+    T-&gt;&gt;DB: set_order_status(accepted → preparing → ready)
+    DB-&gt;&gt;RT: status changed
+    RT--&gt;&gt;S: tracker moves to Ready
+    DB-&gt;&gt;F: webhook (UPDATE, status = ready)
+    F--&gt;&gt;S: push &quot;Your order is ready&quot;
+
+    S-&gt;&gt;T: shows QR code at the counter
+    T-&gt;&gt;DB: collect_order(qr_token)
+    DB--&gt;&gt;T: &quot;Collected #A042&quot;
+    RT--&gt;&gt;S: tracker shows Collected</pre></figure>
+<ol><li><strong>Browse.</strong> The student opens <em>Stalls</em>. Each card shows a busy badge (Quiet / Busy / Very busy, worked out from how many places are left in the next hour) and the earliest pickup time.</li><li><strong>Cart.</strong> They add dishes. The cart is kept in the app (Riverpod) until they order; it only holds dishes from one stall.</li><li><strong>Pick a slot.</strong> The cart shows today's slots for that stall with "3 left" / "Full". Slots sooner than the stall's prep time are hidden.</li><li><strong>Place order.</strong> The app calls <code>place_order</code> with a random <code>request_id</code>. The database checks everything, locks the slot row, books a place, gives the next order number and saves the order – all in one transaction, so either everything happens or nothing does.</li><li><strong>Staff board.</strong> Within about a second the order appears in the staff member's <strong>New</strong> column via Realtime, with a sound and a flash. If push is set up, staff also get "New order #A042".</li><li><strong>Cooking.</strong> Staff tap <strong>Accept</strong>, <strong>Start preparing</strong>, <strong>Mark ready</strong>. Each tap calls <code>set_order_status</code>. They can also <strong>+5/10/15 min</strong> (delay) or cancel with a reason.</li><li><strong>Tracker.</strong> The student's tracker updates live at every step and shows "Ready at 12:42" with a countdown. A delay moves the time and sends a push.</li><li><strong>Ready.</strong> The push "Your order is ready" arrives, even with the app closed.</li><li><strong>Hand-over.</strong> At the counter the student shows the QR code (the screen stays awake). Staff tap <strong>Scan</strong> and point the camera at it; the app sends the code to <code>collect_order</code>, which marks it <strong>Collected</strong>. If the camera doesn't work, staff can type the order number instead.</li><li><strong>History.</strong> The order moves to <em>Past orders</em>, with a one-tap <strong>Reorder</strong> that checks what's still on the menu.</li></ol>
+<h3 id="late-pickup-and-no-show">Late pickup and no-show</h3>
+<p>If a ready order isn't collected within <strong>15 minutes</strong>, the board, order screen and student's tracker show a <strong>Late</strong> badge. Only then can staff mark it <strong>No-show</strong>. The app works out "late" from <code>ready_at</code> and the current time, so no background job is needed, and the database independently refuses a no-show before 15 minutes (<code>not_late_yet</code>).</p>
+<h3 id="student-cancel">Student cancel</h3>
+<p>A student can cancel only while the order is <strong>placed</strong> (before the stall accepts it). After that the food may already be cooking, so the button disappears and they're asked to speak to the counter. Cancelling gives the slot place back.</p>
+</section>
+<section id="6-security-who-can-do-what" class="doc-section">
+<h2><span class="sec-no">6</span>Security: who can do what</h2>
+<p>Security is enforced <strong>in the database</strong>, not just by hiding buttons. The app is installed on users' phones, so anyone could in theory modify it or call the API directly with their login token. The database must protect itself.</p>
+<h3 id="layer-1-authentication-who-are-you">Layer 1: Authentication (who are you?)</h3>
+<p>Supabase Auth handles sign-up and sign-in (email + password, or Google). After sign-in, every request from the app carries a signed <strong>JWT token</strong> that says which user it is. The database reads the user's id from that token (<code>auth.uid()</code>); the app can't fake it.</p>
+<h3 id="layer-2-roles-student-or-staff">Layer 2: Roles (student or staff?)</h3>
+<p>The role is stored in <code>profiles.role</code>. It can only become <code>staff</code> through <code>join_stall</code> with a valid invite code. The app uses the role to decide which area you see (student tabs or staff tabs) – that's the router guard in <code>lib/core/router/role_redirect.dart</code> – but the real protection is layer 3.</p>
+<h3 id="layer-3-row-level-security-which-rows">Layer 3: Row Level Security (which rows?)</h3>
+<p>RLS is switched on for every table. A <strong>policy</strong> is a rule Postgres applies to every query automatically. Examples from the migrations:</p>
+<div class="table-wrap"><table><thead><tr><th>Policy</th><th>Effect</th></tr></thead><tbody><tr><td>"read own orders"</td><td>A student's <code>select * from orders</code> only ever returns their own orders.</td></tr><tr><td>"staff read own stall orders"</td><td>Staff only see orders for their own stall.</td></tr><tr><td>"staff update own stall menu"</td><td>Staff can switch dishes on/off only at their stall (only the <code>available</code> column is writable).</td></tr><tr><td>"read own profile" / "update own profile"</td><td>You can only see and edit your own profile. A column-level permission allows editing only <code>display_name</code> and <code>fcm_token</code>, so nobody can make themselves staff.</td></tr><tr><td>Stalls, menus, slots</td><td>Readable by any signed-in user (they're public information).</td></tr></tbody></table></div>
+<h3 id="layer-4-no-direct-writes-to-orders">Layer 4: No direct writes to orders</h3>
+<p>There is <strong>no</strong> insert or update policy on <code>orders</code> for normal users. The only way to create or change an order is through the SQL functions in <a href="#the-sql-functions-the-rules">section 4</a>. Those are <code>security definer</code> functions: they run with elevated rights, but they check the caller's identity and every rule themselves before touching anything. This is how the app can't, for example, set its own total price, book a full slot, or mark an order collected without being staff at that stall.</p>
+<h3 id="secrets">Secrets</h3>
+<div class="table-wrap"><table><thead><tr><th>Item</th><th>Secret?</th><th>Where it lives</th></tr></thead><tbody><tr><td>Supabase URL and publishable key</td><td>No – designed to be public; RLS protects the data.</td><td><code>env.json</code> (gitignored anyway)</td></tr><tr><td>Google client IDs, Firebase app IDs/API keys</td><td>No – they identify the app.</td><td><code>env.json</code></td></tr><tr><td>Firebase <strong>service account</strong> key</td><td><strong>Yes</strong> – it can send pushes.</td><td>Supabase secret <code>FCM_SERVICE_ACCOUNT</code>, never in the repo</td></tr><tr><td>Webhook secret</td><td><strong>Yes</strong> – proves calls come from our database.</td><td>Supabase secret <code>WEBHOOK_SECRET</code> and the webhook's header</td></tr><tr><td>Supabase service-role key</td><td><strong>Yes</strong> – bypasses RLS.</td><td>Only inside the Edge Function (provided by Supabase)</td></tr></tbody></table></div>
+</section>
+<section id="7-pickup-slots-and-capacity" class="doc-section">
+<h2><span class="sec-no">7</span>Pickup slots and capacity</h2>
+<h3 id="how-slots-are-made">How slots are made</h3>
+<p>Each stall has opening hours, a prep time and a capacity per slot. A slot exists every <strong>10 minutes</strong> from opening time until 10 minutes before closing. Each slot row starts with <code>capacity</code> = the stall's <code>slot_capacity</code> and <code>booked</code> = 0.</p>
+<ul><li>A <strong>pg_cron</strong> job (<code>qgo-ensure-slots</code>) runs every night just after midnight</li></ul>
+<p>Bangkok time and creates the day's slots.</p>
+<ul><li>As a fallback, the app calls <code>ensure_today_slots</code> when it opens, so</li></ul>
+<p>ordering still works if the job didn't run.</p>
+<ul><li>When staff change capacity, a trigger updates the future slots.</li></ul>
+<h3 id="the-last-place-problem-concurrency">The "last place" problem (concurrency)</h3>
+<p>Two students tap <strong>Place order</strong> for the last place in the same slot at the same moment. Without care, both requests could read <code>booked = 7</code> of 8, both decide there's room, and both book – 9 orders in an 8-order slot.</p>
+<p>qGo prevents this in <code>place_order</code>:</p>
+<ol><li><code>select … from slots where id = … for update</code> takes a <strong>row lock</strong> on that slot. The second request waits until the first finishes.</li><li>After the first commits, the second reads <code>booked = 8</code>, sees the slot is full and raises <code>slot_full</code>. The student sees "That slot just filled up."</li><li>As a final safety net, a check constraint makes <code>booked &gt; capacity</code> impossible at the database level.</li></ol>
+<p>This is tested by really firing two bookings at the same time from two database connections (part of <code>supabase/tests/local/run.sh</code>): exactly one succeeds.</p>
+<h3 id="double-taps-and-retries-idempotency">Double taps and retries (idempotency)</h3>
+<p>If the network drops right after the student taps <em>Place order</em>, the app doesn't know whether the order was saved. Retrying could create a duplicate.</p>
+<p>So every checkout attempt has a random <strong><code>request_id</code></strong>. If <code>place_order</code> receives a <code>request_id</code> it has already seen from that user, it returns the <strong>existing</strong> order instead of creating a new one. Tapping twice, or retrying after a timeout, always ends with exactly one order. The button is also disabled while a request is in flight.</p>
+</section>
+<section id="8-real-time-updates" class="doc-section">
+<h2><span class="sec-no">8</span>Real-time updates</h2>
+<p>The staff board, the student tracker, the menu (sold-out) and slot availability all update without refreshing.</p>
+<p>How: the tables <code>orders</code>, <code>slots</code>, <code>stalls</code>, <code>menu_items</code> and <code>profiles</code> are added to Supabase's <strong>Realtime</strong> publication. The app opens a stream such as <code>supabase.from(&#x27;orders&#x27;).stream(...)</code>. Whenever a row changes, Postgres reports it, Supabase forwards it over a WebSocket, and Riverpod rebuilds the screen. <strong>RLS still applies</strong> to Realtime, so staff only receive their own stall's orders.</p>
+<p>If the connection drops (tunnel, airplane mode), the screen keeps showing the last data with a "Reconnecting…" banner, and catches up automatically when the connection returns (<code>lib/core/widgets/reconnecting_body.dart</code>).</p>
+</section>
+<section id="9-push-notifications" class="doc-section">
+<h2><span class="sec-no">9</span>Push notifications</h2>
+<figure class="diagram"><pre class="mermaid">sequenceDiagram
+    participant App as Phone (app)
+    participant DB as Postgres
+    participant WH as Database webhook
+    participant Fn as notify-order (Edge Function)
+    participant FCM as Firebase Cloud Messaging
+
+    App-&gt;&gt;DB: after sign-in, save FCM token to profiles.fcm_token
+    Note over DB: later… an order changes
+    DB-&gt;&gt;WH: orders INSERT / UPDATE
+    WH-&gt;&gt;Fn: POST {type, record, old_record}&lt;br/&gt;header x-webhook-secret
+    Fn-&gt;&gt;Fn: check secret, decide what to send
+    Fn-&gt;&gt;DB: look up the right person&#x27;s token
+    Fn-&gt;&gt;FCM: send (signed with the service account)
+    FCM--&gt;&gt;App: notification</pre></figure>
+<ol><li><strong>Token.</strong> After sign-in the app asks permission and gets an <strong>FCM token</strong> (an address for this phone). It's saved in <code>profiles.fcm_token</code>, updated when it changes, and cleared on sign-out so a shared phone doesn't get someone else's notifications.</li><li><strong>Trigger.</strong> A <strong>database webhook</strong> on <code>orders</code> calls the Edge Function on every insert or update, with the old and new row.</li><li><strong>Decide.</strong> <code>notify-order</code> checks the <code>x-webhook-secret</code> header (so nobody else can make it send pushes), then decides:</li></ol>
+<div class="table-wrap"><table><thead><tr><th>What changed</th><th>Who gets what</th></tr></thead><tbody><tr><td>New order (INSERT)</td><td>Staff of that stall: "New order #A042"</td></tr><tr><td>Status became ready</td><td>The student: "Your order is ready"</td></tr><tr><td>Ready time pushed back</td><td>The student: "Your order is delayed"</td></tr><tr><td>Cancelled by staff</td><td>The student: "Your order was cancelled" + reason</td></tr><tr><td>Cancelled by the student</td><td>Nobody (they did it themselves)</td></tr></tbody></table></div>
+<ol start="4"><li><strong>Send.</strong> The function signs a short-lived Google access token with the service account key and calls the <strong>FCM HTTP v1 API</strong>. If FCM says a token is dead (app uninstalled), the function deletes it.</li><li><strong>Show.</strong> With the app closed, the phone shows a normal notification; tapping it opens that order. With the app open, an in-app banner with <strong>View</strong> appears instead.</li></ol>
+<p>iPhones receive FCM messages through <strong>Apple Push Notification service (APNs)</strong>, which needs an APNs key from a paid Apple Developer account uploaded to Firebase. Android needs nothing extra.</p>
+</section>
+<section id="10-inside-the-flutter-app" class="doc-section">
+<h2><span class="sec-no">10</span>Inside the Flutter app</h2>
+<h3 id="folder-structure">Folder structure</h3>
+<pre class="code"><code>lib/
+├── main.dart            starts Supabase, Firebase (if configured), then the app
+├── app.dart             MaterialApp: theme, router, keyboard behaviour
+├── core/                shared by every feature
+│   ├── config/          reads env.json values (URL, keys)
+│   ├── errors/          turns exceptions into friendly messages
+│   ├── push/            FCM token sync, in-app banner, notification taps
+│   ├── router/          routes + the role guard
+│   ├── supabase/        the Supabase client provider
+│   ├── theme/           colours, font, icons, spacing tokens
+│   ├── utils/           money formatting, clock, validators, uuid
+│   └── widgets/         loading/empty/error views, shell, banners
+└── features/
+    ├── auth/            sign-in, sign-up, Google, join as staff
+    ├── stalls/          stall list, menu, busy badge
+    ├── cart/            cart, checkout
+    ├── slots/           pickup slots and the slot picker
+    ├── orders/          tracker, history, reorder, QR card, late rules
+    ├── staff/           board, order detail, scan, menu control, settings
+    └── profile/         profile, theme setting, sign-out</code></pre>
+<p>Every feature is split the same way:</p>
+<div class="table-wrap"><table><thead><tr><th>Layer</th><th>Contains</th><th>Example</th></tr></thead><tbody><tr><td><code>domain/</code></td><td>Plain data classes and pure rules, no Flutter, no network. Easy to unit test.</td><td><code>Order</code>, <code>OrderStatus.canTransitionTo</code>, <code>isLatePickup()</code></td></tr><tr><td><code>data/</code></td><td><strong>Repositories</strong>: the only code that talks to Supabase.</td><td><code>OrderRepository.placeOrder()</code>, <code>StaffRepository.collect()</code></td></tr><tr><td><code>presentation/</code></td><td>Screens, widgets and Riverpod providers that connect them to the data.</td><td><code>OrderTrackerScreen</code>, <code>BoardScreen</code></td></tr></tbody></table></div>
+<p>This separation means screens never contain SQL or network code, rules can be tested without a phone, and tests can replace a repository with a fake.</p>
+<h3 id="how-data-flows-on-a-screen">How data flows on a screen</h3>
+<pre class="code"><code>Supabase ──► Repository ──► Riverpod provider ──► Screen (rebuilds)
+                                   ▲
+              user taps a button ──┘ (calls a repository method)</code></pre>
+<p>For example the tracker <em>watches</em> <code>orderProvider(id)</code>, which streams the order from <code>OrderRepository.watch(id)</code>. When staff change the status, the stream emits a new <code>Order</code>, and only the widgets that depend on it rebuild. Every async screen has the same three states: loading, error (with Retry) and data – built from shared widgets in <code>lib/core/widgets/state_views.dart</code>.</p>
+<h3 id="navigation-and-the-role-guard">Navigation and the role guard</h3>
+<p><code>go_router</code> defines two areas: <code>/s/...</code> for students and <code>/staff/...</code> for staff, each with a bottom navigation bar. A single pure function, <code>resolveRedirect</code> in <code>lib/core/router/role_redirect.dart</code>, decides where you may go:</p>
+<ul><li>Still loading → splash screen.</li><li>Signed out → sign-in screen.</li><li>Student trying to open <code>/staff/...</code> (or the other way round) → sent to</li></ul>
+<p>their own home.</p>
+<p>It runs again automatically whenever the login state or role changes; that's how joining as staff instantly switches the app to the staff area.</p>
+<h3 id="configuration">Configuration</h3>
+<p><code>env.json</code> (not committed) holds the Supabase URL/key, Google client IDs and Firebase app values. It's passed at build time with <code>flutter run --dart-define-from-file=env.json</code>. If Supabase values are missing the app shows a "not configured" screen instead of crashing; if Firebase or Google values are missing, only push or Google sign-in is turned off.</p>
+<h3 id="edge-cases-handled">Edge cases handled</h3>
+<div class="table-wrap"><table><thead><tr><th>Situation</th><th>What happens</th></tr></thead><tbody><tr><td>No internet / connection drops</td><td>Last data stays on screen, "Reconnecting…" banner, automatic catch-up.</td></tr><tr><td>Double tap on Place order</td><td>One order (button disabled + <code>request_id</code>).</td></tr><tr><td>Slot fills, stall pauses, dish sells out while checking out</td><td>Server refuses with a code; the app explains and keeps the cart.</td></tr><tr><td>Closing time passes while picking a slot</td><td>Past slots disappear; <code>slot_too_soon</code> if one is chosen anyway.</td></tr><tr><td>Login session expires</td><td>"Your session expired. Please sign in again."</td></tr><tr><td>Camera permission denied (staff)</td><td>The scan screen switches to typing the order number.</td></tr><tr><td>No stalls / no orders yet</td><td>Friendly empty screens.</td></tr><tr><td>Very long names, large system font</td><td>Layouts wrap instead of overflowing (tested at 2× text).</td></tr></tbody></table></div>
+</section>
+<section id="11-design-and-accessibility" class="doc-section">
+<h2><span class="sec-no">11</span>Design and accessibility</h2>
+<ul><li><strong>Monochrome:</strong> black, white and greys only, in light and dark mode. With</li></ul>
+<p>no colour, status is shown by <strong>weight</strong> (solid black = needs attention, e.g. Late/Cancelled; mid grey = Ready; light grey = Preparing), always together with a <strong>label and an icon</strong>, so it never relies on colour alone – which also helps colour-blind users.</p>
+<ul><li><strong>Font:</strong> Plus Jakarta Sans. <strong>Icons:</strong> Phosphor. Both bundled.</li><li><strong>Tap targets:</strong> at least 48 dp; 64 dp on the staff board (busy, maybe</li></ul>
+<p>greasy hands).</p>
+<ul><li><strong>Contrast:</strong> all text meets WCAG AA in both themes (checked by tests).</li><li><strong>Screen readers:</strong> buttons have labels, headings are marked, status</li></ul>
+<p>changes on the tracker are announced, decorative icons are hidden.</p>
+<ul><li><strong>Large text:</strong> every screen is tested at 200% system text size.</li><li><strong>Reduced motion:</strong> the new-order flash turns off its animation if the</li></ul>
+<p>phone's "reduce motion" setting is on.</p>
+<ul><li><strong>Haptics:</strong> a small vibration when a staff action succeeds and on each scan</li></ul>
+<p>result.</p>
+<ul><li><strong>Keyboard:</strong> tapping outside a field or scrolling closes it.</li></ul>
+</section>
+<section id="12-testing" class="doc-section">
+<h2><span class="sec-no">12</span>Testing</h2>
+<p>Three separate test suites, because there are three kinds of code:</p>
+<div class="table-wrap"><table><thead><tr><th>Suite</th><th>Command</th><th>Count</th><th>What it proves</th></tr></thead><tbody><tr><td><strong>Flutter</strong> (Dart)</td><td><code>flutter test</code></td><td>444 tests</td><td>Rules (status changes, late pickup, slot rules, money), repositories, every screen's states, navigation guard, accessibility (tap targets, labels, contrast, 2× text), keyboard behaviour.</td></tr><tr><td><strong>Database</strong> (SQL)</td><td><code>supabase/tests/local/run.sh</code></td><td>116 checks + a race test</td><td>Security policies (who can read/change what), every SQL function's rules and error codes, slot capacity, idempotency, hand-over, no-show timing, and the two-bookings-at-once race.</td></tr><tr><td><strong>Edge Function</strong> (Deno)</td><td><code>deno test --allow-env supabase/functions/notify-order</code></td><td>51 tests</td><td>Who gets which push, message text and Bangkok time formatting, token signing, the FCM request, dead-token cleanup, the secret check.</td></tr></tbody></table></div>
+<p>The Flutter tests use <strong>fakes</strong> (with <code>mocktail</code>) instead of the real Supabase, so they run in seconds without internet. The database tests build a throw-away local Postgres from the same migration files, so they test the real SQL. <code>flutter analyze</code> (the linter) is also kept at zero issues.</p>
+</section>
+<section id="13-questions-you-might-be-asked" class="doc-section faq">
+<h2><span class="sec-no">13</span>Questions you might be asked</h2>
+<div class="qa"><p class="q">Why Flutter and not native Swift/Kotlin?</p><p class="a">One codebase for both Android and iOS, so features and fixes ship to both at once. Flutter compiles to native code, so performance is fine for this kind of app.</p></div>
+<div class="qa"><p class="q">Why Supabase and not Firebase for everything?</p><p class="a">Orders and capacity need a <em>relational</em> database with transactions and row locks (the last-place problem). Postgres does this natively; Firestore makes it harder. Supabase also gives Row Level Security in SQL. Firebase is used only for what it's best at here: delivering push notifications.</p></div>
+<div class="qa"><p class="q">Where is the backend code?</p><p class="a"><code>supabase/migrations/*.sql</code> (tables, SQL functions, security policies, cron job) and <code>supabase/functions/notify-order/</code> (the push function). There is no other server.</p></div>
+<div class="qa"><p class="q">How do you stop a student from cheating, e.g. changing the price?</p><p class="a">The app only sends <em>which</em> dishes and quantities. <code>place_order</code> looks up the prices in the database and calculates the total itself. Students can't write to the orders table at all (RLS), only call the functions, which validate everything.</p></div>
+<div class="qa"><p class="q">What if two people book the last place at the same time?</p><p class="a"><code>place_order</code> locks the slot row (<code>select … for update</code>), so the second request waits, then sees it's full. A check constraint also makes overbooking impossible. A test fires two bookings at once and confirms exactly one wins.</p></div>
+<div class="qa"><p class="q">What if the internet drops while ordering?</p><p class="a">Each attempt has a <code>request_id</code>; retrying returns the same order instead of creating a duplicate.</p></div>
+<div class="qa"><p class="q">How does the staff board update without refreshing?</p><p class="a">Supabase Realtime streams database changes over a WebSocket; RLS makes sure each stall only receives its own orders.</p></div>
+<div class="qa"><p class="q">How do notifications work?</p><p class="a">Database webhook → <code>notify-order</code> Edge Function → Firebase Cloud Messaging → phone (via APNs on iPhone). See <a href="#9-push-notifications">section 9</a>.</p></div>
+<div class="qa"><p class="q">How does staff become staff?</p><p class="a">They sign up like anyone else, then enter their stall's invite code. <code>join_stall</code> checks the code and sets their role and stall in one step. The app's router notices the role change and switches to the staff screens.</p></div>
+<div class="qa"><p class="q">Why is the QR code safe? Can't someone copy it?</p><p class="a">It contains a random 32-character token, not the order number, so it can't be guessed. Collecting checks the order belongs to the scanning staff member's stall and is ready, and an order can only be collected once ("already collected" on a second scan).</p></div>
+<div class="qa"><p class="q">Why calculate "late" in the app instead of a server job?</p><p class="a">"Late" is just <em>now − ready_at ≥ 15 minutes</em>, which every device can work out from data it already has. A job would add moving parts for no gain. The database still enforces the rule for no-show.</p></div>
+<div class="qa"><p class="q">Why is money in cents?</p><p class="a">Floating-point numbers can't store amounts like 0.1 exactly; whole numbers can.</p></div>
+<div class="qa"><p class="q">What would you add next?</p><p class="a">In-app payment with PromptPay/TrueMoney (planned as Phase 7; the database already has <code>payment_method</code> and <code>payment_status</code>), an admin screen for stall hours and menus, and sales statistics for stalls.</p></div>
+<div class="qa"><p class="q">How was it built?</p><p class="a">In six phases (see <code>docs/PHASES.md</code>): setup and auth → stalls, menu, cart → slots, ordering, security → staff board → live tracker, QR, push → hand-over, late pickup, edge cases and polish.</p></div>
+</section>
+<section id="14-glossary" class="doc-section">
+<h2><span class="sec-no">14</span>Glossary</h2>
+<div class="table-wrap"><table><thead><tr><th>Term</th><th>Meaning</th></tr></thead><tbody><tr><td><strong>API key / publishable key</strong></td><td>Identifies the app to Supabase. Public by design; RLS protects the data.</td></tr><tr><td><strong>APNs</strong></td><td>Apple Push Notification service; how iPhones receive pushes.</td></tr><tr><td><strong>Edge Function</strong></td><td>A small piece of server code (TypeScript, running on Deno) hosted by Supabase.</td></tr><tr><td><strong>FCM</strong></td><td>Firebase Cloud Messaging; Google's service that delivers push notifications.</td></tr><tr><td><strong>FCM token</strong></td><td>The "address" of one app install, used to send it a push.</td></tr><tr><td><strong>Idempotent</strong></td><td>Doing it twice has the same result as doing it once (<code>request_id</code>).</td></tr><tr><td><strong>JWT</strong></td><td>A signed token proving who the signed-in user is, sent with every request.</td></tr><tr><td><strong>Migration</strong></td><td>A SQL file that changes the database structure; applied in order.</td></tr><tr><td><strong>pg_cron</strong></td><td>A Postgres extension that runs SQL on a schedule.</td></tr><tr><td><strong>Provider (Riverpod)</strong></td><td>An object that holds or fetches some data and lets screens watch it.</td></tr><tr><td><strong>Realtime</strong></td><td>Supabase feature that streams database changes to the app.</td></tr><tr><td><strong>Repository</strong></td><td>The class that talks to the backend for one feature.</td></tr><tr><td><strong>RLS (Row Level Security)</strong></td><td>Postgres rules that decide which rows each user can read or change.</td></tr><tr><td><strong>Row lock (<code>for update</code>)</strong></td><td>Makes other transactions wait before changing the same row.</td></tr><tr><td><strong>RPC</strong></td><td>"Remote procedure call"; how the app calls a SQL function.</td></tr><tr><td><strong>Security definer</strong></td><td>A SQL function that runs with the function owner's rights, after doing its own checks.</td></tr><tr><td><strong>Slot</strong></td><td>One pickup time (every 10 min) at one stall, with a capacity.</td></tr><tr><td><strong>Transaction</strong></td><td>A group of database changes that all happen or none do.</td></tr><tr><td><strong>Webhook</strong></td><td>An automatic HTTP call made when something happens (here: an order changes).</td></tr></tbody></table></div>
+</section>
+
+    <footer>qGo · Flutter + Supabase · Generated from docs/HOW_IT_WORKS.md by tool/guide/build_guide.py.</footer>
+  </main>
+</div>
+
+<script>
+  // Highlight the section being read in the contents rail.
+  (function () {
+    var links = Array.prototype.slice.call(document.querySelectorAll('#toc a'));
+    var byId = {};
+    links.forEach(function (a) { byId[a.getAttribute('href').slice(1)] = a; });
+    if (!('IntersectionObserver' in window)) return;
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (e) {
+        if (!e.isIntersecting) return;
+        links.forEach(function (a) { a.classList.remove('active'); });
+        var a = byId[e.target.id];
+        if (a) a.classList.add('active');
+      });
+    }, { rootMargin: '-20% 0px -70% 0px' });
+    document.querySelectorAll('.doc-section').forEach(function (s) { io.observe(s); });
+  })();
+</script>
+
+<!-- Diagrams: Mermaid renders the <pre class="mermaid"> blocks. -->
+<script src="https://cdn.jsdelivr.net/npm/mermaid@11.4.1/dist/mermaid.min.js"></script>
+<script>
+  (function () {
+    var dark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+    mermaid.initialize({
+      startOnLoad: true,
+      securityLevel: 'strict',
+      theme: dark ? 'dark' : 'neutral',
+      fontFamily: '"Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif'
+    });
+  })();
+</script>
+</body>
+</html>
