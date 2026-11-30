@@ -1,11 +1,12 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/theme/qgo_colors.dart';
+import '../../../../core/widgets/qgo_mark.dart';
 
-/// "qGo" wordmark: lowercase q, bold G in the brand colour.
+/// "qGo" wordmark: the steaming-bowl "q" mark (the app icon's mark, see
+/// [QgoMark]) followed by a bold "Go" in the brand colour, on one baseline.
 ///
-/// With [onDark] it's drawn for a cobalt background: a soft white "q" and a
-/// solid white "Go".
+/// With [onDark] it's drawn all in white, for a cobalt background.
 ///
 /// A logo, so it keeps its [size] at any system text size (logotypes are
 /// exempt from text resizing); it's already large.
@@ -21,31 +22,28 @@ class QgoWordmark extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final onCobalt = context.qgo.onCobalt;
-    final style = TextStyle(
-      fontSize: size,
-      height: 1,
-      letterSpacing: -size * 0.03,
-      fontWeight: FontWeight.w800,
-    );
     return Semantics(
       label: 'qGo',
       excludeSemantics: true,
       child: Row(
         mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.baseline,
+        textBaseline: TextBaseline.alphabetic,
         children: [
-          Text(
-            'q',
-            textScaler: TextScaler.noScaling,
-            style: style.copyWith(
-              color: onDark
-                  ? onCobalt.withValues(alpha: 0.78)
-                  : scheme.onSurface,
-            ),
-          ),
+          QgoMark(size: size, color: onDark ? onCobalt : scheme.onSurface),
+          // The mark's stem stands in for the q's; a small gap keeps it
+          // from touching the G.
+          SizedBox(width: size * 0.06),
           Text(
             'Go',
             textScaler: TextScaler.noScaling,
-            style: style.copyWith(color: onDark ? onCobalt : scheme.primary),
+            style: TextStyle(
+              fontSize: size,
+              height: 1,
+              letterSpacing: -size * 0.03,
+              fontWeight: FontWeight.w800,
+              color: onDark ? onCobalt : scheme.primary,
+            ),
           ),
         ],
       ),

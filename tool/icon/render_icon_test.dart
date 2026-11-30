@@ -8,99 +8,27 @@
 //   dart run flutter_launcher_icons
 //   dart run flutter_native_splash:create
 //
-// The mark is a bold lowercase "q" drawn from shapes (no font involved). Its
-// bowl doubles as a clock face whose two hands form a check mark: "order
-// ahead, pick up on time".
+// The mark is a lowercase "q" drawn as a steaming canteen bowl; its shapes
+// live in lib/core/widgets/qgo_mark.dart, shared with the in-app wordmark.
 import 'dart:io';
-import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:flutter/painting.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:qgo/core/widgets/qgo_mark.dart';
 
 /// qGo cobalt, same value as `QgoColors.cobalt` in
 /// `lib/core/theme/qgo_colors.dart`.
 const _cobalt = Color(0xFF1F3FBF);
 const _white = Color(0xFFFFFFFF);
 
-// Glyph geometry in "units": the bowl's outer radius is 1 and its centre is
-// the origin. The glyph spans x -1..1 and y -1..1.85.
-const _ring = 0.36; // Bowl and stem thickness.
-const _descender = 1.85; // Bottom of the stem.
-const _hand = 0.2; // Clock hand thickness.
-
-/// Centre of the glyph's bounding box, so it can be centred optically.
-const _glyphCentre = Offset(0, (_descender - 1) / 2);
-
-/// Distance from [_glyphCentre] to the glyph's furthest point (the stem's
-/// corners), used to fit it inside a circular safe zone.
-final _glyphRadius = math.sqrt(1 + math.pow(1 + _glyphCentre.dy, 2));
-
-/// Paints the "q" mark in [color] centred at [centre], [unit] pixels per
-/// unit.
+/// Paints the mark in [color], centred at [centre], [unit] pixels per unit.
 void _paintMark(
   Canvas canvas,
   Offset centre,
   double unit, {
   Color color = _white,
-}) {
-  canvas
-    ..save()
-    ..translate(centre.dx, centre.dy)
-    ..scale(unit)
-    ..translate(-_glyphCentre.dx, -_glyphCentre.dy);
-
-  final fill = Paint()
-    ..color = color
-    ..isAntiAlias = true;
-
-  // Bowl: a ring, drawn as the difference of two circles.
-  final bowl = Path.combine(
-    PathOperation.difference,
-    Path()..addOval(Rect.fromCircle(center: Offset.zero, radius: 1)),
-    Path()..addOval(Rect.fromCircle(center: Offset.zero, radius: 1 - _ring)),
-  );
-
-  // Stem: flush with the bowl's top and right edge, rounded at the bottom.
-  final stem = Path()
-    ..addRRect(
-      RRect.fromLTRBAndCorners(
-        1 - _ring,
-        -1,
-        1,
-        _descender,
-        bottomLeft: const Radius.circular(_ring / 2),
-        bottomRight: const Radius.circular(_ring / 2),
-      ),
-    );
-
-  canvas.drawPath(Path.combine(PathOperation.union, bowl, stem), fill);
-
-  // Clock hands forming a check mark: a short hand up-left and a long hand
-  // up-right, meeting a little below the centre of the bowl.
-  final hands = Paint()
-    ..color = color
-    ..style = PaintingStyle.stroke
-    ..strokeWidth = _hand
-    ..strokeCap = StrokeCap.round
-    ..strokeJoin = StrokeJoin.round
-    ..isAntiAlias = true;
-  const vertex = Offset(-0.1, 0.26);
-  Offset towards(double degrees, double length) {
-    final r = degrees * math.pi / 180;
-    return vertex + Offset(math.cos(r), math.sin(r)) * length;
-  }
-
-  canvas.drawPath(
-    Path()
-      ..moveTo(towards(225, 0.34).dx, towards(225, 0.34).dy)
-      ..lineTo(vertex.dx, vertex.dy)
-      ..lineTo(towards(-58, 0.7).dx, towards(-58, 0.7).dy),
-    hands,
-  );
-
-  canvas.restore();
-}
+}) => paintQgoMark(canvas, at: centre, unit: unit, color: color);
 
 Future<void> _writePng(
   String path,
@@ -129,7 +57,11 @@ void main() {
           Rect.fromLTWH(0, 0, size, size),
           Paint()..color = _cobalt,
         );
-        _paintMark(canvas, Offset(size / 2, size / 2), size * 0.62 / 2.85);
+        _paintMark(
+          canvas,
+          Offset(size / 2, size / 2),
+          size * 0.62 / QgoMarkGeometry.height,
+        );
       });
 
       // Android adaptive foreground: transparent, mark inside a circle of
@@ -138,7 +70,7 @@ void main() {
         _paintMark(
           canvas,
           Offset(size / 2, size / 2),
-          size * 0.29 / _glyphRadius,
+          size * 0.29 / QgoMarkGeometry.radius,
         );
       });
 
@@ -150,7 +82,7 @@ void main() {
           _paintMark(
             c,
             Offset(size / 2, size / 2),
-            size * 0.42 / _glyphRadius,
+            size * 0.42 / QgoMarkGeometry.radius,
             color: color,
           );
         });
@@ -163,7 +95,7 @@ void main() {
           (c, size) => _paintMark(
             c,
             Offset(size / 2, size / 2),
-            size * 0.25 / _glyphRadius,
+            size * 0.25 / QgoMarkGeometry.radius,
             color: color,
           ),
         );
