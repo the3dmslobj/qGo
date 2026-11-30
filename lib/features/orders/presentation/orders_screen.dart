@@ -4,19 +4,23 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../../core/theme/app_icons.dart';
 import '../../../core/router/routes.dart';
+import '../../../core/theme/app_icons.dart';
 import '../../../core/theme/tokens.dart';
 import '../../../core/utils/clock.dart';
+import '../../../core/widgets/reconnecting_body.dart';
 import '../../../core/widgets/state_views.dart';
 import '../../stalls/domain/stall.dart';
 import '../../stalls/presentation/stall_providers.dart';
-import '../../../core/widgets/reconnecting_body.dart';
 import '../domain/order.dart';
 import 'order_providers.dart';
 import 'widgets/order_history_card.dart';
 
-/// Student Orders tab: active orders first, then past ones with "Reorder".
+/// Student Orders tab: a serif "Orders" title, active orders first as cards
+/// with the ready time, then past ones as rows with "Reorder".
+///
+/// A tab root, so the floating nav sits over the bottom of the page; the
+/// list's bottom padding (MediaQuery's, which includes the nav) clears it.
 class OrdersScreen extends ConsumerWidget {
   const OrdersScreen({super.key});
 
@@ -39,22 +43,115 @@ class OrdersScreen extends ConsumerWidget {
     };
 
     return Scaffold(
-      appBar: AppBar(title: const Text('My orders')),
-      body: ReconnectingBody(
-        reconnecting: orders.isReconnecting,
-        child: RefreshIndicator(
-          onRefresh: () => _refresh(ref),
-          child: AsyncValueView<List<Order>>(
-            value: orders,
-            onRetry: () => ref.invalidate(myOrdersProvider),
-            isEmpty: (list) => list.isEmpty,
-            empty: const _ScrollableEmpty(),
-            data: (list) =>
-                _OrderList(orders: list, stallNames: stallNames, now: now),
+      body: SafeArea(
+        bottom: false,
+        child: ReconnectingBody(
+          reconnecting: orders.isReconnecting,
+          child: RefreshIndicator(
+            onRefresh: () => _refresh(ref),
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                final side = math.max(
+                  Gap.screen,
+                  (constraints.maxWidth - kMaxContentWidth) / 2,
+                );
+                final bottom = MediaQuery.paddingOf(context).bottom + Gap.xl;
+                return CustomScrollView(
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  slivers: [
+                    SliverPadding(
+                      padding: EdgeInsets.fromLTRB(
+                        side + Gap.xs,
+                        Gap.xl,
+                        side,
+                        Gap.lg,
+                      ),
+                      sliver: SliverToBoxAdapter(
+                        child: Semantics(
+                          header: true,
+                          child: Text(
+                            'Orders',
+                            style: Theme.of(context).textTheme.displaySmall
+                                ?.copyWith(
+                                  color: Theme.of(context)
+                                      .colorScheme
+                                      .onSurface,
+                                ),
+                          ),
+                        ),
+                      ),
+                    ),
+                    ..._content(
+                      context,
+                      ref,
+                      orders,
+                      stallNames,
+                      now,
+                      side: side,
+                      bottom: bottom,
+                    ),
+                  ],
+                );
+              },
+            ),
           ),
         ),
       ),
     );
+  }
+
+  List<Widget> _content(
+    BuildContext context,
+    WidgetRef ref,
+    AsyncValue<List<Order>> orders,
+    Map<String, String> stallNames,
+    DateTime now, {
+    required double side,
+    required double bottom,
+  }) {
+    Widget fill(Widget child) => SliverFillRemaining(
+      hasScrollBody: false,
+      child: Padding(
+        padding: EdgeInsets.only(bottom: bottom),
+        child: child,
+      ),
+    );
+
+    if (orders.hasValue) {
+      final list = orders.requireValue;
+      if (list.isEmpty) {
+        return [
+          fill(
+            EmptyState(
+              icon: PhosphorIconsRegular.receipt,
+              title: 'No orders yet',
+              message: 'Your orders will show up here.',
+              action: FilledButton(
+                onPressed: () => context.go(Routes.studentHome),
+                child: const Text('Browse stalls'),
+              ),
+            ),
+          ),
+        ];
+      }
+      return [
+        SliverPadding(
+          padding: EdgeInsets.fromLTRB(side, 0, side, bottom),
+          sliver: _OrderList(orders: list, stallNames: stallNames, now: now),
+        ),
+      ];
+    }
+    if (orders.hasError) {
+      return [
+        fill(
+          ErrorState(
+            error: orders.error!,
+            onRetry: () => ref.invalidate(myOrdersProvider),
+          ),
+        ),
+      ];
+    }
+    return [fill(const LoadingView())];
   }
 }
 
@@ -80,60 +177,27 @@ class _OrderList extends StatelessWidget {
       if (past.isNotEmpty) ...['Past', ...past],
     ];
 
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final side = math.max(
-          Gap.screen,
-          (constraints.maxWidth - kMaxContentWidth) / 2,
-        );
-        return ListView.builder(
-          physics: const AlwaysScrollableScrollPhysics(),
-          padding: EdgeInsets.fromLTRB(side, Gap.sm, side, Gap.xl),
-          itemCount: entries.length,
-          itemBuilder: (context, i) => switch (entries[i]) {
-            final Order order => Padding(
-              key: ValueKey('order-${order.id}'),
-              padding: const EdgeInsets.only(bottom: Gap.md),
-              child: OrderHistoryCard(
-                order: order,
-                stallName: stallNames[order.stallId] ?? 'Stall',
-                now: now,
-                onTap: () => context.push(Routes.order(order.id)),
-              ),
-            ),
-            final Object title => OrderHistorySectionHeader(
-              '$title',
-              key: ValueKey('header-$title'),
-            ),
-          },
-        );
-      },
-    );
-  }
-}
-
-/// Empty state that can still be pulled to refresh.
-class _ScrollableEmpty extends StatelessWidget {
-  const _ScrollableEmpty();
-
-  @override
-  Widget build(BuildContext context) {
-    return CustomScrollView(
-      physics: const AlwaysScrollableScrollPhysics(),
-      slivers: [
-        SliverFillRemaining(
-          hasScrollBody: false,
-          child: EmptyState(
-            icon: PhosphorIconsRegular.receipt,
-            title: 'No orders yet',
-            message: 'Your orders will show up here.',
-            action: FilledButton(
-              onPressed: () => context.go(Routes.studentHome),
-              child: const Text('Browse stalls'),
-            ),
+    return SliverList.builder(
+      itemCount: entries.length,
+      itemBuilder: (context, i) => switch (entries[i]) {
+        final Order order => Padding(
+          key: ValueKey('order-${order.id}'),
+          padding: EdgeInsets.only(
+            bottom: order.status.isActive ? Gap.md : Gap.sm,
+          ),
+          child: OrderHistoryCard(
+            order: order,
+            stallName: stallNames[order.stallId] ?? 'Stall',
+            now: now,
+            onTap: () => context.push(Routes.order(order.id)),
           ),
         ),
-      ],
+        final Object title => OrderHistorySectionHeader(
+          '$title',
+          key: ValueKey('header-$title'),
+          first: i == 0,
+        ),
+      },
     );
   }
 }

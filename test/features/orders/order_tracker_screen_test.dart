@@ -7,17 +7,24 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:qgo/core/router/routes.dart';
 import 'package:qgo/core/theme/app_theme.dart';
+import 'package:qgo/core/theme/qgo_colors.dart';
 import 'package:qgo/core/theme/status_colors.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:qgo/core/utils/clock.dart';
+import 'package:qgo/core/widgets/action_tile.dart';
 import 'package:qgo/core/widgets/reconnecting_banner.dart';
+import 'package:qgo/core/widgets/tone_chip.dart';
 import 'package:qgo/features/orders/data/order_repository.dart';
 import 'package:qgo/features/orders/domain/order.dart';
 import 'package:qgo/features/orders/domain/order_errors.dart';
 import 'package:qgo/features/orders/domain/order_status.dart';
 import 'package:qgo/features/orders/presentation/order_providers.dart';
 import 'package:qgo/features/orders/presentation/order_tracker_screen.dart';
+import 'package:qgo/features/stalls/domain/menu_item.dart';
+import 'package:qgo/features/orders/presentation/reorder_flow.dart';
 import 'package:qgo/features/orders/presentation/widgets/order_qr_card.dart';
+import 'package:qgo/features/orders/presentation/widgets/tracker_stepper.dart';
+import 'package:qgo/features/stalls/presentation/stall_providers.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -59,6 +66,22 @@ Order _status(OrderStatus status) => _live.copyWith(status: status);
 
 Finder _dot(String step) => find.byKey(ValueKey('tracker-step-$step'));
 
+/// The big serif ready time in the top, read out as "Ready at 12:40".
+Finder _readyAt(String time) => find.byWidgetPredicate(
+  (w) => w is Text && w.data == time && w.semanticsLabel == 'Ready at $time',
+);
+
+/// Progress bar colours: reached segments are solid white on cobalt, the
+/// rest a faint track.
+const _on = Color(0xFFFFFFFF);
+final _off = _on.withValues(alpha: TrackerStepper.trackOpacity);
+
+Finder _tile(String key) => find.descendant(
+  of: find.byKey(Key(key)),
+  matching: find.byType(ActionTile),
+  matchRoot: true,
+);
+
 class _Tracker {
   _Tracker(this.tester);
 
@@ -72,6 +95,9 @@ class _Tracker {
   final _ticks = StreamController<DateTime>.broadcast();
   var liveBuilds = 0;
   late Future<Order> Function(Ref ref) details = (ref) async => _withItems;
+
+  /// The stall's menu today, for Reorder.
+  Stream<List<MenuItem>> menu = Stream.value(const []);
 
   Future<void> open({
     Order? order,
@@ -119,6 +145,8 @@ class _Tracker {
             yield* _ticks.stream;
           }),
           orderRepositoryProvider.overrideWithValue(repo),
+          stallMenuProvider('noodles').overrideWith((ref) => menu),
+          stallsProvider.overrideWith((ref) => Stream.value(const [])),
         ],
         child: MaterialApp.router(
           theme: AppTheme.light,
@@ -150,9 +178,7 @@ class _Tracker {
 }
 
 void main() {
-  const light = StatusColors.light;
-
-  group('stepper', () {
+  group('progress bar', () {
     for (final status in [OrderStatus.placed, OrderStatus.accepted]) {
       testWidgets('${status.name} → Received is the current step', (
         tester,
@@ -162,47 +188,63 @@ void main() {
         await t.open(order: _status(status));
 
         expect(find.bySemanticsLabel('Step 1 of 3, Received'), findsOneWidget);
-        expect(t.dotColor('received'), AppTheme.light.colorScheme.primary);
-        expect(t.dotColor('preparing'), isNull);
-        expect(t.dotColor('ready'), isNull);
+        expect(t.dotColor('received'), _on);
+        expect(t.dotColor('preparing'), _off);
+        expect(t.dotColor('ready'), _off);
         handle.dispose();
       });
     }
 
-    testWidgets('preparing → Preparing is current, in amber', (tester) async {
+    testWidgets('preparing → two of three segments filled', (tester) async {
       final handle = tester.ensureSemantics();
       final t = _Tracker(tester);
       await t.open(order: _status(OrderStatus.preparing));
 
       expect(find.bySemanticsLabel('Step 2 of 3, Preparing'), findsOneWidget);
-      expect(t.dotColor('received'), AppTheme.light.colorScheme.primary);
-      expect(t.dotColor('preparing'), light.warning.base);
-      expect(t.dotColor('ready'), isNull);
+      expect(t.dotColor('received'), _on);
+      expect(t.dotColor('preparing'), _on);
+      expect(t.dotColor('ready'), _off);
       handle.dispose();
     });
 
-    testWidgets('ready → Ready is current, in green', (tester) async {
+    testWidgets('ready → every segment filled, white heading on cobalt', (
+      tester,
+    ) async {
       final handle = tester.ensureSemantics();
       final t = _Tracker(tester);
       await t.open(order: _status(OrderStatus.ready));
 
       expect(find.bySemanticsLabel('Step 3 of 3, Ready'), findsOneWidget);
-      expect(t.dotColor('preparing'), light.warning.base);
-      expect(t.dotColor('ready'), light.success.base);
+      expect(t.dotColor('preparing'), _on);
+      expect(t.dotColor('ready'), _on);
       expect(find.text('Ready for pickup'), findsOneWidget);
-      final heading = tester.widget<Text>(
-        find.byKey(const Key('tracker-ready-heading')),
+      final heading = find.byKey(const Key('tracker-ready-heading'));
+      final text = tester.widget<Text>(
+        find.descendant(of: heading, matching: find.byType(Text)),
       );
-      expect(heading.style?.color, light.success.base);
+      expect(text.style?.color, QgoColors.light.onCobalt);
+      expect(
+        tester.getSemantics(heading),
+        isSemantics(isHeader: true, isLiveRegion: true),
+      );
       handle.dispose();
     });
 
-    testWidgets('dark mode uses the dark status tones', (tester) async {
+    testWidgets('dark mode keeps the white bar on cobalt', (tester) async {
       final t = _Tracker(tester);
-      await t.open(order: _status(OrderStatus.ready), mode: ThemeMode.dark);
+      await t.open(order: _status(OrderStatus.preparing), mode: ThemeMode.dark);
 
-      expect(t.dotColor('preparing'), StatusColors.dark.warning.base);
-      expect(t.dotColor('ready'), StatusColors.dark.success.base);
+      expect(t.dotColor('preparing'), _on);
+      expect(t.dotColor('ready'), _off);
+    });
+
+    testWidgets('cancelled and no-show orders have no bar', (tester) async {
+      final t = _Tracker(tester);
+      await t.open(order: _status(OrderStatus.cancelled));
+      expect(_dot('received'), findsNothing);
+
+      await t.push(_status(OrderStatus.noShow));
+      expect(_dot('received'), findsNothing);
     });
 
     testWidgets('collected → every step is done', (tester) async {
@@ -214,9 +256,9 @@ void main() {
         find.bySemanticsLabel('All 3 steps done, Collected'),
         findsOneWidget,
       );
-      expect(t.dotColor('received'), AppTheme.light.colorScheme.primary);
-      expect(t.dotColor('preparing'), light.warning.base);
-      expect(t.dotColor('ready'), light.success.base);
+      expect(t.dotColor('received'), _on);
+      expect(t.dotColor('preparing'), _on);
+      expect(t.dotColor('ready'), _on);
       expect(find.text('Collected. Enjoy your meal!'), findsOneWidget);
       handle.dispose();
     });
@@ -250,7 +292,7 @@ void main() {
 
       await t.push(_status(OrderStatus.preparing));
       expect(find.bySemanticsLabel('Step 2 of 3, Preparing'), findsOneWidget);
-      expect(t.dotColor('preparing'), light.warning.base);
+      expect(t.dotColor('preparing'), _on);
 
       await t.push(_status(OrderStatus.ready));
       expect(find.bySemanticsLabel('Step 3 of 3, Ready'), findsOneWidget);
@@ -268,7 +310,8 @@ void main() {
       final t = _Tracker(tester);
       await t.open(order: _status(OrderStatus.preparing));
 
-      expect(find.text('Ready at 12:40'), findsOneWidget);
+      expect(_readyAt('12:40'), findsOneWidget);
+      expect(find.text('PREPARING · READY AT'), findsOneWidget);
       expect(find.text('Ready in 10 min'), findsOneWidget);
       expect(find.byKey(const Key('tracker-delay')), findsNothing);
     });
@@ -283,8 +326,8 @@ void main() {
         _live.copyWith(status: OrderStatus.preparing, delayMinutes: 10),
       );
 
-      expect(find.text('Ready at 12:50'), findsOneWidget);
-      expect(find.text('Ready at 12:40'), findsNothing);
+      expect(_readyAt('12:50'), findsOneWidget);
+      expect(_readyAt('12:40'), findsNothing);
       expect(find.text('Ready in 20 min'), findsOneWidget);
       expect(find.text('Delayed by 10 min. New time 12:50.'), findsOneWidget);
     });
@@ -298,7 +341,9 @@ void main() {
       await t.open(order: _live);
 
       expect(find.text('Your order'), findsOneWidget);
-      expect(find.text('Noodle Bar'), findsOneWidget);
+      // The stall is the kicker in the top, the number beside it.
+      expect(find.text('NOODLE BAR'), findsOneWidget);
+      expect(find.text('#A042'), findsWidgets);
       expect(find.text('Pay at pickup'), findsOneWidget);
       expect(find.text('2 × Boat Noodles'), findsOneWidget);
       expect(find.text('฿80'), findsOneWidget);
@@ -316,7 +361,7 @@ void main() {
       await t.open(order: _live, settle: false);
       await tester.pump();
 
-      expect(find.text('Ready at 12:40'), findsOneWidget);
+      expect(_readyAt('12:40'), findsOneWidget);
       expect(find.text('Loading your items'), findsOneWidget);
       expect(find.text('2 × Boat Noodles'), findsNothing);
 
@@ -345,7 +390,13 @@ void main() {
         expect(qr.key, const ValueKey('qr-token-o1'));
         expect(qr.backgroundColor, Colors.white);
         expect(tester.getSize(find.byType(QrImageView)).width, 240);
-        expect(find.text('#A042'), findsOneWidget);
+        expect(
+          find.descendant(
+            of: find.byType(OrderQrCard),
+            matching: find.text('#A042'),
+          ),
+          findsOneWidget,
+        );
         expect(find.text('Show this at the counter'), findsOneWidget);
         expect(
           find.bySemanticsLabel('Pickup QR code for order A042'),
@@ -360,7 +411,8 @@ void main() {
       await t.open(order: _status(OrderStatus.collected));
 
       expect(find.byType(QrImageView), findsNothing);
-      expect(find.text('Order #A042'), findsOneWidget);
+      // Only the number in the top is left.
+      expect(find.text('#A042'), findsOneWidget);
     });
 
     testWidgets('is hidden when cancelled, and the reason is shown', (
@@ -378,6 +430,7 @@ void main() {
       expect(find.text('This order was cancelled'), findsOneWidget);
       expect(find.text('Sold out of noodles'), findsOneWidget);
       expect(find.textContaining('Ready at'), findsNothing);
+      expect(find.byKey(const Key('tracker-ready-time')), findsNothing);
     });
 
     testWidgets('is hidden for a no-show', (tester) async {
@@ -506,7 +559,7 @@ void main() {
       await t.push(_status(OrderStatus.preparing));
 
       expect(find.text('Try again'), findsNothing);
-      expect(find.text('Ready at 12:40'), findsOneWidget);
+      expect(_readyAt('12:40'), findsOneWidget);
       expect(find.text('2 × Boat Noodles'), findsOneWidget);
       // Once on the first build after recovering, never before the error.
       expect(fetches, 1);
@@ -536,11 +589,84 @@ void main() {
     });
   });
 
+  group('actions', () {
+    final showQr = _tile('tracker-show-qr');
+    final cancel = _tile('tracker-cancel');
+    final reorderTile = _tile('tracker-reorder');
+
+    testWidgets('only what is possible now is offered', (tester) async {
+      final t = _Tracker(tester);
+      await t.open(order: _status(OrderStatus.placed));
+      expect(showQr, findsOneWidget);
+      expect(cancel, findsOneWidget);
+      expect(reorderTile, findsNothing);
+
+      for (final status in [
+        OrderStatus.accepted,
+        OrderStatus.preparing,
+        OrderStatus.ready,
+      ]) {
+        await t.push(_status(status));
+        expect(showQr, findsOneWidget, reason: status.name);
+        expect(cancel, findsNothing, reason: status.name);
+        expect(reorderTile, findsNothing, reason: status.name);
+      }
+
+      for (final status in [
+        OrderStatus.collected,
+        OrderStatus.cancelled,
+        OrderStatus.noShow,
+      ]) {
+        await t.push(_status(status));
+        expect(showQr, findsNothing, reason: status.name);
+        expect(cancel, findsNothing, reason: status.name);
+        expect(reorderTile, findsOneWidget, reason: status.name);
+      }
+    });
+
+    testWidgets('Show QR scrolls the code into view', (tester) async {
+      final t = _Tracker(tester);
+      await t.open(order: _status(OrderStatus.preparing), height: 800);
+      final qr = find.byType(QrImageView);
+      expect(tester.getBottomLeft(qr).dy, greaterThan(800));
+
+      await tester.tap(showQr);
+      await tester.pumpAndSettle();
+
+      expect(tester.getTopLeft(qr).dy, greaterThanOrEqualTo(0));
+      expect(tester.getBottomLeft(qr).dy, lessThanOrEqualTo(800));
+    });
+
+    testWidgets('a ready order shows the code right under the actions', (
+      tester,
+    ) async {
+      final t = _Tracker(tester);
+      await t.open(order: _status(OrderStatus.ready));
+
+      expect(
+        tester.getTopLeft(find.byType(OrderQrCard)).dy,
+        lessThan(tester.getTopLeft(find.text('Your order')).dy),
+      );
+    });
+
+    testWidgets('Reorder runs the reorder flow', (tester) async {
+      final t = _Tracker(tester);
+      await t.open(order: _status(OrderStatus.collected));
+
+      await tester.tap(reorderTile);
+      await tester.pumpAndSettle();
+
+      // Nothing from this order is on today's (empty) menu.
+      expect(
+        find.widgetWithText(SnackBar, kNothingToReorderMessage),
+        findsOneWidget,
+      );
+      expect(tester.widget<ActionTile>(reorderTile).onPressed, isNotNull);
+    });
+  });
+
   group('cancel', () {
-    final cancelButton = find.descendant(
-      of: find.byKey(const Key('tracker-cancel')),
-      matching: find.byWidgetPredicate((w) => w is ButtonStyleButton),
-    );
+    final cancelButton = _tile('tracker-cancel');
     final dialog = find.byType(AlertDialog);
     final confirm = find.descendant(
       of: dialog,
@@ -554,24 +680,14 @@ void main() {
       expect(dialog, findsOneWidget);
     }
 
-    testWidgets('is offered below the QR code only while placed', (
-      tester,
-    ) async {
+    testWidgets('is a danger tile offered only while placed', (tester) async {
       final t = _Tracker(tester);
       await t.open(order: _status(OrderStatus.placed));
 
       expect(cancelButton, findsOneWidget);
-      expect(find.text('Cancel order'), findsOneWidget);
+      expect(find.text('CANCEL'), findsOneWidget);
       expect(tester.getSize(cancelButton).height, greaterThanOrEqualTo(48));
-      expect(
-        tester.getTopLeft(cancelButton).dy,
-        greaterThan(tester.getBottomLeft(find.byType(OrderQrCard)).dy),
-      );
-      final style = tester.widget<ButtonStyleButton>(cancelButton).style;
-      expect(
-        style?.foregroundColor?.resolve({}),
-        StatusColors.light.danger.base,
-      );
+      expect(tester.widget<ActionTile>(cancelButton).danger, isTrue);
 
       for (final status in [
         OrderStatus.accepted,
@@ -633,7 +749,7 @@ void main() {
       await tester.tap(confirm);
       await tester.pumpAndSettle();
 
-      expect(tester.widget<ButtonStyleButton>(cancelButton).onPressed, isNull);
+      expect(tester.widget<ActionTile>(cancelButton).onPressed, isNull);
       await tester.tap(cancelButton, warnIfMissed: false);
       await tester.pumpAndSettle();
       expect(dialog, findsNothing);
@@ -642,7 +758,7 @@ void main() {
       await tester.pumpAndSettle();
       verify(() => t.repo.cancel('o1')).called(1);
       // Still disabled until the live row says cancelled.
-      expect(tester.widget<ButtonStyleButton>(cancelButton).onPressed, isNull);
+      expect(tester.widget<ActionTile>(cancelButton).onPressed, isNull);
       await t.push(_status(OrderStatus.cancelled));
       expect(cancelButton, findsNothing);
     });
@@ -667,10 +783,7 @@ void main() {
       expect(find.textContaining('already started'), findsOneWidget);
       expect(find.text('Order #A042 cancelled.'), findsNothing);
       // Usable again (until the live row moves on).
-      expect(
-        tester.widget<ButtonStyleButton>(cancelButton).onPressed,
-        isNotNull,
-      );
+      expect(tester.widget<ActionTile>(cancelButton).onPressed, isNotNull);
     });
 
     testWidgets('accepted while the dialog is open: the confirm still goes '
@@ -714,6 +827,13 @@ void main() {
       );
 
       expect(find.text(lateText), findsOneWidget);
+      // A red Late chip in the cobalt top.
+      final chip = find.byKey(const Key('tracker-late-chip'));
+      expect(tester.widget<ToneChip>(chip).tone, StatusTone.danger);
+      expect(
+        tester.getTopLeft(chip).dy,
+        lessThan(tester.getTopLeft(find.text('Ready for pickup')).dy),
+      );
       // Right under the "Ready for pickup" heading, above the QR code.
       final heading = find.byKey(const Key('tracker-ready-heading'));
       expect(
@@ -744,9 +864,11 @@ void main() {
       );
       expect(find.text('Ready for pickup'), findsOneWidget);
       expect(late, findsNothing);
+      expect(find.byKey(const Key('tracker-late-chip')), findsNothing);
 
       await t.tick(DateTime(2026, 12, 1, 12, 15));
       expect(late, findsOneWidget);
+      expect(find.byKey(const Key('tracker-late-chip')), findsOneWidget);
       expect(find.textContaining('has been waiting 15 min.'), findsOneWidget);
 
       await t.tick(DateTime(2026, 12, 1, 12, 17));
@@ -808,13 +930,13 @@ void main() {
 
       expect(find.byType(ReconnectingBanner), findsOneWidget);
       expect(find.text('Reconnecting…'), findsOneWidget);
-      expect(find.text('Ready at 12:40'), findsOneWidget);
+      expect(_readyAt('12:40'), findsOneWidget);
       expect(find.byType(QrImageView), findsOneWidget);
       expect(find.text('Try again'), findsNothing);
       // The banner sits above the content.
       expect(
         tester.getTopLeft(find.byType(ReconnectingBanner)).dy,
-        lessThan(tester.getTopLeft(find.text('Ready at 12:40')).dy),
+        lessThan(tester.getTopLeft(_readyAt('12:40')).dy),
       );
 
       await t.push(_status(OrderStatus.ready));
@@ -870,9 +992,9 @@ void main() {
         expect(tester.takeException(), isNull);
         await tester.pumpAndSettle();
         expect(tester.takeException(), isNull);
-        // The body really is at 2× (the app bar title clamps its own).
+        // The body really is at 2×.
         expect(
-          MediaQuery.textScalerOf(tester.element(find.byType(ListView)))
+          MediaQuery.textScalerOf(tester.element(find.byType(CustomScrollView)))
               .scale(10),
           20,
         );

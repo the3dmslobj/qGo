@@ -258,13 +258,13 @@ void main() {
     testWidgets('active orders sit above past orders', (tester) async {
       await _pump(tester);
 
-      expect(find.text('My orders'), findsOneWidget);
-      expect(find.text('Active'), findsOneWidget);
-      expect(find.text('Past'), findsOneWidget);
+      expect(find.text('Orders'), findsOneWidget);
+      expect(find.text('ACTIVE'), findsOneWidget);
+      expect(find.text('PAST'), findsOneWidget);
 
-      final activeHeader = _top(tester, find.text('Active'));
+      final activeHeader = _top(tester, find.text('ACTIVE'));
       final active = _top(tester, _card('a1'));
-      final pastHeader = _top(tester, find.text('Past'));
+      final pastHeader = _top(tester, find.text('PAST'));
       final collected = _top(tester, _card('p1'));
       final cancelled = _top(tester, _card('p2'));
       expect(activeHeader, lessThan(active));
@@ -277,7 +277,11 @@ void main() {
       final handle = tester.ensureSemantics();
       await _pump(tester);
 
-      for (final title in ['Active', 'Past']) {
+      expect(
+        tester.getSemantics(find.text('Orders')),
+        matchesSemantics(label: 'Orders', isHeader: true),
+      );
+      for (final title in ['ACTIVE', 'PAST']) {
         expect(
           tester.getSemantics(find.text(title)),
           matchesSemantics(label: title, isHeader: true),
@@ -296,7 +300,19 @@ void main() {
 
       expect(inCard('a1', '#A042'), findsOneWidget);
       expect(inCard('a1', 'Noodle Bar'), findsOneWidget);
-      expect(inCard('a1', 'Ready at 12:52'), findsOneWidget);
+      // The ready time is serif, read out as "Ready at 12:52".
+      expect(
+        find.descendant(
+          of: _card('a1'),
+          matching: find.byWidgetPredicate(
+            (w) =>
+                w is Text &&
+                w.data == '12:52' &&
+                w.semanticsLabel == 'Ready at 12:52',
+          ),
+        ),
+        findsOneWidget,
+      );
       expect(inCard('a1', 'Preparing'), findsOneWidget);
       expect(inCard('a1', '฿95'), findsOneWidget);
 
@@ -324,8 +340,8 @@ void main() {
     testWidgets('a section with no orders is left out', (tester) async {
       await _pump(tester, orders: () => Stream.value([_collected]));
 
-      expect(find.text('Active'), findsNothing);
-      expect(find.text('Past'), findsOneWidget);
+      expect(find.text('ACTIVE'), findsNothing);
+      expect(find.text('PAST'), findsOneWidget);
     });
 
     testWidgets('tapping a card opens its tracker', (tester) async {
@@ -345,7 +361,7 @@ void main() {
       addTearDown(controller.close);
       await _pump(tester, orders: () => controller.stream);
 
-      expect(find.text('Active'), findsOneWidget);
+      expect(find.text('ACTIVE'), findsOneWidget);
       expect(_reorderOn('a1'), findsNothing);
 
       controller.add([
@@ -354,8 +370,8 @@ void main() {
       ]);
       await tester.pumpAndSettle();
 
-      expect(find.text('Active'), findsNothing);
-      expect(find.text('Past'), findsOneWidget);
+      expect(find.text('ACTIVE'), findsNothing);
+      expect(find.text('PAST'), findsOneWidget);
       expect(
         find.descendant(of: _card('a1'), matching: find.text('Collected')),
         findsOneWidget,
@@ -700,7 +716,7 @@ void main() {
     expect(find.text(kOfflineMessage), findsNothing);
     expect(
       tester.getTopLeft(find.byType(ReconnectingBanner)).dy,
-      lessThan(_top(tester, find.text('Active'))),
+      lessThan(_top(tester, find.text('ACTIVE'))),
     );
 
     controller.add([_collected]);
@@ -745,6 +761,26 @@ void main() {
       expect(tester.takeException(), isNull);
     }
     expect(find.text('#X003'), findsOneWidget);
+  });
+
+  testWidgets('the last order scrolls clear of the floating nav', (
+    tester,
+  ) async {
+    // On a tab root the shell extends the body under the nav, so the nav's
+    // height arrives as bottom padding.
+    const navInset = 120.0;
+    tester.view.padding = const FakeViewPadding(bottom: navInset);
+    addTearDown(tester.view.resetPadding);
+    await _pump(tester, size: const Size(400, 700));
+
+    for (var i = 0; i < 6; i++) {
+      await tester.drag(find.byType(Scrollable).first, const Offset(0, -400));
+      await tester.pumpAndSettle();
+    }
+    expect(
+      tester.getBottomLeft(_card('p2')).dy,
+      lessThanOrEqualTo(700 - navInset),
+    );
   });
 
   test('past dates are formatted by hand, locale-free', () {
