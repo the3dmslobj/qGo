@@ -344,5 +344,47 @@ with `sent` / `failed` / `skipped` and the reason.
 
 ---
 
+## Phase 6: Handover, late pickup and polish
+
+### 1. Apply the migration
+
+```bash
+supabase db push            # collect_order() and the 15-minute no-show rule
+```
+
+### 2. Try the full loop (two devices)
+
+1. Student orders → staff accept, prepare and **Mark ready** → the student
+   gets the "ready" push and the tracker shows the QR code.
+2. Staff: **Board → Scan** (allow camera access) and point at the student's
+   QR code → **"Collected #A0…"**. Scan it again → "already collected".
+3. Deny camera access (or use a simulator): the scan screen offers **typing
+   the order number** instead (e.g. `A001` or `#a001`).
+4. Late pickup: mark an order ready and wait 15 minutes (or, for a quick
+   test, in **Table Editor → orders** set its `ready_at` 20 minutes back).
+   The board and the student's tracker show **Late**, and staff can mark it
+   **No-show**.
+5. Student cancel: place an order and tap **Cancel order** on the tracker
+   before the stall accepts it. Once accepted, the button disappears.
+
+### 3. App icon and splash
+
+Already generated and committed. To change them, edit the drawing in
+`tool/icon/render_icon_test.dart`, then:
+
+```bash
+flutter test tool/icon
+dart run flutter_launcher_icons
+dart run flutter_native_splash:create
+```
+
+### 4. Screenshots
+
+```bash
+flutter test tool/screenshots   # writes docs/screenshots/*.png
+```
+
+---
+
 ## Coming in later phases
 
