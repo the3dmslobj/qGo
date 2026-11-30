@@ -2,8 +2,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/theme/app_icons.dart';
+import '../../../core/theme/qgo_colors.dart';
 import '../../../core/theme/status_colors.dart';
 import '../../../core/theme/tokens.dart';
+import '../../../core/widgets/cobalt_top.dart';
+import '../../../core/widgets/kicker.dart';
 import '../../../core/widgets/state_views.dart';
 import '../../stalls/domain/stall.dart';
 import '../data/staff_repository.dart';
@@ -144,101 +147,178 @@ class _StaffSettingsScreenState extends ConsumerState<StaffSettingsScreen> {
       if (next.value case final stall?) _onStall(stall);
     });
     final stall = ref.watch(myStallProvider);
+    final s = stall.value;
+    // A tab root: the floating nav sits over the bottom of the page.
+    final bottom = MediaQuery.paddingOf(context).bottom + Gap.xl;
 
-    return Scaffold(
-      appBar: AppBar(title: const Text('Capacity')),
-      body: AsyncValueView<Stall?>(
-        value: stall,
-        onRetry: () => ref.invalidate(myStallProvider),
-        isEmpty: (s) => s == null,
-        empty: const EmptyState(
-          icon: PhosphorIconsRegular.linkBreak,
-          title: 'You’re not linked to a stall',
-        ),
-        data: (s) => _settings(context, s!),
-      ),
+    return CobaltTopScaffold(
+      showBack: false,
+      top: _Top(stallName: s?.name),
+      slivers: [
+        if (s != null)
+          SliverToBoxAdapter(child: _settings(context, s, bottom))
+        else
+          SliverFillRemaining(
+            child: Padding(
+              padding: EdgeInsets.only(bottom: bottom),
+              child: AsyncValueView<Stall?>(
+                value: stall,
+                onRetry: () => ref.invalidate(myStallProvider),
+                isEmpty: (s) => s == null,
+                empty: const EmptyState(
+                  icon: PhosphorIconsRegular.linkBreak,
+                  title: 'You’re not linked to a stall',
+                ),
+                data: (_) => const SizedBox.shrink(),
+              ),
+            ),
+          ),
+      ],
     );
   }
 
-  Widget _settings(BuildContext context, Stall stall) {
+  Widget _settings(BuildContext context, Stall stall, double bottom) {
     final paused = _shown(stall, _Field.paused) as bool;
     final capacity = _shown(stall, _Field.slotCapacity) as int;
     final prep = _shown(stall, _Field.prepMinutes) as int;
     final savingCapacity = _saving.contains(_Field.slotCapacity);
     final savingPrep = _saving.contains(_Field.prepMinutes);
+    final theme = Theme.of(context);
+    final qgo = context.qgo;
 
     return Center(
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: kMaxContentWidth),
-        child: ListView(
-          padding: const EdgeInsets.symmetric(vertical: Gap.lg),
-          children: [
-            if (paused) ...[
-              const Padding(
-                padding: EdgeInsets.symmetric(horizontal: Gap.screen),
-                child: _PausedBanner(),
-              ),
-              const SizedBox(height: Gap.md),
-            ],
-            Card(
-              margin: const EdgeInsets.symmetric(horizontal: Gap.screen),
-              clipBehavior: Clip.antiAlias,
-              child: SwitchListTile(
-                key: const Key('pause-orders'),
-                minTileHeight: TapTarget.staff,
-                value: paused,
-                onChanged: _saving.contains(_Field.paused)
-                    ? null
-                    : (v) => _setPaused(stall, v),
-                title: const Text('Pause orders'),
-                subtitle: const Text('Students can’t order while paused.'),
-              ),
-            ),
-            const SizedBox(height: Gap.xl),
-            const _SectionLabel('Orders per slot'),
-            _Stepper(
-              id: 'capacity',
-              value: '$capacity',
-              semanticValue: '$capacity orders per slot',
-              helper:
-                  'Applies to pickup times from now on. '
-                  'Orders already booked stay.',
-              decrementTooltip: 'Fewer orders per slot',
-              incrementTooltip: 'More orders per slot',
-              onDecrement: savingCapacity || capacity <= _minCapacity
-                  ? null
-                  : () => _save(stall, _Field.slotCapacity, capacity - 1),
-              onIncrement: savingCapacity || capacity >= _maxCapacity
-                  ? null
-                  : () => _save(stall, _Field.slotCapacity, capacity + 1),
-            ),
-            const SizedBox(height: Gap.xl),
-            const _SectionLabel('Prep time'),
-            _Stepper(
-              id: 'prep',
-              value: '$prep min',
-              semanticValue: '$prep minutes prep time',
-              helper: 'Students can’t pick a pickup time sooner than this.',
-              decrementTooltip: 'Shorter prep time',
-              incrementTooltip: 'Longer prep time',
-              onDecrement: savingPrep || prep <= _minPrep
-                  ? null
-                  : () => _save(
-                      stall,
-                      _Field.prepMinutes,
-                      previousPrepMinutes(prep),
+        child: Padding(
+          padding: EdgeInsets.fromLTRB(Gap.screen, 0, Gap.screen, bottom),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (paused) ...[
+                const _PausedBanner(),
+                const SizedBox(height: Gap.md),
+              ],
+              _SoftCard(
+                child: SwitchListTile(
+                  key: const Key('pause-orders'),
+                  minTileHeight: TapTarget.staff,
+                  contentPadding: const EdgeInsets.fromLTRB(
+                    Gap.lg,
+                    Gap.xs,
+                    Gap.md,
+                    Gap.xs,
+                  ),
+                  value: paused,
+                  onChanged: _saving.contains(_Field.paused)
+                      ? null
+                      : (v) => _setPaused(stall, v),
+                  title: Text(
+                    'Pause orders',
+                    style: theme.textTheme.titleMedium,
+                  ),
+                  subtitle: Text(
+                    'Students can’t order while paused.',
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      color: qgo.mute,
                     ),
-              onIncrement: savingPrep || prep >= _maxPrep
-                  ? null
-                  : () =>
-                        _save(stall, _Field.prepMinutes, nextPrepMinutes(prep)),
-            ),
-            const SizedBox(height: Gap.xl),
-            const _SectionLabel('Invite staff'),
-            const InviteCodesSection(),
-          ],
+                  ),
+                ),
+              ),
+              const SizedBox(height: Gap.xl),
+              const _SectionLabel('Orders per slot'),
+              _Stepper(
+                id: 'capacity',
+                value: '$capacity',
+                semanticValue: '$capacity orders per slot',
+                helper:
+                    'Applies to pickup times from now on. '
+                    'Orders already booked stay.',
+                decrementTooltip: 'Fewer orders per slot',
+                incrementTooltip: 'More orders per slot',
+                onDecrement: savingCapacity || capacity <= _minCapacity
+                    ? null
+                    : () => _save(stall, _Field.slotCapacity, capacity - 1),
+                onIncrement: savingCapacity || capacity >= _maxCapacity
+                    ? null
+                    : () => _save(stall, _Field.slotCapacity, capacity + 1),
+              ),
+              const SizedBox(height: Gap.xl),
+              const _SectionLabel('Prep time'),
+              _Stepper(
+                id: 'prep',
+                value: '$prep min',
+                semanticValue: '$prep minutes prep time',
+                helper: 'Students can’t pick a pickup time sooner than this.',
+                decrementTooltip: 'Shorter prep time',
+                incrementTooltip: 'Longer prep time',
+                onDecrement: savingPrep || prep <= _minPrep
+                    ? null
+                    : () => _save(
+                        stall,
+                        _Field.prepMinutes,
+                        previousPrepMinutes(prep),
+                      ),
+                onIncrement: savingPrep || prep >= _maxPrep
+                    ? null
+                    : () => _save(
+                        stall,
+                        _Field.prepMinutes,
+                        nextPrepMinutes(prep),
+                      ),
+              ),
+              const SizedBox(height: Gap.xl),
+              const _SectionLabel('Invite staff'),
+              const InviteCodesSection(),
+            ],
+          ),
         ),
       ),
+    );
+  }
+}
+
+/// The cobalt top: the stall's name as a kicker over the serif title.
+class _Top extends StatelessWidget {
+  const _Top({required this.stallName});
+
+  final String? stallName;
+
+  @override
+  Widget build(BuildContext context) {
+    final qgo = context.qgo;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        if (stallName case final name?) ...[
+          Kicker(name, color: qgo.onCobalt),
+          const SizedBox(height: Gap.sm),
+        ],
+        Semantics(
+          header: true,
+          child: Text(
+            'Capacity',
+            style: Theme.of(context).textTheme.headlineLarge
+                ?.copyWith(color: qgo.onCobalt),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// A rounded soft block on the white sheet.
+class _SoftCard extends StatelessWidget {
+  const _SoftCard({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: context.qgo.surfaceSoft,
+      borderRadius: Radii.card,
+      clipBehavior: Clip.antiAlias,
+      child: child,
     );
   }
 }
@@ -253,20 +333,30 @@ class _PausedBanner extends StatelessWidget {
       liveRegion: true,
       child: Container(
         key: const Key('paused-banner'),
-        padding: const EdgeInsets.all(Gap.md),
+        padding: const EdgeInsets.symmetric(
+          horizontal: Gap.lg,
+          vertical: Gap.md,
+        ),
         decoration: BoxDecoration(
           color: tone.container,
           borderRadius: const BorderRadius.all(Radius.circular(Radii.md)),
         ),
         child: Row(
           children: [
-            Icon(PhosphorIconsRegular.pauseCircle, color: tone.onContainer),
+            ExcludeSemantics(
+              child: Icon(
+                PhosphorIconsRegular.pauseCircle,
+                color: tone.onContainer,
+              ),
+            ),
             const SizedBox(width: Gap.md),
             Expanded(
               child: Text(
                 'Orders are paused',
-                style: Theme.of(context).textTheme.titleSmall
-                    ?.copyWith(color: tone.onContainer),
+                style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                  color: tone.onContainer,
+                  fontWeight: FontWeight.w700,
+                ),
               ),
             ),
           ],
@@ -276,8 +366,8 @@ class _PausedBanner extends StatelessWidget {
   }
 }
 
-/// − value + with 64dp buttons, for busy hands. A null callback disables
-/// that button (range end, or a save still running).
+/// − value + with 64dp round buttons, for busy hands. A null callback
+/// disables that button (range end, or a save still running).
 class _Stepper extends StatelessWidget {
   const _Stepper({
     required this.id,
@@ -303,12 +393,18 @@ class _Stepper extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final qgo = context.qgo;
     final buttonStyle = IconButton.styleFrom(
       minimumSize: const Size.square(TapTarget.staff),
-      iconSize: 28,
+      iconSize: 26,
+      shape: CircleBorder(side: BorderSide(color: qgo.line)),
+      backgroundColor: scheme.surface,
+      foregroundColor: scheme.onSurface,
+      disabledBackgroundColor: scheme.surface.withValues(alpha: 0.5),
+      disabledForegroundColor: scheme.onSurface.withValues(alpha: 0.32),
     );
-    return Card(
-      margin: const EdgeInsets.symmetric(horizontal: Gap.screen),
+    return _SoftCard(
       child: Padding(
         padding: const EdgeInsets.all(Gap.lg),
         child: Column(
@@ -316,7 +412,7 @@ class _Stepper extends StatelessWidget {
           children: [
             Row(
               children: [
-                IconButton.filledTonal(
+                IconButton(
                   key: Key('$id-minus'),
                   onPressed: onDecrement,
                   tooltip: decrementTooltip,
@@ -332,12 +428,14 @@ class _Stepper extends StatelessWidget {
                       value,
                       key: Key('$id-value'),
                       textAlign: TextAlign.center,
-                      style: theme.textTheme.headlineMedium,
+                      style: theme.textTheme.displaySmall?.copyWith(
+                        color: scheme.onSurface,
+                      ),
                       semanticsLabel: semanticValue,
                     ),
                   ),
                 ),
-                IconButton.filledTonal(
+                IconButton(
                   key: Key('$id-plus'),
                   onPressed: onIncrement,
                   tooltip: incrementTooltip,
@@ -349,9 +447,8 @@ class _Stepper extends StatelessWidget {
             const SizedBox(height: Gap.md),
             Text(
               helper,
-              style: theme.textTheme.bodyMedium?.copyWith(
-                color: theme.colorScheme.onSurfaceVariant,
-              ),
+              textAlign: TextAlign.center,
+              style: theme.textTheme.bodyMedium?.copyWith(color: qgo.mute),
             ),
           ],
         ),
@@ -360,6 +457,8 @@ class _Stepper extends StatelessWidget {
   }
 }
 
+/// A small uppercase section label, read out as a heading in its normal
+/// case.
 class _SectionLabel extends StatelessWidget {
   const _SectionLabel(this.text);
 
@@ -367,17 +466,13 @@ class _SectionLabel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
     return Padding(
-      padding: const EdgeInsets.fromLTRB(Gap.screen, 0, Gap.screen, Gap.sm),
+      padding: const EdgeInsets.fromLTRB(Gap.xs, 0, Gap.xs, Gap.sm),
       child: Semantics(
         header: true,
-        child: Text(
-          text,
-          style: theme.textTheme.labelLarge?.copyWith(
-            color: theme.colorScheme.primary,
-          ),
-        ),
+        label: text,
+        excludeSemantics: true,
+        child: Kicker(text),
       ),
     );
   }

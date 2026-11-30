@@ -261,7 +261,7 @@ void main() {
           ]) {
             await expectReachable(tester, target);
           }
-          expectNoClippedText(tester, within: find.byType(ListView));
+          expectNoClippedText(tester, within: find.byType(CustomScrollView));
           await expectGuidelines(tester);
           handle.dispose();
         });
@@ -567,7 +567,7 @@ void main() {
         ]) {
           await expectReachable(tester, find.byKey(Key(key)));
         }
-        expectNoClippedText(tester, within: find.byType(ListView));
+        expectNoClippedText(tester, within: find.byType(CustomScrollView));
         await expectGuidelines(tester);
         handle.dispose();
       });

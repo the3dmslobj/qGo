@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/theme/app_icons.dart';
+import '../../../../core/theme/qgo_colors.dart';
 import '../../../../core/theme/tokens.dart';
 import '../../data/staff_repository.dart';
 import '../../domain/staff_errors.dart';
@@ -112,14 +113,16 @@ class _InviteCodesSectionState extends ConsumerState<InviteCodesSection> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final qgo = context.qgo;
     final invites = ref.watch(stallInvitesProvider);
-    final muted = theme.textTheme.bodyMedium?.copyWith(
-      color: theme.colorScheme.onSurfaceVariant,
-    );
+    final muted = theme.textTheme.bodyMedium?.copyWith(color: qgo.mute);
     const actionSize = Size(0, TapTarget.staff);
 
-    return Card(
-      margin: const EdgeInsets.symmetric(horizontal: Gap.screen),
+    return Material(
+      color: qgo.surfaceSoft,
+      borderRadius: Radii.card,
+      clipBehavior: Clip.antiAlias,
       child: Padding(
         padding: const EdgeInsets.all(Gap.lg),
         child: Column(
@@ -141,13 +144,17 @@ class _InviteCodesSectionState extends ConsumerState<InviteCodesSection> {
                 ),
               ),
               AsyncData(:final value) => Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   for (final invite in value)
-                    _InviteRow(
-                      code: invite.code,
-                      enabled: !_busy,
-                      onCopy: () => _copy(invite.code),
-                      onTurnOff: () => _turnOff(invite.code),
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: Gap.sm),
+                      child: _InviteRow(
+                        code: invite.code,
+                        enabled: !_busy,
+                        onCopy: () => _copy(invite.code),
+                        onTurnOff: () => _turnOff(invite.code),
+                      ),
                     ),
                 ],
               ),
@@ -184,10 +191,15 @@ class _InviteCodesSectionState extends ConsumerState<InviteCodesSection> {
                   icon: const Icon(PhosphorIconsRegular.plus),
                   label: const Text('New random code'),
                 ),
-                OutlinedButton.icon(
+                FilledButton.icon(
                   key: const Key('invite-custom'),
                   onPressed: _busy ? null : _addChosen,
-                  style: OutlinedButton.styleFrom(minimumSize: actionSize),
+                  style: FilledButton.styleFrom(
+                    minimumSize: actionSize,
+                    backgroundColor: scheme.surface,
+                    foregroundColor: scheme.onSurface,
+                    side: BorderSide(color: qgo.line),
+                  ),
                   icon: const Icon(PhosphorIconsRegular.notePencil),
                   label: const Text('Choose a code'),
                 ),
@@ -200,8 +212,8 @@ class _InviteCodesSectionState extends ConsumerState<InviteCodesSection> {
   }
 }
 
-/// One code: big and selectable, with copy and turn off. The buttons move
-/// under the code when large text leaves no room beside it.
+/// One code: big, letter-spaced and selectable, with copy and turn off. The
+/// buttons move under the code when large text leaves no room beside it.
 class _InviteRow extends StatelessWidget {
   const _InviteRow({
     required this.code,
@@ -218,13 +230,13 @@ class _InviteRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final qgo = context.qgo;
     return Container(
       key: Key('invite-$code'),
-      padding: const EdgeInsets.symmetric(vertical: Gap.xs),
+      padding: const EdgeInsets.fromLTRB(Gap.md, Gap.xs, 0, Gap.xs),
       decoration: BoxDecoration(
-        border: Border(
-          top: BorderSide(color: theme.colorScheme.outlineVariant),
-        ),
+        color: theme.colorScheme.surface,
+        borderRadius: const BorderRadius.all(Radius.circular(Radii.md)),
       ),
       child: Wrap(
         alignment: WrapAlignment.spaceBetween,
@@ -235,6 +247,7 @@ class _InviteRow extends StatelessWidget {
             child: SelectableText(
               code,
               style: theme.textTheme.titleLarge?.copyWith(
+                fontWeight: FontWeight.w700,
                 fontFeatures: const [FontFeature.tabularFigures()],
                 letterSpacing: 2,
               ),
@@ -248,12 +261,14 @@ class _InviteRow extends StatelessWidget {
                 key: Key('copy-$code'),
                 onPressed: onCopy,
                 tooltip: 'Copy $code',
+                color: qgo.mute,
                 icon: const Icon(PhosphorIconsRegular.copy),
               ),
               IconButton(
                 key: Key('turn-off-$code'),
                 onPressed: enabled ? onTurnOff : null,
                 tooltip: 'Turn off $code',
+                color: qgo.mute,
                 icon: const Icon(PhosphorIconsRegular.prohibit),
               ),
             ],

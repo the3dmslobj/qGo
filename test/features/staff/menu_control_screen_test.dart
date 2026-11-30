@@ -114,24 +114,25 @@ void main() {
       ),
       findsOneWidget,
     );
-    expect(find.text('Rice'), findsOneWidget);
-    expect(find.text('Sides'), findsOneWidget);
+    // Category kickers show in capitals and read out in normal case.
+    expect(find.text('RICE'), findsOneWidget);
+    expect(find.text('SIDES'), findsOneWidget);
     expect(find.byType(SwitchListTile), findsNWidgets(3));
 
     // Headers are announced as headings.
     final handle = tester.ensureSemantics();
     expect(
-      tester.getSemantics(find.text('Rice')),
+      tester.getSemantics(find.text('RICE')),
       matchesSemantics(label: 'Rice', isHeader: true),
     );
     handle.dispose();
 
     // Order: Rice header, its two dishes, then Sides and the soup.
     double y(Finder f) => tester.getTopLeft(f).dy;
-    expect(y(find.text('Rice')), lessThan(y(_tile('rice'))));
+    expect(y(find.text('RICE')), lessThan(y(_tile('rice'))));
     expect(y(_tile('rice')), lessThan(y(_tile('fried'))));
-    expect(y(_tile('fried')), lessThan(y(find.text('Sides'))));
-    expect(y(find.text('Sides')), lessThan(y(_tile('soup'))));
+    expect(y(_tile('fried')), lessThan(y(find.text('SIDES'))));
+    expect(y(find.text('SIDES')), lessThan(y(_tile('soup'))));
 
     expect(find.text('฿45'), findsOneWidget);
     expect(find.text('฿50'), findsOneWidget);
