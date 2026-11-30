@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:qgo/core/router/routes.dart';
+import 'package:qgo/core/theme/app_icons.dart';
 import 'package:qgo/core/theme/app_theme.dart';
 import 'package:qgo/core/utils/clock.dart';
 import 'package:qgo/core/utils/clock_time.dart';
@@ -208,7 +209,7 @@ void main() {
     expect(find.text('Sold out'), findsOneWidget);
     expect(find.byTooltip('One more Khao Man Gai'), findsOneWidget);
     final plus = tester.widget<IconButton>(
-      find.widgetWithIcon(IconButton, Icons.add).first,
+      find.widgetWithIcon(IconButton, PhosphorIconsRegular.plus).first,
     );
     expect(plus.onPressed, isNull);
     expect(find.text('Fix the issue above to continue.'), findsOneWidget);

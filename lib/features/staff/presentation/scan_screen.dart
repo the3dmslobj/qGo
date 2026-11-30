@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../../core/theme/app_icons.dart';
 import '../../../core/theme/status_colors.dart';
 import '../../../core/theme/tokens.dart';
 import '../../../core/widgets/text_scale.dart';
@@ -238,9 +239,9 @@ class _Outcome {
   final String? detail;
 
   IconData get icon => switch (tone) {
-    StatusTone.success => Icons.check_circle_rounded,
-    StatusTone.warning => Icons.hourglass_top_rounded,
-    _ => Icons.error_rounded,
+    StatusTone.success => PhosphorIconsRegular.checkCircle,
+    StatusTone.warning => PhosphorIconsRegular.hourglassHigh,
+    _ => PhosphorIconsRegular.warningCircle,
   };
 
   static bool _isNotReady(Object error) =>
@@ -322,7 +323,7 @@ class _ResultPanel extends StatelessWidget {
                     fontWeight: FontWeight.w700,
                   ),
                 ),
-                icon: const Icon(Icons.qr_code_scanner_rounded),
+                icon: const Icon(PhosphorIconsRegular.scan),
                 label: Text(actionLabel),
               ),
             ],
@@ -415,7 +416,9 @@ class _CameraOff extends StatelessWidget {
             children: [
               ExcludeSemantics(
                 child: Icon(
-                  denied ? Icons.no_photography_outlined : Icons.videocam_off,
+                  denied
+                      ? PhosphorIconsRegular.cameraSlash
+                      : PhosphorIconsRegular.videoCameraSlash,
                   size: 48,
                   color: scheme.onSurfaceVariant,
                 ),

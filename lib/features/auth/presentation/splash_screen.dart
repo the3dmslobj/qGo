@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/theme/app_icons.dart';
 import '../../../core/errors/app_exception.dart';
 import '../../../core/theme/tokens.dart';
 import '../../../core/widgets/state_views.dart';
@@ -44,7 +45,9 @@ class _ProfileError extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final missing = error == 'missing_profile';
     return EmptyState(
-      icon: missing ? Icons.person_off_rounded : Icons.cloud_off_rounded,
+      icon: missing
+          ? PhosphorIconsRegular.userMinus
+          : PhosphorIconsRegular.cloudSlash,
       title: missing
           ? 'We couldn’t find your profile'
           : 'Couldn’t load your account',
@@ -55,7 +58,7 @@ class _ProfileError extends ConsumerWidget {
         children: [
           FilledButton.icon(
             onPressed: () => ref.invalidate(currentProfileProvider),
-            icon: const Icon(Icons.refresh_rounded),
+            icon: const Icon(PhosphorIconsRegular.arrowClockwise),
             label: const Text('Try again'),
           ),
           const SizedBox(height: Gap.sm),

@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../../core/theme/app_icons.dart';
 import '../../../../core/theme/tokens.dart';
 import '../../domain/order.dart';
 import '../reorder_flow.dart';
@@ -57,7 +58,7 @@ class _OrderHistoryReorderButtonState
                 child: CircularProgressIndicator(strokeWidth: 2),
               ),
             )
-          : const Icon(Icons.replay_rounded),
+          : const Icon(PhosphorIconsRegular.arrowCounterClockwise),
       label: const Text('Reorder'),
     );
   }

@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/theme/app_icons.dart';
 import '../../../core/theme/status_colors.dart';
 import '../../../core/theme/tokens.dart';
 import '../../../core/widgets/state_views.dart';
@@ -149,7 +150,7 @@ class _StaffSettingsScreenState extends ConsumerState<StaffSettingsScreen> {
         onRetry: () => ref.invalidate(myStallProvider),
         isEmpty: (s) => s == null,
         empty: const EmptyState(
-          icon: Icons.link_off_rounded,
+          icon: PhosphorIconsRegular.linkBreak,
           title: 'You’re not linked to a stall',
         ),
         data: (s) => _settings(context, s!),
@@ -254,7 +255,7 @@ class _PausedBanner extends StatelessWidget {
         ),
         child: Row(
           children: [
-            Icon(Icons.pause_circle_outline_rounded, color: tone.onContainer),
+            Icon(PhosphorIconsRegular.pauseCircle, color: tone.onContainer),
             const SizedBox(width: Gap.md),
             Expanded(
               child: Text(
@@ -315,7 +316,7 @@ class _Stepper extends StatelessWidget {
                   onPressed: onDecrement,
                   tooltip: decrementTooltip,
                   style: buttonStyle,
-                  icon: const Icon(Icons.remove_rounded),
+                  icon: const Icon(PhosphorIconsRegular.minus),
                 ),
                 Expanded(
                   // Its own node, announced after each − or +.
@@ -336,7 +337,7 @@ class _Stepper extends StatelessWidget {
                   onPressed: onIncrement,
                   tooltip: incrementTooltip,
                   style: buttonStyle,
-                  icon: const Icon(Icons.add_rounded),
+                  icon: const Icon(PhosphorIconsRegular.plus),
                 ),
               ],
             ),

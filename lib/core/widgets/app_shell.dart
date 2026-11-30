@@ -1,6 +1,8 @@
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../theme/app_icons.dart';
+
 class ShellDestination {
   const ShellDestination(this.label, this.icon, this.selectedIcon);
 
@@ -19,38 +21,34 @@ class AppShell extends StatelessWidget {
   static const studentDestinations = [
     ShellDestination(
       'Stalls',
-      Icons.storefront_outlined,
-      Icons.storefront_rounded,
+      PhosphorIconsRegular.storefront,
+      PhosphorIconsFill.storefront,
     ),
     ShellDestination(
       'Orders',
-      Icons.receipt_long_outlined,
-      Icons.receipt_long_rounded,
+      PhosphorIconsRegular.receipt,
+      PhosphorIconsFill.receipt,
     ),
-    ShellDestination(
-      'Profile',
-      Icons.person_outline_rounded,
-      Icons.person_rounded,
-    ),
+    ShellDestination('Profile', PhosphorIconsFill.user, PhosphorIconsFill.user),
   ];
 
   static const staffDestinations = [
     ShellDestination(
       'Board',
-      Icons.view_kanban_outlined,
-      Icons.view_kanban_rounded,
+      PhosphorIconsRegular.kanban,
+      PhosphorIconsFill.kanban,
     ),
     ShellDestination(
       'Menu',
-      Icons.restaurant_menu_outlined,
-      Icons.restaurant_menu_rounded,
+      PhosphorIconsRegular.forkKnife,
+      PhosphorIconsFill.forkKnife,
     ),
-    ShellDestination('Capacity', Icons.tune_outlined, Icons.tune_rounded),
     ShellDestination(
-      'Profile',
-      Icons.person_outline_rounded,
-      Icons.person_rounded,
+      'Capacity',
+      PhosphorIconsRegular.slidersHorizontal,
+      PhosphorIconsFill.slidersHorizontal,
     ),
+    ShellDestination('Profile', PhosphorIconsFill.user, PhosphorIconsFill.user),
   ];
 
   @override

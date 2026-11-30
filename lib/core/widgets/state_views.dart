@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../theme/app_icons.dart';
 import '../errors/app_exception.dart';
 import '../theme/status_colors.dart';
 import '../theme/tokens.dart';
@@ -104,14 +105,14 @@ class ErrorState extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return EmptyState(
-      icon: Icons.cloud_off_rounded,
+      icon: PhosphorIconsRegular.cloudSlash,
       title: 'Couldn’t load this',
       message: friendlyError(error),
       action: onRetry == null
           ? null
           : FilledButton.tonalIcon(
               onPressed: onRetry,
-              icon: const Icon(Icons.refresh_rounded),
+              icon: const Icon(PhosphorIconsRegular.arrowClockwise),
               label: const Text('Try again'),
             ),
     );
@@ -138,7 +139,7 @@ class ErrorBanner extends StatelessWidget {
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Icon(Icons.error_outline_rounded, color: tone.onContainer),
+            Icon(PhosphorIconsRegular.warningCircle, color: tone.onContainer),
             const SizedBox(width: Gap.md),
             Expanded(
               child: Text(message, style: TextStyle(color: tone.onContainer)),

@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../../../core/theme/app_icons.dart';
 import '../../../../core/theme/status_colors.dart';
 import '../../../../core/utils/clock_time.dart';
 import '../../../../core/widgets/tone_chip.dart';
@@ -13,9 +14,9 @@ extension LoadLevelTone on LoadLevel {
   };
 
   IconData get icon => switch (this) {
-    LoadLevel.quiet => Icons.sentiment_satisfied_rounded,
-    LoadLevel.busy => Icons.groups_rounded,
-    LoadLevel.veryBusy => Icons.local_fire_department_rounded,
+    LoadLevel.quiet => PhosphorIconsRegular.smiley,
+    LoadLevel.busy => PhosphorIconsRegular.users,
+    LoadLevel.veryBusy => PhosphorIconsRegular.fire,
   };
 }
 
@@ -42,17 +43,17 @@ class AvailabilityChip extends StatelessWidget {
     StallPaused() => const ToneChip(
       label: 'Not taking orders',
       tone: StatusTone.neutral,
-      icon: Icons.pause_circle_outline_rounded,
+      icon: PhosphorIconsRegular.pauseCircle,
     ),
     StallFull() => const ToneChip(
       label: 'Full today',
       tone: StatusTone.danger,
-      icon: Icons.block_rounded,
+      icon: PhosphorIconsRegular.prohibit,
     ),
     StallClosed() => const ToneChip(
       label: 'Closed',
       tone: StatusTone.neutral,
-      icon: Icons.schedule_rounded,
+      icon: PhosphorIconsRegular.clock,
     ),
   };
 }
@@ -73,19 +74,19 @@ class AvailabilityDetail extends StatelessWidget {
     final theme = Theme.of(context);
     final (icon, text) = switch (availability) {
       StallOpen(:final earliestPickup) => (
-        Icons.timer_outlined,
+        PhosphorIconsRegular.timer,
         'Earliest pickup ${formatClock(earliestPickup)}',
       ),
       StallPaused() => (
-        Icons.info_outline_rounded,
+        PhosphorIconsRegular.info,
         'Paused by the stall. Check back soon.',
       ),
       StallFull() => (
-        Icons.event_busy_rounded,
+        PhosphorIconsRegular.calendarX,
         'Every pickup time today is taken.',
       ),
       final StallClosed closed => (
-        Icons.event_rounded,
+        PhosphorIconsRegular.calendar,
         opensLabel(closed, now),
       ),
     };

@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../../../core/theme/app_icons.dart';
 import '../../../../core/theme/status_colors.dart';
 import '../../../../core/widgets/tone_chip.dart';
 import '../../domain/order_status.dart';
@@ -16,13 +17,13 @@ extension OrderStatusStyle on OrderStatus {
   };
 
   IconData get icon => switch (this) {
-    OrderStatus.placed => Icons.receipt_long_rounded,
-    OrderStatus.accepted => Icons.thumb_up_alt_outlined,
-    OrderStatus.preparing => Icons.soup_kitchen_outlined,
-    OrderStatus.ready => Icons.check_circle_outline_rounded,
-    OrderStatus.collected => Icons.done_all_rounded,
-    OrderStatus.cancelled => Icons.cancel_outlined,
-    OrderStatus.noShow => Icons.person_off_outlined,
+    OrderStatus.placed => PhosphorIconsRegular.receipt,
+    OrderStatus.accepted => PhosphorIconsRegular.thumbsUp,
+    OrderStatus.preparing => PhosphorIconsRegular.cookingPot,
+    OrderStatus.ready => PhosphorIconsRegular.checkCircle,
+    OrderStatus.collected => PhosphorIconsRegular.checks,
+    OrderStatus.cancelled => PhosphorIconsRegular.xCircle,
+    OrderStatus.noShow => PhosphorIconsRegular.userMinus,
   };
 }
 

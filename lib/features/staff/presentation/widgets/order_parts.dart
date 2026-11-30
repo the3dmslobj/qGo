@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../../core/theme/app_icons.dart';
 import '../../../../core/theme/status_colors.dart';
 import '../../../../core/theme/tokens.dart';
 import '../../../../core/utils/money.dart';
@@ -21,7 +22,7 @@ class CountdownChip extends StatelessWidget {
   Widget build(BuildContext context) => ToneChip(
     label: slotCountdown(readyBy, now),
     tone: isPastDue(readyBy, now) ? StatusTone.danger : StatusTone.neutral,
-    icon: Icons.timer_outlined,
+    icon: PhosphorIconsRegular.timer,
   );
 }
 
@@ -43,7 +44,7 @@ class LatePickupChip extends StatelessWidget {
         key: ValueKey('late-${order.id}'),
         label: 'Late · $minutes min',
         tone: StatusTone.danger,
-        icon: Icons.alarm_rounded,
+        icon: PhosphorIconsRegular.alarm,
       ),
     );
   }
@@ -62,7 +63,7 @@ class DelayChip extends StatelessWidget {
     child: ToneChip(
       label: '+$minutes min',
       tone: StatusTone.warning,
-      icon: Icons.more_time_rounded,
+      icon: PhosphorIconsRegular.clockClockwise,
     ),
   );
 }
@@ -163,7 +164,7 @@ class OrderNote extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           ExcludeSemantics(
-            child: Icon(Icons.sticky_note_2_outlined, color: tone.onContainer),
+            child: Icon(PhosphorIconsRegular.note, color: tone.onContainer),
           ),
           const SizedBox(width: Gap.sm),
           Expanded(

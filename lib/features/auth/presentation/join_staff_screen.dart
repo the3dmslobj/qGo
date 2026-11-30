@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/theme/app_icons.dart';
 import '../../../core/errors/app_exception.dart';
 import '../../../core/theme/tokens.dart';
 import '../../../core/utils/validators.dart';
@@ -92,7 +93,7 @@ class _JoinStaffScreenState extends ConsumerState<JoinStaffScreen> {
                         // large text.
                         errorMaxLines: 6,
                         hintText: 'ABCDE12345',
-                        prefixIcon: Icon(Icons.key_rounded),
+                        prefixIcon: Icon(PhosphorIconsRegular.key),
                       ),
                       validator: Validators.inviteCode,
                     ),

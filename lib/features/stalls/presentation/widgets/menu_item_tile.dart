@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../../../core/theme/app_icons.dart';
 import '../../../../core/theme/status_colors.dart';
 import '../../../../core/theme/tokens.dart';
 import '../../../../core/utils/money.dart';
@@ -109,7 +110,7 @@ class MenuItemTile extends StatelessWidget {
     return IconButton.filledTonal(
       onPressed: onAdd,
       tooltip: 'Add ${item.name}',
-      icon: const Icon(Icons.add),
+      icon: const Icon(PhosphorIconsRegular.plus),
     );
   }
 }

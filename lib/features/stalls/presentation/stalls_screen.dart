@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/theme/app_icons.dart';
 import '../../../core/router/routes.dart';
 import '../../../core/theme/tokens.dart';
 import '../../../core/utils/clock.dart';
@@ -112,7 +113,7 @@ class _ScrollableEmpty extends StatelessWidget {
         SliverFillRemaining(
           hasScrollBody: false,
           child: EmptyState(
-            icon: Icons.storefront_rounded,
+            icon: PhosphorIconsRegular.storefront,
             title: 'No stalls open right now',
             message: 'Pull down to check again.',
           ),

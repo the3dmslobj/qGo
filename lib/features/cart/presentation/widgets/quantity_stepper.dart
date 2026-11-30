@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../../../core/theme/app_icons.dart';
+
 /// − 2 + control with 48dp buttons. At 1, the minus becomes a bin.
 class QuantityStepper extends StatelessWidget {
   const QuantityStepper({
@@ -26,7 +28,9 @@ class QuantityStepper extends StatelessWidget {
         IconButton(
           onPressed: onDecrement,
           tooltip: removes ? 'Remove $itemName' : 'One less $itemName',
-          icon: Icon(removes ? Icons.delete_outline_rounded : Icons.remove),
+          icon: Icon(
+            removes ? PhosphorIconsRegular.trash : PhosphorIconsRegular.minus,
+          ),
         ),
         SizedBox(
           width: 28,
@@ -40,7 +44,7 @@ class QuantityStepper extends StatelessWidget {
         IconButton.filledTonal(
           onPressed: onIncrement,
           tooltip: 'One more $itemName',
-          icon: const Icon(Icons.add),
+          icon: const Icon(PhosphorIconsRegular.plus),
         ),
       ],
     );

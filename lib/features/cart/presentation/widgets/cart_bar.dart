@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../../core/theme/app_icons.dart';
 import '../../../../core/router/routes.dart';
 import '../../../../core/theme/tokens.dart';
 import '../../../../core/utils/money.dart';
@@ -37,7 +38,7 @@ class CartBar extends ConsumerWidget {
             ),
             child: Row(
               children: [
-                const Icon(Icons.shopping_bag_outlined),
+                const Icon(PhosphorIconsRegular.shoppingBag),
                 const SizedBox(width: Gap.sm),
                 // Both labels give way (ellipsis) rather than overflow with
                 // large text; the count gets the bigger share.
@@ -58,7 +59,7 @@ class CartBar extends ConsumerWidget {
                     textAlign: TextAlign.end,
                   ),
                 ),
-                const Icon(Icons.chevron_right_rounded),
+                const Icon(PhosphorIconsRegular.caretRight),
               ],
             ),
           ),

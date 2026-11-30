@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/theme/app_icons.dart';
 import '../../../core/errors/app_exception.dart';
 import '../../../core/theme/tokens.dart';
 import '../../../core/utils/validators.dart';
@@ -102,7 +103,10 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
                       const SizedBox(height: Gap.xxl),
                       OutlinedButton.icon(
                         onPressed: busy ? null : _auth.signInWithGoogle,
-                        icon: const Icon(Icons.g_mobiledata_rounded, size: 32),
+                        icon: const Icon(
+                          PhosphorIconsRegular.googleLogo,
+                          size: 32,
+                        ),
                         label: const Text('Continue with Google'),
                       ),
                       const SizedBox(height: Gap.xl),
@@ -145,7 +149,9 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
                             // Error messages wrap instead of being cut off
                             // with large text.
                             errorMaxLines: 6,
-                            prefixIcon: Icon(Icons.badge_outlined),
+                            prefixIcon: Icon(
+                              PhosphorIconsRegular.identificationBadge,
+                            ),
                           ),
                           validator: Validators.displayName,
                         ),
@@ -162,7 +168,7 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
                         decoration: const InputDecoration(
                           labelText: 'University email',
                           errorMaxLines: 6,
-                          prefixIcon: Icon(Icons.alternate_email_rounded),
+                          prefixIcon: Icon(PhosphorIconsRegular.at),
                         ),
                         validator: Validators.email,
                       ),
@@ -184,7 +190,7 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
                           helperText: isSignUp ? 'At least 8 characters' : null,
                           helperMaxLines: 2,
                           errorMaxLines: 6,
-                          prefixIcon: const Icon(Icons.lock_outline_rounded),
+                          prefixIcon: const Icon(PhosphorIconsRegular.lock),
                           suffixIcon: IconButton(
                             tooltip: _obscure
                                 ? 'Show password'
@@ -193,8 +199,8 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
                                 setState(() => _obscure = !_obscure),
                             icon: Icon(
                               _obscure
-                                  ? Icons.visibility_outlined
-                                  : Icons.visibility_off_outlined,
+                                  ? PhosphorIconsRegular.eye
+                                  : PhosphorIconsRegular.eyeSlash,
                             ),
                           ),
                         ),
@@ -285,7 +291,7 @@ class _ConfirmEmailNotice extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Icon(
-              Icons.mark_email_read_outlined,
+              PhosphorIconsRegular.envelopeOpen,
               color: scheme.onPrimaryContainer,
             ),
             const SizedBox(width: Gap.md),

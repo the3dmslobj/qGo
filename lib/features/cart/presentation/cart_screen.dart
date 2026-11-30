@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/theme/app_icons.dart';
 import '../../../core/router/routes.dart';
 import '../../../core/theme/status_colors.dart';
 import '../../../core/theme/tokens.dart';
@@ -105,7 +106,7 @@ class _CartScreenState extends ConsumerState<CartScreen> {
       return Scaffold(
         appBar: AppBar(title: const Text('Your cart')),
         body: EmptyState(
-          icon: Icons.shopping_bag_outlined,
+          icon: PhosphorIconsRegular.shoppingBag,
           title: 'Your cart is empty',
           message: 'Add something from a stall to get started.',
           action: FilledButton(
@@ -220,7 +221,7 @@ class _CartScreenState extends ConsumerState<CartScreen> {
                     decoration: const InputDecoration(
                       labelText: 'Note for the stall (optional)',
                       hintText: 'For example: no chilli',
-                      prefixIcon: Icon(Icons.edit_note_rounded),
+                      prefixIcon: Icon(PhosphorIconsRegular.notePencil),
                     ),
                   ),
                 ),
@@ -323,7 +324,7 @@ class _LineTile extends StatelessWidget {
                       const ToneChip(
                         label: 'Sold out',
                         tone: StatusTone.danger,
-                        icon: Icons.block_rounded,
+                        icon: PhosphorIconsRegular.prohibit,
                       ),
                     ],
                   ],
@@ -368,7 +369,7 @@ class _SwipeBackground extends StatelessWidget {
         alignment: Alignment.centerRight,
         child: Padding(
           padding: const EdgeInsets.only(right: Gap.xl),
-          child: Icon(Icons.delete_outline_rounded, color: tone.onContainer),
+          child: Icon(PhosphorIconsRegular.trash, color: tone.onContainer),
         ),
       ),
     );

@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../theme/app_icons.dart';
 import '../theme/tokens.dart';
 
 /// Slim notice while the live connection drops; the last data stays visible.
@@ -24,7 +25,7 @@ class ReconnectingBanner extends StatelessWidget {
             children: [
               ExcludeSemantics(
                 child: Icon(
-                  Icons.sync_problem_rounded,
+                  PhosphorIconsRegular.cloudWarning,
                   size: 18,
                   color: scheme.onSurface,
                 ),

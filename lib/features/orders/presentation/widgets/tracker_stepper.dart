@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../../../core/theme/app_icons.dart';
 import '../../../../core/theme/status_colors.dart';
 import '../../../../core/theme/tokens.dart';
 import '../../domain/order_status.dart';
@@ -124,7 +125,9 @@ class _Step extends StatelessWidget {
         border: Border.all(color: scheme.outlineVariant, width: 2),
       ),
     };
-    final icon = state == _StepState.done ? Icons.check_rounded : status.icon;
+    final icon = state == _StepState.done
+        ? PhosphorIconsRegular.check
+        : status.icon;
     final iconColor = state == _StepState.future
         ? scheme.onSurfaceVariant
         : scheme.surface;

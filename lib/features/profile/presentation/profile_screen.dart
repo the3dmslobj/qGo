@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/theme/app_icons.dart';
 import '../../../core/router/routes.dart';
 import '../../../core/theme/status_colors.dart';
 import '../../../core/theme/theme_mode_controller.dart';
@@ -52,7 +53,7 @@ class ProfileScreen extends ConsumerWidget {
         onRetry: () => ref.invalidate(currentProfileProvider),
         isEmpty: (p) => p == null,
         empty: const EmptyState(
-          icon: Icons.person_off_rounded,
+          icon: PhosphorIconsRegular.userMinus,
           title: 'No profile found',
         ),
         data: (p) => ListView(
@@ -69,14 +70,14 @@ class ProfileScreen extends ConsumerWidget {
             const _SectionLabel('Account'),
             if (!p.isStaff)
               ListTile(
-                leading: const Icon(Icons.storefront_outlined),
+                leading: const Icon(PhosphorIconsRegular.storefront),
                 title: const Text('Join as stall staff'),
                 subtitle: const Text('Have an invite code from a stall?'),
-                trailing: const Icon(Icons.chevron_right_rounded),
+                trailing: const Icon(PhosphorIconsRegular.caretRight),
                 onTap: () => context.push(Routes.joinStaff),
               ),
             ListTile(
-              leading: const Icon(Icons.logout_rounded),
+              leading: const Icon(PhosphorIconsRegular.signOut),
               title: const Text('Sign out'),
               onTap: () => _confirmSignOut(context, ref),
             ),
@@ -144,8 +145,8 @@ class _Header extends ConsumerWidget {
                   label: roleText,
                   tone: StatusTone.neutral,
                   icon: profile.isStaff
-                      ? Icons.storefront_rounded
-                      : Icons.school_rounded,
+                      ? PhosphorIconsRegular.storefront
+                      : PhosphorIconsRegular.graduationCap,
                 ),
               ],
             ),
@@ -189,17 +190,17 @@ class _ThemePicker extends ConsumerWidget {
       segments: const [
         ButtonSegment(
           value: ThemeMode.system,
-          icon: Icon(Icons.brightness_auto_outlined),
+          icon: Icon(PhosphorIconsRegular.circleHalf),
           label: Text('System'),
         ),
         ButtonSegment(
           value: ThemeMode.light,
-          icon: Icon(Icons.light_mode_outlined),
+          icon: Icon(PhosphorIconsRegular.sun),
           label: Text('Light'),
         ),
         ButtonSegment(
           value: ThemeMode.dark,
-          icon: Icon(Icons.dark_mode_outlined),
+          icon: Icon(PhosphorIconsRegular.moon),
           label: Text('Dark'),
         ),
       ],

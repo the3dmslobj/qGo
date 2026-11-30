@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/theme/app_icons.dart';
 import '../../../core/theme/status_colors.dart';
 import '../../../core/theme/tokens.dart';
 import '../../../core/utils/clock.dart';
@@ -36,7 +37,7 @@ class StallMenuScreen extends ConsumerWidget {
       return Scaffold(
         appBar: AppBar(),
         body: const EmptyState(
-          icon: Icons.storefront_rounded,
+          icon: PhosphorIconsRegular.storefront,
           title: 'This stall isn’t available',
           message: 'It may have been removed. Pick another stall.',
         ),
@@ -57,7 +58,7 @@ class StallMenuScreen extends ConsumerWidget {
           loadingLabel: 'Loading menu',
           isEmpty: (items) => items.isEmpty,
           empty: const EmptyState(
-            icon: Icons.restaurant_menu_rounded,
+            icon: PhosphorIconsRegular.forkKnife,
             title: 'No dishes yet',
             message: 'This stall hasn’t added its menu.',
           ),

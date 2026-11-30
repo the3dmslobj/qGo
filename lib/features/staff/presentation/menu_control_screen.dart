@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/theme/app_icons.dart';
 import '../../../core/theme/status_colors.dart';
 import '../../../core/theme/tokens.dart';
 import '../../../core/utils/money.dart';
@@ -81,7 +82,7 @@ class _StaffMenuScreenState extends ConsumerState<StaffMenuScreen> {
       return Scaffold(
         appBar: AppBar(title: const Text('Menu')),
         body: const EmptyState(
-          icon: Icons.link_off_rounded,
+          icon: PhosphorIconsRegular.linkBreak,
           title: 'You’re not linked to a stall',
         ),
       );
@@ -99,7 +100,7 @@ class _StaffMenuScreenState extends ConsumerState<StaffMenuScreen> {
         onRetry: () => ref.invalidate(stallMenuProvider(stallId)),
         isEmpty: (items) => items.isEmpty,
         empty: const EmptyState(
-          icon: Icons.restaurant_menu_rounded,
+          icon: PhosphorIconsRegular.forkKnife,
           title: 'No dishes yet',
           message: 'Add dishes in the Supabase dashboard.',
         ),

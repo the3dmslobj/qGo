@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/theme/app_icons.dart';
 import '../../../core/router/routes.dart';
 import '../../../core/theme/status_colors.dart';
 import '../../../core/theme/tokens.dart';
@@ -136,7 +137,7 @@ class _StaffOrderDetailScreenState
           : const LoadingView(label: 'Loading order');
     } else {
       body = EmptyState(
-        icon: Icons.receipt_long_outlined,
+        icon: PhosphorIconsRegular.receipt,
         title: 'This order isn’t on your board any more',
         action: FilledButton(
           onPressed: _backToBoard,
@@ -237,7 +238,7 @@ class _Details extends StatelessWidget {
                   ToneChip(
                     label: 'Delayed by ${order.delayMinutes} min',
                     tone: StatusTone.warning,
-                    icon: Icons.more_time_rounded,
+                    icon: PhosphorIconsRegular.clockClockwise,
                   ),
               ],
             ),
@@ -336,7 +337,7 @@ class _Details extends StatelessWidget {
                   foregroundColor: danger.base,
                   minimumSize: const Size.fromHeight(TapTarget.staff),
                 ),
-                icon: const Icon(Icons.cancel_outlined),
+                icon: const Icon(PhosphorIconsRegular.xCircle),
                 label: const Text('Cancel order'),
               ),
             ],

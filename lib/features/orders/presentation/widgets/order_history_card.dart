@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../../../core/theme/app_icons.dart';
 import '../../../../core/theme/status_colors.dart';
 import '../../../../core/theme/tokens.dart';
 import '../../../../core/utils/clock_time.dart';
@@ -92,7 +93,7 @@ class OrderHistoryCard extends StatelessWidget {
                                   key: Key('order-late'),
                                   label: 'Late',
                                   tone: StatusTone.danger,
-                                  icon: Icons.alarm_rounded,
+                                  icon: PhosphorIconsRegular.alarm,
                                 ),
                               ],
                             ],

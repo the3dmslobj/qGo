@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../../../core/theme/app_icons.dart';
 import '../../../../core/theme/status_colors.dart';
 import '../../../../core/theme/tokens.dart';
 import '../../../../core/widgets/text_scale.dart';
@@ -36,7 +37,7 @@ class PausedBanner extends StatelessWidget {
               children: [
                 ExcludeSemantics(
                   child: Icon(
-                    Icons.pause_circle_outline_rounded,
+                    PhosphorIconsRegular.pauseCircle,
                     color: tone.onContainer,
                   ),
                 ),

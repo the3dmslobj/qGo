@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import 'core/theme/app_icons.dart';
 import 'app.dart';
 import 'core/config/env.dart';
 import 'core/push/push_messaging.dart';
@@ -51,7 +52,7 @@ class _MissingConfigApp extends StatelessWidget {
       home: const Scaffold(
         body: SafeArea(
           child: EmptyState(
-            icon: Icons.settings_suggest_rounded,
+            icon: PhosphorIconsRegular.gearSix,
             title: 'qGo isn’t configured',
             message:
                 'Copy env.example.json to env.json, fill in your Supabase '

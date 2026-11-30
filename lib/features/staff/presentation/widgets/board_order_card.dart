@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../../../core/theme/app_icons.dart';
 import '../../../../core/theme/status_colors.dart';
 import '../../../../core/theme/tokens.dart';
 import '../../../../core/utils/clock_time.dart';
@@ -103,7 +104,7 @@ class BoardOrderCard extends StatelessWidget {
                         key: ValueKey('flash-${order.id}'),
                         label: 'New',
                         tone: StatusTone.info,
-                        icon: Icons.notifications_active_rounded,
+                        icon: PhosphorIconsRegular.bellRinging,
                       ),
                   ],
                 ),
@@ -120,7 +121,7 @@ class BoardOrderCard extends StatelessWidget {
                       children: [
                         ExcludeSemantics(
                           child: Icon(
-                            Icons.schedule_rounded,
+                            PhosphorIconsRegular.clock,
                             size: 20,
                             color: scheme.onSurfaceVariant,
                           ),

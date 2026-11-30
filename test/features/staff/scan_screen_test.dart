@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 import 'package:mocktail/mocktail.dart';
+import 'package:qgo/core/theme/app_icons.dart';
 import 'package:qgo/core/theme/app_theme.dart';
 import 'package:qgo/core/theme/status_colors.dart';
 import 'package:qgo/features/orders/domain/order.dart';
@@ -136,7 +137,7 @@ void main() {
       scan.verifyScanned('qr-A042', 1);
       expect(find.text('Collected #A042'), findsOneWidget);
       expect(find.text('Ploy'), findsOneWidget);
-      expect(find.byIcon(Icons.check_circle_rounded), findsOneWidget);
+      expect(find.byIcon(PhosphorIconsRegular.checkCircle), findsOneWidget);
       expect(find.text('Scan next'), findsOneWidget);
       expect(scan.resultColor, StatusColors.light.success.container);
       expect(scan.haptics, ['HapticFeedbackType.mediumImpact']);

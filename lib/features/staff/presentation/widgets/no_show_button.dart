@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../../core/theme/app_icons.dart';
 import '../../../../core/theme/status_colors.dart';
 import '../../../../core/theme/tokens.dart';
 import '../../../orders/domain/order.dart';
@@ -129,7 +130,7 @@ class _NoShowButtonState extends ConsumerState<NoShowButton> {
         minimumSize: const Size.fromHeight(TapTarget.staff),
         textStyle: textStyle?.copyWith(fontWeight: FontWeight.w700),
       ),
-      icon: const Icon(Icons.person_off_outlined),
+      icon: const Icon(PhosphorIconsRegular.userMinus),
       label: Text(widget.label),
     );
   }

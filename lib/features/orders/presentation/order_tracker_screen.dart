@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:wakelock_plus/wakelock_plus.dart';
 
+import '../../../core/theme/app_icons.dart';
 import '../../../core/router/routes.dart';
 import '../../../core/theme/status_colors.dart';
 import '../../../core/theme/tokens.dart';
@@ -102,7 +103,7 @@ class _OrderTrackerScreenState extends ConsumerState<OrderTrackerScreen> {
       appBar: AppBar(
         automaticallyImplyLeading: false,
         leading: IconButton(
-          icon: const Icon(Icons.close_rounded),
+          icon: const Icon(PhosphorIconsRegular.x),
           tooltip: 'Close',
           onPressed: () => context.go(Routes.studentHome),
         ),
@@ -120,7 +121,7 @@ class _OrderTrackerScreenState extends ConsumerState<OrderTrackerScreen> {
       final order = live.requireValue;
       if (order == null) {
         return EmptyState(
-          icon: Icons.search_off_rounded,
+          icon: PhosphorIconsRegular.magnifyingGlass,
           title: 'We couldn’t find this order',
           message:
               'It may have been removed, or it belongs to another '
@@ -207,7 +208,7 @@ class _Tracker extends StatelessWidget {
                 ToneChip(
                   label: merged.paymentMethod.label,
                   tone: StatusTone.info,
-                  icon: Icons.payments_outlined,
+                  icon: PhosphorIconsRegular.money,
                 ),
               ],
             ),
@@ -374,7 +375,7 @@ class _StatusHero extends StatelessWidget {
               _ToneNote(
                 key: const Key('tracker-delay'),
                 tone: StatusTone.warning,
-                icon: Icons.schedule_rounded,
+                icon: PhosphorIconsRegular.clock,
                 title:
                     'Delayed by ${order.delayMinutes} min. '
                     'New time $readyBy.',
@@ -408,7 +409,7 @@ class _StatusHero extends StatelessWidget {
               _ToneNote(
                 key: const Key('tracker-late'),
                 tone: StatusTone.danger,
-                icon: Icons.alarm_rounded,
+                icon: PhosphorIconsRegular.alarm,
                 title:
                     'Your order has been waiting '
                     '${minutesWaiting(order, now)} min. Please collect it '
@@ -423,7 +424,7 @@ class _StatusHero extends StatelessWidget {
           children: [
             const _ToneNote(
               tone: StatusTone.success,
-              icon: Icons.done_all_rounded,
+              icon: PhosphorIconsRegular.checks,
               title: 'Collected. Enjoy your meal!',
             ),
             const SizedBox(height: Gap.md),
@@ -437,7 +438,7 @@ class _StatusHero extends StatelessWidget {
           children: [
             _ToneNote(
               tone: StatusTone.danger,
-              icon: Icons.cancel_outlined,
+              icon: PhosphorIconsRegular.xCircle,
               title: 'This order was cancelled',
               message: reason.isEmpty ? null : reason,
             ),
@@ -451,7 +452,7 @@ class _StatusHero extends StatelessWidget {
           children: [
             _ToneNote(
               tone: StatusTone.danger,
-              icon: Icons.person_off_outlined,
+              icon: PhosphorIconsRegular.userMinus,
               title: 'This order wasn’t collected',
               message: 'It was ready at $readyBy.',
             ),
@@ -519,7 +520,7 @@ class _CancelOrderButtonState extends ConsumerState<_CancelOrderButton> {
           foregroundColor: danger,
           minimumSize: const Size(TapTarget.min, TapTarget.min),
         ),
-        icon: const Icon(Icons.close_rounded),
+        icon: const Icon(PhosphorIconsRegular.x),
         label: const Text('Cancel order'),
       ),
     );

@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/theme/app_icons.dart';
 import '../../../core/router/routes.dart';
 import '../../../core/theme/tokens.dart';
 import '../../../core/utils/clock.dart';
@@ -110,7 +111,7 @@ class _StaffBoardScreenState extends ConsumerState<StaffBoardScreen> {
             key: const Key('scan-action'),
             tooltip: 'Scan to hand over',
             onPressed: () => context.push(Routes.staffScan),
-            icon: const Icon(Icons.qr_code_scanner_rounded),
+            icon: const Icon(PhosphorIconsRegular.scan),
           ),
         ],
       ),
@@ -126,7 +127,7 @@ class _StaffBoardScreenState extends ConsumerState<StaffBoardScreen> {
           key: const Key('scan-fab'),
           heroTag: null,
           onPressed: () => context.push(Routes.staffScan),
-          icon: const Icon(Icons.qr_code_scanner_rounded),
+          icon: const Icon(PhosphorIconsRegular.scan),
           label: const Text('Scan QR'),
         ),
       ),
