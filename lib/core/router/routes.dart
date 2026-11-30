@@ -19,6 +19,7 @@ abstract final class Routes {
   // Staff
   static const staffRoot = '/staff';
   static const staffBoard = '/staff/board';
+  static String staffOrder(String orderId) => '/staff/board/orders/$orderId';
   static const staffMenu = '/staff/menu';
   static const staffSettings = '/staff/settings';
   static const staffProfile = '/staff/profile';
