@@ -53,6 +53,12 @@ flutter:
           weight: 700
         - asset: assets/fonts/PlusJakartaSans-ExtraBold.ttf
           weight: 800
+    # Instrument Serif (SIL Open Font License, see
+    # assets/fonts/INSTRUMENT_SERIF_OFL.txt): display face for big moments.
+    - family: InstrumentSerif
+      fonts:
+        - asset: assets/fonts/InstrumentSerif-Regular.ttf
+          weight: 400
     # Phosphor icons (MIT, see assets/fonts/PHOSPHOR_LICENSE.txt); constants
     # in lib/core/theme/app_icons.dart.
     - family: PhosphorRegular
