@@ -38,6 +38,7 @@ Order _order(
   int delay = 0,
   String? note,
   String? customer,
+  DateTime? readyAt,
 }) => Order(
   id: 'o-$no',
   orderNo: no,
@@ -50,6 +51,7 @@ Order _order(
   delayMinutes: delay,
   note: note,
   customerName: customer,
+  readyAt: readyAt,
 );
 
 OrderItem _item(String name, int quantity) =>
@@ -78,8 +80,24 @@ final _a005 = _order(
 final _a004 = _order('A004', OrderStatus.ready, hour: 11, minute: 50);
 final _a009 = _order('A009', OrderStatus.placed, hour: 12, minute: 50);
 final _done = _order('A000', OrderStatus.collected, hour: 11, minute: 30);
+// Ready since 11:43: 17 minutes uncollected, a late pickup.
+final _a006 = _order(
+  'A006',
+  OrderStatus.ready,
+  hour: 11,
+  minute: 40,
+  readyAt: DateTime(2026, 12, 1, 11, 43),
+);
+// Ready since 11:46: late from 12:01.
+final _a007 = _order(
+  'A007',
+  OrderStatus.ready,
+  hour: 11,
+  minute: 45,
+  readyAt: DateTime(2026, 12, 1, 11, 46),
+);
 
-final _all = [_a001, _a002, _a003, _a004, _a005, _a009, _done];
+final _all = [_a001, _a002, _a003, _a004, _a005, _a006, _a007, _a009, _done];
 
 Finder _inColumn(String column, Finder finder) => find.descendant(
   of: find.byKey(ValueKey('column-$column')),
@@ -88,12 +106,23 @@ Finder _inColumn(String column, Finder finder) => find.descendant(
 
 Finder _action(String orderId) => find.byKey(ValueKey('action-$orderId'));
 
+Finder _noShow(String orderId) => find.byKey(ValueKey('no-show-$orderId'));
+
+Finder _inCard(String orderId, Finder finder) => find.descendant(
+  of: find.byKey(ValueKey('order-$orderId')),
+  matching: finder,
+);
+
 class _Board {
   _Board(this.tester);
 
   final WidgetTester tester;
   final repo = _MockRepo();
   final orders = StreamController<List<Order>>.broadcast();
+
+  /// The board's clock; starts at the `now` given to [open].
+  final clock = StreamController<DateTime>.broadcast();
+  late GoRouter router;
 
   /// Replaces [orders] as the source for the first load (e.g. an error).
   Stream<List<Order>>? firstLoad;
@@ -113,12 +142,16 @@ class _Board {
     Stall stall = _stall,
     ThemeMode mode = ThemeMode.light,
     List<Order>? initial,
+    DateTime? now,
   }) async {
     tester.view
       ..physicalSize = size
       ..devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     addTearDown(orders.close);
+    // Not awaited: a closed broadcast stream can't hold up the teardown.
+    addTearDown(() => unawaited(clock.close()));
+    final start = now ?? DateTime(2026, 12, 1, 12, 0);
 
     final messenger = tester.binding.defaultBinaryMessenger;
     messenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
@@ -129,7 +162,7 @@ class _Board {
       () => messenger.setMockMethodCallHandler(SystemChannels.platform, null),
     );
 
-    final router = GoRouter(
+    router = GoRouter(
       initialLocation: Routes.staffBoard,
       routes: [
         GoRoute(
@@ -143,6 +176,11 @@ class _Board {
               ),
             ),
           ],
+        ),
+        GoRoute(
+          path: Routes.staffScan,
+          builder: (context, state) =>
+              const Scaffold(body: Text('Scan screen')),
         ),
         GoRoute(
           path: Routes.staffSettings,
@@ -170,9 +208,10 @@ class _Board {
                   : [_item('Khao Man Gai', 1)],
             ),
           staffRepositoryProvider.overrideWithValue(repo),
-          clockProvider.overrideWith(
-            (ref) => Stream.value(DateTime(2026, 12, 1, 12, 0)),
-          ),
+          clockProvider.overrideWith((ref) async* {
+            yield start;
+            yield* clock.stream;
+          }),
         ],
         child: MaterialApp.router(
           theme: AppTheme.light,
@@ -392,6 +431,161 @@ void main() {
     });
   });
 
+  group('late pickup', () {
+    testWidgets('"Late" shows only 15+ minutes after the order was ready', (
+      tester,
+    ) async {
+      final board = _Board(tester);
+      await board.open(
+        initial: [_a004, _a006, _a007],
+        now: DateTime(2026, 12, 1, 12, 0, 59),
+      );
+
+      // A006: ready 17 min ago. Its chip replaces the slot countdown.
+      expect(_inCard('o-A006', find.text('Late · 17 min')), findsOneWidget);
+      expect(_inCard('o-A006', find.textContaining('min late')), findsNothing);
+      expect(_noShow('o-A006'), findsOneWidget);
+      expect(
+        tester.getSize(_noShow('o-A006')).height,
+        greaterThanOrEqualTo(64),
+      );
+      expect(
+        tester.getSemantics(find.text('Late · 17 min')).label,
+        contains('Late pickup, waiting 17 min'),
+      );
+
+      // A007: ready 14 min ago. A004: ready, but no ready time known.
+      for (final id in ['o-A007', 'o-A004']) {
+        expect(_inCard(id, find.textContaining('Late ·')), findsNothing);
+        expect(_noShow(id), findsNothing);
+        expect(_inCard(id, find.textContaining('min late')), findsOneWidget);
+      }
+
+      // A minute later A007 has waited 15 minutes.
+      board.clock.add(DateTime(2026, 12, 1, 12, 1));
+      await tester.pumpAndSettle();
+      expect(_inCard('o-A007', find.text('Late · 15 min')), findsOneWidget);
+      expect(_noShow('o-A007'), findsOneWidget);
+      expect(_noShow('o-A004'), findsNothing);
+    });
+
+    testWidgets('a late order that isn\'t ready has no "Late" chip', (
+      tester,
+    ) async {
+      final board = _Board(tester);
+      await board.open(
+        initial: [_a006.copyWith(status: OrderStatus.preparing)],
+      );
+      expect(find.textContaining('Late ·'), findsNothing);
+      expect(_noShow('o-A006'), findsNothing);
+    });
+
+    testWidgets('"No-show" asks first, then marks the order', (tester) async {
+      final board = _Board(tester);
+      await board.open(initial: [_a006, _a007]);
+      board.answerSetStatus(() async {});
+
+      await tester.tap(_noShow('o-A006'));
+      await tester.pumpAndSettle();
+      expect(find.text('Detail o-A006'), findsNothing);
+      expect(find.text('Mark #A006 as not collected?'), findsOneWidget);
+      expect(
+        find.text('The student didn’t pick it up. This can’t be undone.'),
+        findsOneWidget,
+      );
+
+      await tester.tap(find.text('Mark no-show'));
+      await tester.pumpAndSettle();
+      verify(() => board.repo.setStatus('o-A006', OrderStatus.noShow))
+          .called(1);
+      expect(find.text('Mark #A006 as not collected?'), findsNothing);
+      expect(find.text('#A006 marked as not collected.'), findsOneWidget);
+      // Waiting for the live update: can't be sent twice.
+      expect(
+        tester.widget<OutlinedButton>(_noShow('o-A006')).onPressed,
+        isNull,
+      );
+
+      await board.push([_a006.copyWith(status: OrderStatus.noShow), _a007]);
+      expect(find.text('#A006'), findsNothing);
+      expect(find.text('Ready · 1'), findsOneWidget);
+    });
+
+    testWidgets('"Keep waiting" sends nothing', (tester) async {
+      final board = _Board(tester);
+      await board.open(initial: [_a006]);
+      board.answerSetStatus(() async {});
+
+      await tester.tap(_noShow('o-A006'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Keep waiting'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Mark #A006 as not collected?'), findsNothing);
+      verifyNever(
+        () => board.repo.setStatus(any(), any(), reason: any(named: 'reason')),
+      );
+      expect(
+        tester.widget<OutlinedButton>(_noShow('o-A006')).onPressed,
+        isNotNull,
+      );
+    });
+
+    testWidgets('a failed no-show shows why and re-enables the button', (
+      tester,
+    ) async {
+      final board = _Board(tester);
+      await board.open(initial: [_a006]);
+      board.answerSetStatus(
+        () async => throw const PostgrestException(message: 'not_late_yet'),
+      );
+
+      await tester.tap(_noShow('o-A006'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Mark no-show'));
+      await tester.pumpAndSettle();
+
+      expect(
+        find.text(
+          'You can mark a no-show 15 minutes after the order was ready.',
+        ),
+        findsOneWidget,
+      );
+      expect(
+        tester.widget<OutlinedButton>(_noShow('o-A006')).onPressed,
+        isNotNull,
+      );
+    });
+  });
+
+  group('scan', () {
+    testWidgets('the app bar action opens the scanner', (tester) async {
+      final board = _Board(tester);
+      await board.open(initial: [_a004]);
+
+      await tester.tap(find.byTooltip('Scan to hand over'));
+      await tester.pumpAndSettle();
+      expect(find.text('Scan screen'), findsOneWidget);
+
+      // Pushed: back returns to the board.
+      board.router.pop();
+      await tester.pumpAndSettle();
+      expect(find.text('Khao Man Gai Corner'), findsOneWidget);
+    });
+
+    testWidgets('the big "Scan QR" button opens the scanner', (tester) async {
+      final board = _Board(tester);
+      await board.open(size: _narrow, initial: [_a004]);
+
+      final fab = find.byKey(const Key('scan-fab'));
+      expect(find.text('Scan QR'), findsOneWidget);
+      expect(tester.getSize(fab).height, greaterThanOrEqualTo(64));
+      await tester.tap(fab);
+      await tester.pumpAndSettle();
+      expect(find.text('Scan screen'), findsOneWidget);
+    });
+  });
+
   group('banners', () {
     testWidgets('paused stall shows a banner that opens settings', (
       tester,
@@ -520,7 +714,7 @@ void main() {
       await board.open(
         mode: mode,
         stall: _stall.copyWith(paused: true),
-        initial: [_a001, _a002, _a005, _a004],
+        initial: [_a001, _a002, _a005, _a004, _a006],
       );
 
       await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
@@ -530,6 +724,16 @@ void main() {
         tester.getSize(_action('o-A001')).height,
         greaterThanOrEqualTo(64),
       );
+      expect(find.text('Late · 17 min'), findsOneWidget);
+
+      // And the no-show dialog.
+      await tester.tap(_noShow('o-A006'));
+      await tester.pumpAndSettle();
+      await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
+      await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
+      await expectLater(tester, meetsGuideline(textContrastGuideline));
+      await tester.tap(find.text('Keep waiting'));
+      await tester.pumpAndSettle();
 
       // And while reconnecting.
       board.orders.addError(Exception('socket closed'));

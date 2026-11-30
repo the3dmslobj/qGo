@@ -4,7 +4,9 @@ import '../../../../core/theme/status_colors.dart';
 import '../../../../core/theme/tokens.dart';
 import '../../../../core/utils/clock_time.dart';
 import '../../../../core/widgets/tone_chip.dart';
+import '../../../orders/domain/late_pickup.dart';
 import '../../../orders/domain/order.dart';
+import 'no_show_button.dart';
 import 'order_action_button.dart';
 import 'order_parts.dart';
 
@@ -14,6 +16,10 @@ import 'order_parts.dart';
 /// [highlighted] flashes the card (thick primary border, tinted background,
 /// "New" chip) when the order has just arrived; the flash fades out when it
 /// turns false.
+///
+/// A ready order left uncollected for [kLatePickupAfter] shows a red
+/// "Late · 17 min" chip in place of its countdown, and a "No-show" button
+/// under "Hand over".
 class BoardOrderCard extends StatelessWidget {
   const BoardOrderCard({
     super.key,
@@ -35,6 +41,7 @@ class BoardOrderCard extends StatelessWidget {
     final customer = order.customerName?.trim() ?? '';
     final note = order.note?.trim() ?? '';
     final base = scheme.surfaceContainerLow;
+    final isLate = isLatePickup(order, now);
 
     return AnimatedContainer(
       duration: highlighted
@@ -114,7 +121,10 @@ class BoardOrderCard extends StatelessWidget {
                         ),
                       ],
                     ),
-                    CountdownChip(readyBy: order.readyBy, now: now),
+                    if (isLate)
+                      LatePickupChip(order: order, now: now)
+                    else
+                      CountdownChip(readyBy: order.readyBy, now: now),
                     if (order.delayMinutes > 0)
                       DelayChip(minutes: order.delayMinutes),
                   ],
@@ -132,7 +142,16 @@ class BoardOrderCard extends StatelessWidget {
                   behavior: HitTestBehavior.opaque,
                   excludeFromSemantics: true,
                   onTap: () {},
-                  child: OrderActionButton(order: order),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      OrderActionButton(order: order),
+                      if (isLate) ...[
+                        const SizedBox(height: Gap.sm),
+                        NoShowButton(order: order),
+                      ],
+                    ],
+                  ),
                 ),
               ],
             ),

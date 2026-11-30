@@ -37,6 +37,15 @@ const _items = [
   OrderItem(id: 'i2', name: 'Soup', unitPriceCents: 1500, quantity: 1),
 ];
 
+// Ready since 11:43: 17 minutes uncollected at 12:00.
+final _late = _order.copyWith(
+  status: OrderStatus.ready,
+  readyAt: DateTime(2026, 12, 1, 11, 43),
+);
+
+const _hint = 'You can mark a no-show 15 minutes after it was ready';
+final _noShowButton = find.byKey(const ValueKey('no-show-o1'));
+
 Finder _delay(int minutes) => find.byKey(ValueKey('delay-$minutes'));
 final _cancelButton = find.byKey(const Key('cancel-order'));
 final _confirmCancel = find.byKey(const Key('confirm-cancel'));
@@ -51,6 +60,7 @@ class _Detail {
   Future<void> open({
     ThemeMode mode = ThemeMode.light,
     List<Order>? initial,
+    DateTime? now,
   }) async {
     tester.view
       ..physicalSize = const Size(412, 1400)
@@ -86,7 +96,7 @@ class _Detail {
           orderItemsProvider('o1').overrideWith((ref) async => _items),
           staffRepositoryProvider.overrideWithValue(repo),
           clockProvider.overrideWith(
-            (ref) => Stream.value(DateTime(2026, 12, 1, 12, 0)),
+            (ref) => Stream.value(now ?? DateTime(2026, 12, 1, 12, 0)),
           ),
         ],
         child: MaterialApp.router(
@@ -262,6 +272,126 @@ void main() {
     });
   });
 
+  group('late pickup', () {
+    testWidgets('a late pickup shows "Late" and "Mark as no-show"', (
+      tester,
+    ) async {
+      final detail = _Detail(tester);
+      await detail.open(initial: [_late]);
+
+      expect(find.text('Late · 17 min'), findsOneWidget);
+      // The chip replaces the slot countdown.
+      expect(find.text('in 30 min'), findsNothing);
+      expect(find.text('Mark as no-show'), findsOneWidget);
+      expect(tester.getSize(_noShowButton).height, greaterThanOrEqualTo(64));
+      expect(find.textContaining(_hint), findsNothing);
+      expect(find.text('Hand over'), findsOneWidget);
+    });
+
+    testWidgets('a ready order that isn\'t late yet says when it can be', (
+      tester,
+    ) async {
+      final detail = _Detail(tester);
+      final ready = _order.copyWith(status: OrderStatus.ready);
+      await detail.open(
+        initial: [ready.copyWith(readyAt: DateTime(2026, 12, 1, 11, 50))],
+      );
+
+      expect(find.text('$_hint (in 5 min).'), findsOneWidget);
+      expect(find.text('Mark as no-show'), findsNothing);
+      expect(find.textContaining('Late ·'), findsNothing);
+      expect(find.text('in 30 min'), findsOneWidget);
+
+      // 14½ minutes waited: rounds up to 1 minute left.
+      await detail.push([
+        ready.copyWith(readyAt: DateTime(2026, 12, 1, 11, 45, 30)),
+      ]);
+      expect(find.text('$_hint (in 1 min).'), findsOneWidget);
+
+      // No ready time recorded: no countdown in the hint.
+      await detail.push([ready]);
+      expect(find.text('$_hint.'), findsOneWidget);
+    });
+
+    testWidgets('exactly 15 minutes after ready counts as late', (
+      tester,
+    ) async {
+      final detail = _Detail(tester);
+      await detail.open(initial: [_late], now: DateTime(2026, 12, 1, 11, 58));
+      expect(find.text('Late · 15 min'), findsOneWidget);
+      expect(find.text('Mark as no-show'), findsOneWidget);
+    });
+
+    testWidgets('orders still being made show no hint', (tester) async {
+      final detail = _Detail(tester);
+      await detail.open(initial: [_order]);
+      expect(find.textContaining(_hint), findsNothing);
+      expect(find.text('Mark as no-show'), findsNothing);
+    });
+
+    testWidgets('"Mark no-show" sends no-show after confirming', (
+      tester,
+    ) async {
+      final detail = _Detail(tester);
+      await detail.open(initial: [_late]);
+      detail.answerSetStatus(() async {});
+
+      await tester.tap(find.text('Mark as no-show'));
+      await tester.pumpAndSettle();
+      expect(find.text('Mark #A042 as not collected?'), findsOneWidget);
+      expect(
+        find.text('The student didn’t pick it up. This can’t be undone.'),
+        findsOneWidget,
+      );
+
+      await tester.tap(find.text('Mark no-show'));
+      await tester.pumpAndSettle();
+      verify(() => detail.repo.setStatus('o1', OrderStatus.noShow)).called(1);
+      expect(find.text('#A042 marked as not collected.'), findsOneWidget);
+
+      await detail.push([_late.copyWith(status: OrderStatus.noShow)]);
+      expect(find.text('Mark as no-show'), findsNothing);
+      expect(find.textContaining('Late ·'), findsNothing);
+    });
+
+    testWidgets('"Keep waiting" sends nothing', (tester) async {
+      final detail = _Detail(tester);
+      await detail.open(initial: [_late]);
+      detail.answerSetStatus(() async {});
+
+      await tester.tap(find.text('Mark as no-show'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Keep waiting'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Mark #A042 as not collected?'), findsNothing);
+      verifyNever(
+        () => detail.repo.setStatus(any(), any(), reason: any(named: 'reason')),
+      );
+    });
+
+    testWidgets('a failed no-show shows why', (tester) async {
+      final detail = _Detail(tester);
+      await detail.open(initial: [_late]);
+      detail.answerSetStatus(
+        () async => throw const PostgrestException(message: 'not_late_yet'),
+      );
+
+      await tester.tap(find.text('Mark as no-show'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Mark no-show'));
+      await tester.pumpAndSettle();
+
+      expect(
+        find.text(
+          'You can mark a no-show 15 minutes after the order was ready.',
+        ),
+        findsOneWidget,
+      );
+      expect(tester.widget<OutlinedButton>(_noShowButton).onPressed, isNotNull);
+    });
+  });
+
   group('cancel', () {
     testWidgets('needs a reason and sends it', (tester) async {
       final detail = _Detail(tester);
@@ -388,6 +518,19 @@ void main() {
       await detail.push([_order.copyWith(status: OrderStatus.ready)]);
       await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
       await expectLater(tester, meetsGuideline(textContrastGuideline));
+
+      // A late pickup, and its no-show dialog.
+      await detail.push([_late]);
+      await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
+      await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
+      await expectLater(tester, meetsGuideline(textContrastGuideline));
+      await tester.tap(find.text('Mark as no-show'));
+      await tester.pumpAndSettle();
+      await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
+      await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
+      await expectLater(tester, meetsGuideline(textContrastGuideline));
+      await tester.tap(find.text('Keep waiting'));
+      await tester.pumpAndSettle();
 
       // And the cancel dialog.
       await detail.push([_order]);

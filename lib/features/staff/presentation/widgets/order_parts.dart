@@ -5,6 +5,8 @@ import '../../../../core/theme/status_colors.dart';
 import '../../../../core/theme/tokens.dart';
 import '../../../../core/utils/money.dart';
 import '../../../../core/widgets/tone_chip.dart';
+import '../../../orders/domain/late_pickup.dart';
+import '../../../orders/domain/order.dart';
 import '../../domain/board.dart';
 import '../staff_providers.dart';
 
@@ -21,6 +23,30 @@ class CountdownChip extends StatelessWidget {
     tone: isPastDue(readyBy, now) ? StatusTone.danger : StatusTone.neutral,
     icon: Icons.timer_outlined,
   );
+}
+
+/// "Late · 17 min": a ready order waiting [kLatePickupAfter] or more.
+/// Only build it when `isLatePickup(order, now)`.
+class LatePickupChip extends StatelessWidget {
+  const LatePickupChip({super.key, required this.order, required this.now});
+
+  final Order order;
+  final DateTime now;
+
+  @override
+  Widget build(BuildContext context) {
+    final minutes = minutesWaiting(order, now);
+    return Semantics(
+      label: 'Late pickup, waiting $minutes min',
+      excludeSemantics: true,
+      child: ToneChip(
+        key: ValueKey('late-${order.id}'),
+        label: 'Late · $minutes min',
+        tone: StatusTone.danger,
+        icon: Icons.alarm_rounded,
+      ),
+    );
+  }
 }
 
 /// "+10 min" when the stall pushed the ready time back.

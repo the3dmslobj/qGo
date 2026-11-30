@@ -19,6 +19,9 @@ import 'widgets/board_order_card.dart';
 /// From this width the board shows its three columns side by side.
 const kBoardWideBreakpoint = 720.0;
 
+/// Bottom list padding that clears the "Scan QR" floating button.
+const _fabClearance = TapTarget.staff + Gap.lg * 2;
+
 /// How long a newly arrived order stays highlighted.
 const kNewOrderFlash = Duration(seconds: 3);
 
@@ -100,7 +103,33 @@ class _StaffBoardScreenState extends ConsumerState<StaffBoardScreen> {
     }
 
     return Scaffold(
-      appBar: AppBar(title: Text(stall?.name ?? 'Order board')),
+      appBar: AppBar(
+        title: Text(stall?.name ?? 'Order board'),
+        actions: [
+          IconButton(
+            key: const Key('scan-action'),
+            tooltip: 'Scan to hand over',
+            onPressed: () => context.push(Routes.staffScan),
+            icon: const Icon(Icons.qr_code_scanner_rounded),
+          ),
+        ],
+      ),
+      floatingActionButton: FloatingActionButtonTheme(
+        data: FloatingActionButtonTheme.of(context).copyWith(
+          extendedSizeConstraints: const BoxConstraints.tightFor(
+            height: TapTarget.staff,
+          ),
+          extendedTextStyle: Theme.of(context).textTheme.titleMedium
+              ?.copyWith(fontWeight: FontWeight.w700),
+        ),
+        child: FloatingActionButton.extended(
+          key: const Key('scan-fab'),
+          heroTag: null,
+          onPressed: () => context.push(Routes.staffScan),
+          icon: const Icon(Icons.qr_code_scanner_rounded),
+          label: const Text('Scan QR'),
+        ),
+      ),
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -266,7 +295,8 @@ class _OrderList extends StatelessWidget {
       );
     }
     return ListView.separated(
-      padding: const EdgeInsets.all(Gap.md),
+      // Room at the bottom so the "Scan QR" button never hides a card.
+      padding: const EdgeInsets.fromLTRB(Gap.md, Gap.md, Gap.md, _fabClearance),
       itemCount: orders.length,
       separatorBuilder: (context, index) => const SizedBox(height: Gap.md),
       itemBuilder: (context, index) {

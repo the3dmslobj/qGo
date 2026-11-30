@@ -10,6 +10,7 @@ import '../../../core/utils/clock_time.dart';
 import '../../../core/utils/money.dart';
 import '../../../core/widgets/state_views.dart';
 import '../../../core/widgets/tone_chip.dart';
+import '../../orders/domain/late_pickup.dart';
 import '../../orders/domain/order.dart';
 import '../../orders/domain/order_status.dart';
 import '../../orders/presentation/widgets/order_status_chip.dart';
@@ -18,6 +19,7 @@ import '../domain/staff_errors.dart';
 import 'staff_providers.dart';
 import '../../../core/widgets/reconnecting_banner.dart';
 import 'widgets/cancel_order_dialog.dart';
+import 'widgets/no_show_button.dart';
 import 'widgets/order_action_button.dart';
 import 'widgets/order_parts.dart';
 
@@ -30,6 +32,19 @@ const _delayable = {
   OrderStatus.accepted,
   OrderStatus.preparing,
 };
+
+/// Why "Mark as no-show" isn't offered yet for a ready order, e.g.
+/// "You can mark a no-show 15 minutes after it was ready (in 4 min)."
+String _noShowHint(Order order, DateTime now) {
+  final base =
+      'You can mark a no-show ${kLatePickupAfter.inMinutes} minutes '
+      'after it was ready';
+  final readyAt = order.readyAt;
+  if (readyAt == null) return '$base.';
+  final left = readyAt.add(kLatePickupAfter).difference(now);
+  final minutes = (left.inSeconds / 60).ceil().clamp(1, 1 << 20);
+  return '$base (in $minutes min).';
+}
 
 /// One order in full, with delay and cancel on top of the board's one-tap
 /// next step. Reads from the live board, so it updates in place.
@@ -170,6 +185,8 @@ class _Details extends StatelessWidget {
     final active = order.status.isActive;
     final canDelay = _delayable.contains(order.status) && !working;
     final canCancel = order.status.canTransitionTo(OrderStatus.cancelled);
+    final isLate = isLatePickup(order, now);
+    final canNoShow = canMarkNoShow(order, now);
 
     return Center(
       child: ConstrainedBox(
@@ -210,7 +227,10 @@ class _Details extends StatelessWidget {
                   'Pickup ${formatClock(order.readyBy)}',
                   style: theme.textTheme.titleMedium,
                 ),
-                if (active) CountdownChip(readyBy: order.readyBy, now: now),
+                if (isLate)
+                  LatePickupChip(order: order, now: now)
+                else if (active)
+                  CountdownChip(readyBy: order.readyBy, now: now),
                 if (order.delayMinutes > 0)
                   ToneChip(
                     label: 'Delayed by ${order.delayMinutes} min',
@@ -266,6 +286,17 @@ class _Details extends StatelessWidget {
             ),
             const SizedBox(height: Gap.xl),
             OrderActionButton(order: order),
+            if (canNoShow) ...[
+              const SizedBox(height: Gap.sm),
+              NoShowButton(order: order, label: 'Mark as no-show'),
+            ] else if (order.status == OrderStatus.ready) ...[
+              const SizedBox(height: Gap.sm),
+              Text(
+                _noShowHint(order, now),
+                key: const Key('no-show-hint'),
+                style: theme.textTheme.bodyMedium?.copyWith(color: muted),
+              ),
+            ],
             if (active) ...[
               const SizedBox(height: Gap.xl),
               Semantics(
