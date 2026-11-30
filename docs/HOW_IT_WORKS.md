@@ -55,8 +55,8 @@ has the columns for it.
 ## 2. The big picture
 
 ```mermaid
-flowchart LR
-    subgraph Phone["📱 Flutter app (iOS / Android)"]
+flowchart TB
+    subgraph Phone["📱 Flutter app"]
         UI[Screens]
     end
 
@@ -390,7 +390,7 @@ both decide there's room, and both book — 9 orders in an 8-order slot.
 
 qGo prevents this in `place_order`:
 
-1. `select … from slots where id = … **for update**` takes a **row lock**
+1. `select … from slots where id = … for update` takes a **row lock**
    on that slot. The second request waits until the first finishes.
 2. After the first commits, the second reads `booked = 8`, sees the slot is
    full and raises `slot_full`. The student sees "That slot just filled up."
