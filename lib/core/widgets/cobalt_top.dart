@@ -57,6 +57,8 @@ class CobaltTopScaffold extends StatelessWidget {
 
     Widget scroll = CustomScrollView(
       controller: controller,
+      // Pull-to-refresh must work even when the content is short.
+      physics: onRefresh != null ? const AlwaysScrollableScrollPhysics() : null,
       slivers: [
         SliverToBoxAdapter(
           child: ColoredBox(

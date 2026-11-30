@@ -2,13 +2,19 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:qgo/core/router/routes.dart';
 import 'package:qgo/core/theme/app_theme.dart';
 import 'package:qgo/core/utils/clock.dart';
 import 'package:qgo/core/utils/clock_time.dart';
 import 'package:qgo/core/widgets/reconnecting_banner.dart';
 import 'package:qgo/features/auth/presentation/auth_providers.dart';
+import 'package:qgo/features/orders/domain/order.dart';
+import 'package:qgo/features/orders/domain/order_status.dart';
+import 'package:qgo/features/orders/presentation/order_providers.dart';
 import 'package:qgo/features/slots/domain/slot.dart';
 import 'package:qgo/features/slots/presentation/slot_providers.dart';
 import 'package:qgo/features/stalls/domain/stall.dart';
@@ -52,26 +58,92 @@ Slot _slot(String stallId, int hour, int minute, {int booked = 0}) => Slot(
   booked: booked,
 );
 
+Order _order(
+  String id,
+  String no, {
+  OrderStatus status = OrderStatus.preparing,
+  int minute = 42,
+  int delay = 0,
+  String? stallName = 'Noodle Bar',
+}) => Order(
+  id: id,
+  orderNo: no,
+  stallId: 'a',
+  slotId: 'slot-$id',
+  slotTime: DateTime(2026, 12, 1, 12, minute),
+  status: status,
+  totalCents: 4000,
+  qrToken: 'qr-$id',
+  delayMinutes: delay,
+  stallName: stallName,
+);
+
+List<Override> _overrides(
+  Stream<List<Stall>> stalls, {
+  List<Slot> slots = const [],
+  Stream<List<Slot>>? slotStream,
+  List<Order> orders = const [],
+  DateTime? now,
+}) => [
+  currentUserIdProvider.overrideWithValue('student-1'),
+  stallsProvider.overrideWith((ref) => stalls),
+  todaySlotsProvider.overrideWith((ref) => slotStream ?? Stream.value(slots)),
+  myOrdersProvider.overrideWith((ref) => Stream.value(orders)),
+  clockProvider.overrideWith(
+    (ref) => Stream.value(now ?? DateTime(2026, 12, 1, 12, 31)),
+  ),
+];
+
 Widget _app(
   Stream<List<Stall>> stalls, {
   ThemeMode mode = ThemeMode.light,
   List<Slot> slots = const [],
   Stream<List<Slot>>? slotStream,
+  List<Order> orders = const [],
+  DateTime? now,
 }) => ProviderScope(
   retry: (_, _) => null,
-  overrides: [
-    currentUserIdProvider.overrideWithValue('student-1'),
-    stallsProvider.overrideWith((ref) => stalls),
-    todaySlotsProvider.overrideWith((ref) => slotStream ?? Stream.value(slots)),
-    clockProvider.overrideWith(
-      (ref) => Stream.value(DateTime(2026, 12, 1, 12, 31)),
-    ),
-  ],
+  overrides: _overrides(
+    stalls,
+    slots: slots,
+    slotStream: slotStream,
+    orders: orders,
+    now: now,
+  ),
   child: MaterialApp(
     theme: AppTheme.light,
     darkTheme: AppTheme.dark,
     themeMode: mode,
     home: const StallsScreen(),
+  ),
+);
+
+/// The home inside a router, so taps on the live-order row can navigate.
+Widget _routedApp(List<Order> orders) => ProviderScope(
+  retry: (_, _) => null,
+  overrides: _overrides(Stream.value([_open]), orders: orders),
+  child: MaterialApp.router(
+    theme: AppTheme.light,
+    routerConfig: GoRouter(
+      initialLocation: Routes.studentHome,
+      routes: [
+        GoRoute(
+          path: Routes.studentHome,
+          builder: (_, _) => const StallsScreen(),
+        ),
+        GoRoute(
+          path: Routes.studentOrders,
+          builder: (_, _) => const Text('Orders tab'),
+          routes: [
+            GoRoute(
+              path: ':id',
+              builder: (_, state) =>
+                  Text('Order ${state.pathParameters['id']}'),
+            ),
+          ],
+        ),
+      ],
+    ),
   ),
 );
 
@@ -84,7 +156,32 @@ void main() {
 
     expect(find.text('Noodle Bar'), findsOneWidget);
     expect(find.text('Quiet'), findsOneWidget);
-    expect(find.text('Earliest pickup 12:50'), findsOneWidget);
+    expect(find.text('from 12:50'), findsOneWidget);
+  });
+
+  testWidgets('screen readers hear the full earliest pickup', (tester) async {
+    final handle = tester.ensureSemantics();
+    await tester.pumpWidget(_app(Stream.value([_open])));
+    await tester.pump();
+
+    expect(find.bySemanticsLabel(RegExp('Earliest pickup 12:50')), findsOne);
+    handle.dispose();
+  });
+
+  testWidgets('the top greets by time of day', (tester) async {
+    await tester.pumpWidget(_app(Stream.value([_open])));
+    await tester.pump();
+
+    expect(find.text('GOOD AFTERNOON'), findsOneWidget);
+    expect(find.text('What’s for lunch?'), findsOneWidget);
+  });
+
+  test('greetingFor follows the clock', () {
+    expect(greetingFor(DateTime(2026, 12, 1, 8)), 'Good morning');
+    expect(greetingFor(DateTime(2026, 12, 1, 11, 59)), 'Good morning');
+    expect(greetingFor(DateTime(2026, 12, 1, 12)), 'Good afternoon');
+    expect(greetingFor(DateTime(2026, 12, 1, 16, 59)), 'Good afternoon');
+    expect(greetingFor(DateTime(2026, 12, 1, 17)), 'Good evening');
   });
 
   testWidgets('with slots, earliest pickup is the first slot with room', (
@@ -104,7 +201,7 @@ void main() {
     );
     await tester.pump();
 
-    expect(find.text('Earliest pickup 13:00'), findsOneWidget);
+    expect(find.text('from 13:00'), findsOneWidget);
     // Next hour (12:40, 12:50, 13:00, 13:10): 18 of 32 places left.
     expect(find.text('Quiet'), findsOneWidget);
   });
@@ -126,7 +223,7 @@ void main() {
 
     // 6 of 24 places left in the next hour: 25%.
     expect(find.text('Busy'), findsOneWidget);
-    expect(find.text('Earliest pickup 13:00'), findsOneWidget);
+    expect(find.text('from 13:00'), findsOneWidget);
   });
 
   testWidgets('a stall whose remaining slots are all full says so', (
@@ -149,7 +246,7 @@ void main() {
     expect(find.text('Full today'), findsOneWidget);
     expect(find.text('Every pickup time today is taken.'), findsOneWidget);
     // The other stall is unaffected.
-    expect(find.text('Earliest pickup 12:50'), findsOneWidget);
+    expect(find.text('from 12:50'), findsOneWidget);
   });
 
   testWidgets('paused and closed stalls say so', (tester) async {
@@ -159,7 +256,123 @@ void main() {
     expect(find.text('Not taking orders'), findsOneWidget);
     expect(find.text('Closed'), findsOneWidget);
     expect(find.text('Opens 13:00'), findsOneWidget);
-    expect(find.textContaining('Earliest pickup'), findsNothing);
+    expect(find.textContaining('from '), findsNothing);
+    expect(find.text('Paused by the stall. Check back soon.'), findsOneWidget);
+  });
+
+  group('live order row', () {
+    testWidgets('hidden without an active order', (tester) async {
+      await tester.pumpWidget(
+        _app(
+          Stream.value([_open]),
+          orders: [
+            _order('o1', 'A001', status: OrderStatus.collected),
+            _order('o2', 'A002', status: OrderStatus.cancelled),
+          ],
+        ),
+      );
+      await tester.pump();
+
+      expect(find.byKey(const Key('active-order-banner')), findsNothing);
+    });
+
+    testWidgets('shows the order, its status and ready time; taps open it', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        _routedApp([
+          _order('o1', 'A042', minute: 40, delay: 2),
+          _order('o0', 'A001', status: OrderStatus.collected, minute: 10),
+        ]),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('#A042 · NOODLE BAR'), findsOneWidget);
+      expect(find.text('Preparing'), findsOneWidget);
+      expect(find.text('12:42'), findsOneWidget);
+
+      await tester.tap(find.byKey(const Key('active-order-banner')));
+      await tester.pumpAndSettle();
+      expect(find.text('Order o1'), findsOneWidget);
+    });
+
+    testWidgets('with several, shows the one ready soonest and the count; '
+        'taps open the Orders tab', (tester) async {
+      await tester.pumpWidget(
+        _routedApp([
+          _order('late', 'A050', minute: 50),
+          _order('soon', 'A043', minute: 40, status: OrderStatus.ready),
+        ]),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('2 ACTIVE ORDERS'), findsOneWidget);
+      expect(find.text('Ready'), findsOneWidget);
+      expect(find.text('12:40'), findsOneWidget);
+
+      await tester.tap(find.byKey(const Key('active-order-banner')));
+      await tester.pumpAndSettle();
+      expect(find.text('Orders tab'), findsOneWidget);
+    });
+
+    testWidgets('reads as one button', (tester) async {
+      final handle = tester.ensureSemantics();
+      await tester.pumpWidget(
+        _app(Stream.value([_open]), orders: [_order('o1', 'A042')]),
+      );
+      await tester.pump();
+
+      expect(
+        tester.getSemantics(find.byKey(const Key('active-order-banner'))),
+        matchesSemantics(
+          label:
+              'Order #A042 · Noodle Bar. Preparing, ready at 12:42. '
+              'Open order',
+          isButton: true,
+          hasTapAction: true,
+        ),
+      );
+      handle.dispose();
+    });
+  });
+
+  testWidgets('the list clears the floating nav when the cart is empty', (
+    tester,
+  ) async {
+    tester.view
+      ..physicalSize = const Size(360, 800)
+      ..devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    const navInset = 120.0;
+    await tester.pumpWidget(
+      ProviderScope(
+        retry: (_, _) => null,
+        overrides: _overrides(
+          Stream.value([
+            for (var i = 0; i < 8; i++)
+              _open.copyWith(id: 's$i', name: 'Stall $i'),
+          ]),
+        ),
+        child: MaterialApp(
+          theme: AppTheme.light,
+          home: Builder(
+            builder: (context) => MediaQuery(
+              data: MediaQuery.of(context)
+                  .copyWith(padding: const EdgeInsets.only(bottom: navInset)),
+              child: const StallsScreen(),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+
+    await tester.drag(find.byType(Scrollable).first, const Offset(0, -3000));
+    await tester.pumpAndSettle();
+    expect(
+      tester.getBottomLeft(find.text('Stall 7')).dy,
+      lessThan(800 - navInset),
+    );
   });
 
   testWidgets('shows skeleton cards while loading', (tester) async {
@@ -195,8 +408,9 @@ void main() {
       expect(find.byType(ReconnectingBanner), findsNothing);
 
       stalls.addError(const SocketException('offline'));
+      // The stream event lands after the first frame; draw the next one.
       await tester.pump();
-
+      await tester.pump();
       expect(find.byType(ReconnectingBanner), findsOneWidget);
       expect(find.text('Reconnecting…'), findsOneWidget);
       expect(find.text('Noodle Bar'), findsOneWidget);
@@ -209,6 +423,7 @@ void main() {
 
       stalls.add([_open]);
       await tester.pump();
+      await tester.pump();
       expect(find.byType(ReconnectingBanner), findsNothing);
     });
 
@@ -220,13 +435,14 @@ void main() {
       );
       slots.add([_slot('a', 13, 0)]);
       await tester.pump();
-      expect(find.text('Earliest pickup 13:00'), findsOneWidget);
+      expect(find.text('from 13:00'), findsOneWidget);
 
       slots.addError(const SocketException('offline'));
       await tester.pump();
+      await tester.pump();
 
       expect(find.byType(ReconnectingBanner), findsOneWidget);
-      expect(find.text('Earliest pickup 13:00'), findsOneWidget);
+      expect(find.text('from 13:00'), findsOneWidget);
     });
 
     testWidgets('an error before any data keeps the error state', (
@@ -267,6 +483,7 @@ void main() {
           _booked.copyWith(name: longName),
         ]),
         slots: [_slot('d', 12, 50, booked: 8)],
+        orders: [_order('o1', 'A042', stallName: longName)],
       ),
     );
     await tester.pumpAndSettle();
@@ -290,6 +507,7 @@ void main() {
           Stream.value([_open, _paused, _closed, _booked]),
           mode: mode,
           slots: [_slot('d', 12, 50, booked: 8)],
+          orders: [_order('o1', 'A042')],
         ),
       );
       await tester.pumpAndSettle();

@@ -1,9 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../../../../core/theme/app_icons.dart';
 import '../../../../core/theme/status_colors.dart';
 import '../../../../core/utils/clock_time.dart';
-import '../../../../core/widgets/tone_chip.dart';
+import '../../../../core/widgets/status_dot.dart';
 import '../../domain/stall_availability.dart';
 
 extension LoadLevelTone on LoadLevel {
@@ -11,12 +10,6 @@ extension LoadLevelTone on LoadLevel {
     LoadLevel.quiet => StatusTone.success,
     LoadLevel.busy => StatusTone.warning,
     LoadLevel.veryBusy => StatusTone.danger,
-  };
-
-  IconData get icon => switch (this) {
-    LoadLevel.quiet => PhosphorIconsRegular.smiley,
-    LoadLevel.busy => PhosphorIconsRegular.users,
-    LoadLevel.veryBusy => PhosphorIconsRegular.fire,
   };
 }
 
@@ -26,83 +19,61 @@ String opensLabel(StallClosed closed, DateTime now) {
   return closed.opensToday(now) ? 'Opens $time' : 'Opens tomorrow $time';
 }
 
-/// The one chip that sums up a stall's state: its load badge when open,
-/// otherwise "Not taking orders" or "Closed".
-class AvailabilityChip extends StatelessWidget {
-  const AvailabilityChip({super.key, required this.availability});
+extension AvailabilityLook on StallAvailability {
+  /// The short state next to the dot: the load level when open, otherwise
+  /// "Not taking orders", "Full today" or "Closed".
+  String get statusLabel => switch (this) {
+    StallOpen(:final load) => load.label,
+    StallPaused() => 'Not taking orders',
+    StallFull() => 'Full today',
+    StallClosed() => 'Closed',
+  };
 
-  final StallAvailability availability;
+  StatusTone get statusTone => switch (this) {
+    StallOpen(:final load) => load.tone,
+    StallPaused() => StatusTone.neutral,
+    StallFull() => StatusTone.danger,
+    StallClosed() => StatusTone.neutral,
+  };
 
-  @override
-  Widget build(BuildContext context) => switch (availability) {
-    StallOpen(:final load) => ToneChip(
-      label: load.label,
-      tone: load.tone,
-      icon: load.icon,
-    ),
-    StallPaused() => const ToneChip(
-      label: 'Not taking orders',
-      tone: StatusTone.neutral,
-      icon: PhosphorIconsRegular.pauseCircle,
-    ),
-    StallFull() => const ToneChip(
-      label: 'Full today',
-      tone: StatusTone.danger,
-      icon: PhosphorIconsRegular.prohibit,
-    ),
-    StallClosed() => const ToneChip(
-      label: 'Closed',
-      tone: StatusTone.neutral,
-      icon: PhosphorIconsRegular.clock,
-    ),
+  /// Why the stall can't take orders, as a sentence; null while it can, or
+  /// when the short time line already says it (closed: "Opens 13:00").
+  String? get reason => switch (this) {
+    StallPaused() => 'Paused by the stall. Check back soon.',
+    StallFull() => 'Every pickup time today is taken.',
+    StallOpen() || StallClosed() => null,
   };
 }
 
-/// Secondary line under the chip: earliest pickup, or when it opens.
-class AvailabilityDetail extends StatelessWidget {
-  const AvailabilityDetail({
-    super.key,
-    required this.availability,
-    required this.now,
-  });
+/// The time line under the status: earliest pickup when open, the opening
+/// time when closed, nothing otherwise. [short] gives "from 12:50" for the
+/// stall rows; screen readers still hear "Earliest pickup 12:50".
+String? availabilityTime(
+  StallAvailability availability,
+  DateTime now, {
+  bool short = false,
+}) => switch (availability) {
+  StallOpen(:final earliestPickup) =>
+    short
+        ? 'from ${formatClock(earliestPickup)}'
+        : 'Earliest pickup ${formatClock(earliestPickup)}',
+  final StallClosed closed => opensLabel(closed, now),
+  StallPaused() || StallFull() => null,
+};
+
+/// Busy dot and label ("● Quiet", "● Not taking orders").
+class AvailabilityStatus extends StatelessWidget {
+  const AvailabilityStatus({super.key, required this.availability, this.color});
 
   final StallAvailability availability;
-  final DateTime now;
+
+  /// Label colour; the dot keeps its tone.
+  final Color? color;
 
   @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final (icon, text) = switch (availability) {
-      StallOpen(:final earliestPickup) => (
-        PhosphorIconsRegular.timer,
-        'Earliest pickup ${formatClock(earliestPickup)}',
-      ),
-      StallPaused() => (
-        PhosphorIconsRegular.info,
-        'Paused by the stall. Check back soon.',
-      ),
-      StallFull() => (
-        PhosphorIconsRegular.calendarX,
-        'Every pickup time today is taken.',
-      ),
-      final StallClosed closed => (
-        PhosphorIconsRegular.calendar,
-        opensLabel(closed, now),
-      ),
-    };
-    return Row(
-      children: [
-        Icon(icon, size: 18, color: theme.colorScheme.onSurfaceVariant),
-        const SizedBox(width: 6),
-        Expanded(
-          child: Text(
-            text,
-            style: theme.textTheme.bodyMedium?.copyWith(
-              color: theme.colorScheme.onSurfaceVariant,
-            ),
-          ),
-        ),
-      ],
-    );
-  }
+  Widget build(BuildContext context) => StatusDot(
+    label: availability.statusLabel,
+    tone: availability.statusTone,
+    color: color,
+  );
 }

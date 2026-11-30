@@ -64,27 +64,32 @@ const _boatNoodles = MenuItem(
   priceCents: 4000,
 );
 
-Widget _app({Stall stall = _chicken, Stream<List<MenuItem>>? menu}) =>
-    ProviderScope(
-      retry: (_, _) => null,
-      overrides: [
-        currentUserIdProvider.overrideWithValue('student-1'),
-        clockProvider.overrideWith(
-          (ref) => Stream.value(DateTime(2026, 12, 1, 12, 0)),
-        ),
-        stallsProvider.overrideWith((ref) => Stream.value([stall, _noodles])),
-        // No slots yet: availability falls back to the stall's settings.
-        todaySlotsProvider.overrideWith((ref) => Stream.value(<Slot>[])),
-        stallMenuProvider('chicken')
-            .overrideWith((ref) => menu ?? Stream.value(_menu)),
-        stallMenuProvider('noodles')
-            .overrideWith((ref) => Stream.value([_boatNoodles])),
-      ],
-      child: MaterialApp(
-        theme: AppTheme.light,
-        home: StallMenuScreen(stallId: stall.id),
-      ),
-    );
+Widget _app({
+  Stall stall = _chicken,
+  Stream<List<MenuItem>>? menu,
+  ThemeMode mode = ThemeMode.light,
+}) => ProviderScope(
+  retry: (_, _) => null,
+  overrides: [
+    currentUserIdProvider.overrideWithValue('student-1'),
+    clockProvider.overrideWith(
+      (ref) => Stream.value(DateTime(2026, 12, 1, 12, 0)),
+    ),
+    stallsProvider.overrideWith((ref) => Stream.value([stall, _noodles])),
+    // No slots yet: availability falls back to the stall's settings.
+    todaySlotsProvider.overrideWith((ref) => Stream.value(<Slot>[])),
+    stallMenuProvider('chicken')
+        .overrideWith((ref) => menu ?? Stream.value(_menu)),
+    stallMenuProvider('noodles')
+        .overrideWith((ref) => Stream.value([_boatNoodles])),
+  ],
+  child: MaterialApp(
+    theme: AppTheme.light,
+    darkTheme: AppTheme.dark,
+    themeMode: mode,
+    home: StallMenuScreen(stallId: stall.id),
+  ),
+);
 
 ProviderContainer _container(WidgetTester tester) =>
     ProviderScope.containerOf(tester.element(find.byType(StallMenuScreen)));
@@ -95,10 +100,38 @@ void main() {
     await tester.pump();
 
     expect(find.text('Khao Man Gai Corner'), findsOneWidget);
-    expect(find.text('Rice'), findsOneWidget);
-    expect(find.text('Sides'), findsOneWidget);
+    // Category kickers are uppercase headings.
+    expect(find.text('RICE'), findsOneWidget);
+    expect(find.text('SIDES'), findsOneWidget);
     expect(find.text('฿45'), findsOneWidget);
+  });
+
+  testWidgets('the top shows the stall, its busy dot and earliest pickup', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      _app(stall: _chicken.copyWith(description: 'Hainanese chicken rice')),
+    );
+    await tester.pump();
+
+    expect(find.text('Khao Man Gai Corner'), findsOneWidget);
+    expect(find.text('Hainanese chicken rice'), findsOneWidget);
+    expect(find.text('Quiet'), findsOneWidget);
     expect(find.text('Earliest pickup 12:10'), findsOneWidget);
+  });
+
+  testWidgets('a closed stall says when it opens, without add buttons', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      _app(stall: _chicken.copyWith(openFrom: const ClockTime(13, 0))),
+    );
+    await tester.pump();
+
+    expect(find.text('Closed'), findsOneWidget);
+    expect(find.text('Opens 13:00'), findsOneWidget);
+    expect(find.textContaining('ordering is off'), findsOneWidget);
+    expect(find.byTooltip('Add Khao Man Gai'), findsNothing);
   });
 
   testWidgets('a sold-out item is labelled and cannot be added', (
@@ -183,6 +216,8 @@ void main() {
     expect(find.byType(ReconnectingBanner), findsNothing);
 
     menu.addError(const SocketException('offline'));
+    // The stream event lands after the first frame; draw the next one.
+    await tester.pump();
     await tester.pump();
 
     expect(find.byType(ReconnectingBanner), findsOneWidget);
@@ -192,10 +227,11 @@ void main() {
     expect(find.text('Try again'), findsNothing);
     expect(
       tester.getTopLeft(find.byType(ReconnectingBanner)).dy,
-      lessThan(tester.getTopLeft(find.text('Rice')).dy),
+      lessThan(tester.getTopLeft(find.text('RICE')).dy),
     );
 
     menu.add(_menu);
+    await tester.pump();
     await tester.pump();
     expect(find.byType(ReconnectingBanner), findsNothing);
   });
@@ -263,16 +299,20 @@ void main() {
     });
   }
 
-  testWidgets('meets tap target and contrast guidelines', (tester) async {
-    final handle = tester.ensureSemantics();
-    await tester.pumpWidget(_app());
-    await tester.pump();
-    await tester.tap(find.byTooltip('Add Khao Man Gai'));
-    await tester.pump();
+  for (final mode in [ThemeMode.light, ThemeMode.dark]) {
+    testWidgets('meets tap target and contrast guidelines (${mode.name})', (
+      tester,
+    ) async {
+      final handle = tester.ensureSemantics();
+      await tester.pumpWidget(_app(mode: mode));
+      await tester.pump();
+      await tester.tap(find.byTooltip('Add Khao Man Gai'));
+      await tester.pump();
 
-    await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
-    await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
-    await expectLater(tester, meetsGuideline(textContrastGuideline));
-    handle.dispose();
-  });
+      await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
+      await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
+      await expectLater(tester, meetsGuideline(textContrastGuideline));
+      handle.dispose();
+    });
+  }
 }
