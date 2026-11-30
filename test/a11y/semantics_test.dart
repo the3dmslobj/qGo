@@ -70,6 +70,7 @@ Widget _staff(Widget home) => ProviderScope(
     myStallProvider.overrideWith((ref) async => _stall),
     stallOrdersProvider.overrideWith((ref) => Stream.value([_order])),
     orderItemsProvider('o1').overrideWith((ref) async => _items),
+    stallInvitesProvider.overrideWith((ref) async => const []),
     staffRepositoryProvider.overrideWithValue(_MockRepo()),
     clockProvider.overrideWith(
       (ref) => Stream.value(DateTime(2026, 12, 1, 12, 0)),

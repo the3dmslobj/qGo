@@ -22,6 +22,7 @@ import 'package:qgo/features/profile/presentation/profile_screen.dart';
 import 'package:qgo/features/slots/domain/slot.dart';
 import 'package:qgo/features/slots/presentation/widgets/slot_picker.dart';
 import 'package:qgo/features/staff/data/staff_repository.dart';
+import 'package:qgo/features/staff/domain/staff_invite.dart';
 import 'package:qgo/features/staff/presentation/board_screen.dart';
 import 'package:qgo/features/staff/presentation/menu_control_screen.dart';
 import 'package:qgo/features/staff/presentation/order_detail_screen.dart';
@@ -540,6 +541,12 @@ void main() {
             overrides: [
               staffStallIdProvider.overrideWithValue('s1'),
               myStallProvider.overrideWith((ref) async => _stall),
+              stallInvitesProvider.overrideWith(
+                (ref) async => [
+                  StaffInvite(code: 'NDLBAR2468', createdAt: DateTime(2026)),
+                  StaffInvite(code: 'KMGQRX7FHT', createdAt: DateTime(2026)),
+                ],
+              ),
               staffRepositoryProvider.overrideWithValue(_MockRepo()),
             ],
             child: themedApp(mode: mode, home: const StaffSettingsScreen()),
@@ -553,6 +560,10 @@ void main() {
           'capacity-plus',
           'prep-minus',
           'prep-plus',
+          'copy-NDLBAR2468',
+          'turn-off-KMGQRX7FHT',
+          'invite-random',
+          'invite-custom',
         ]) {
           await expectReachable(tester, find.byKey(Key(key)));
         }

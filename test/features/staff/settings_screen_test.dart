@@ -54,6 +54,7 @@ class _Harness {
         overrides: [
           staffStallIdProvider.overrideWithValue('s1'),
           myStallProvider.overrideWith((ref) async => this.stall),
+          stallInvitesProvider.overrideWith((ref) async => const []),
           staffRepositoryProvider.overrideWithValue(repo),
         ],
         child: MaterialApp(
