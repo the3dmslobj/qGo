@@ -6,6 +6,7 @@ import 'core/push/push_providers.dart';
 import 'core/router/app_router.dart';
 import 'core/theme/app_theme.dart';
 import 'core/theme/theme_mode_controller.dart';
+import 'core/widgets/keyboard_dismiss.dart';
 
 class QgoApp extends ConsumerWidget {
   const QgoApp({super.key});
@@ -22,6 +23,8 @@ class QgoApp extends ConsumerWidget {
       themeMode: ref.watch(themeModeControllerProvider),
       routerConfig: ref.watch(appRouterProvider),
       scaffoldMessengerKey: rootScaffoldMessengerKey,
+      actions: kAppActions,
+      scrollBehavior: kAppScrollBehavior,
       builder: (context, child) =>
           PushListener(child: child ?? const SizedBox.shrink()),
     );
