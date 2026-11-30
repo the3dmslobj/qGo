@@ -17,6 +17,12 @@ String staffErrorMessage(Object error) {
       'not_staff' => 'Only stall staff can do this.',
       'not_late_yet' =>
         'You can mark a no-show 15 minutes after the order was ready.',
+      'invalid_invite_format' =>
+        'Codes are 10 letters and digits 2–9, without I, O, 0 or 1.',
+      'invite_taken' => 'That code is already used. Try another one.',
+      'too_many_invites' =>
+        'Your stall has 20 active codes. Turn one off to add another.',
+      'invite_not_found' => 'That code was already turned off.',
       _ => null,
     };
     if (message != null) return message;

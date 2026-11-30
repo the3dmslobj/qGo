@@ -6,6 +6,7 @@ import '../../orders/domain/order.dart';
 import '../../stalls/domain/stall.dart';
 import '../../stalls/presentation/stall_providers.dart';
 import '../data/staff_repository.dart';
+import '../domain/staff_invite.dart';
 
 part 'staff_providers.g.dart';
 
@@ -57,3 +58,11 @@ Order? stallOrder(Ref ref, String orderId) => ref.watch(
 @Riverpod(keepAlive: true)
 Future<List<OrderItem>> orderItems(Ref ref, String orderId) =>
     ref.watch(staffRepositoryProvider).fetchItems(orderId);
+
+/// The stall's active invite codes. Refreshed by invalidating it after a
+/// code is added or turned off.
+@riverpod
+Future<List<StaffInvite>> stallInvites(Ref ref) async {
+  if (ref.watch(staffStallIdProvider) == null) return const [];
+  return ref.watch(staffRepositoryProvider).listInvites();
+}

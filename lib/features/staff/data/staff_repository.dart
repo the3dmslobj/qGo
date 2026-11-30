@@ -5,6 +5,7 @@ import '../../../core/errors/app_exception.dart';
 import '../../../core/supabase/supabase_providers.dart';
 import '../../orders/domain/order.dart';
 import '../../orders/domain/order_status.dart';
+import '../domain/staff_invite.dart';
 
 part 'staff_repository.g.dart';
 
@@ -95,6 +96,21 @@ class StaffRepository {
         .select('id');
     _ensureUpdated(rows);
   }
+
+  /// The stall's active invite codes, newest first (`list_stall_invites()`).
+  Future<List<StaffInvite>> listInvites() async {
+    final rows = await _client.rpc<List<dynamic>>('list_stall_invites');
+    return rows.cast<Map<String, dynamic>>().map(StaffInvite.fromJson).toList();
+  }
+
+  /// Adds an invite code for the stall: [code] if given (checked by the
+  /// database), otherwise a random one. Returns the stored code.
+  Future<String> createInvite({String? code}) =>
+      _client.rpc<String>('create_stall_invite', params: {'p_code': code});
+
+  /// Turns an invite code off. People who already joined stay staff.
+  Future<void> revokeInvite(String code) =>
+      _client.rpc<void>('revoke_stall_invite', params: {'p_code': code});
 }
 
 /// Row Level Security turns a forbidden update into "0 rows changed"

@@ -308,3 +308,52 @@ final class OrderItemsFamily extends $Family
   @override
   String toString() => r'orderItemsProvider';
 }
+
+/// The stall's active invite codes. Refreshed by invalidating it after a
+/// code is added or turned off.
+
+@ProviderFor(stallInvites)
+final stallInvitesProvider = StallInvitesProvider._();
+
+/// The stall's active invite codes. Refreshed by invalidating it after a
+/// code is added or turned off.
+
+final class StallInvitesProvider
+    extends
+        $FunctionalProvider<
+          AsyncValue<List<StaffInvite>>,
+          List<StaffInvite>,
+          FutureOr<List<StaffInvite>>
+        >
+    with
+        $FutureModifier<List<StaffInvite>>,
+        $FutureProvider<List<StaffInvite>> {
+  /// The stall's active invite codes. Refreshed by invalidating it after a
+  /// code is added or turned off.
+  StallInvitesProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'stallInvitesProvider',
+        isAutoDispose: true,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$stallInvitesHash();
+
+  @$internal
+  @override
+  $FutureProviderElement<List<StaffInvite>> $createElement(
+    $ProviderPointer pointer,
+  ) => $FutureProviderElement(pointer);
+
+  @override
+  FutureOr<List<StaffInvite>> create(Ref ref) {
+    return stallInvites(ref);
+  }
+}
+
+String _$stallInvitesHash() => r'c914a174fed87f3e4c676a070d272c50db18033b';

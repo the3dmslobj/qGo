@@ -26,6 +26,7 @@ abstract final class PhosphorIconsRegular {
   static const cellSignalFull = IconData(0xe142, fontFamily: 'PhosphorRegular');
   static const check = IconData(0xe182, fontFamily: 'PhosphorRegular');
   static const checkCircle = IconData(0xe184, fontFamily: 'PhosphorRegular');
+  static const copy = IconData(0xe1ca, fontFamily: 'PhosphorRegular');
   static const checks = IconData(0xe53a, fontFamily: 'PhosphorRegular');
   static const circleHalf = IconData(0xe18c, fontFamily: 'PhosphorRegular');
   static const clock = IconData(0xe19a, fontFamily: 'PhosphorRegular');
