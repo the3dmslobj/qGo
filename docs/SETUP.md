@@ -43,6 +43,10 @@ supabase link --project-ref YOUR-PROJECT-REF
 supabase db push            # runs everything in supabase/migrations
 ```
 
+> Supabase CLI 3.x targets a local database by default: add `--remote`
+> (`supabase db push --remote`) to push to the linked project. Older CLIs
+> push to the linked project without it.
+
 Then open **SQL Editor** in the dashboard, paste the contents of
 `supabase/seed.sql` and run it. The last result table shows **one staff invite
 code per stall**. Copy them, you'll need one to test the staff side.
