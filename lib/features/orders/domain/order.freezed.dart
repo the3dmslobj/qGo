@@ -16,7 +16,8 @@ T _$identity<T>(T value) => value;
 /// @nodoc
 mixin _$Order {
 
- String get id; String get orderNo; String get stallId; String get slotId;@LocalDateTimeConverter() DateTime get slotTime; OrderStatus get status; String? get note; int get totalCents; String get qrToken;@NullableLocalDateTimeConverter() DateTime? get readyAt; int get delayMinutes; PaymentMethod get paymentMethod; PaymentStatus get paymentStatus;@NullableLocalDateTimeConverter() DateTime? get createdAt;@JsonKey(name: 'order_items') List<OrderItem> get items;@JsonKey(readValue: _readStallName) String? get stallName;
+ String get id; String get orderNo; String get stallId; String get slotId;@LocalDateTimeConverter() DateTime get slotTime; OrderStatus get status; String? get note; int get totalCents; String get qrToken;@NullableLocalDateTimeConverter() DateTime? get readyAt; int get delayMinutes; PaymentMethod get paymentMethod; PaymentStatus get paymentStatus;@NullableLocalDateTimeConverter() DateTime? get createdAt;@JsonKey(name: 'order_items') List<OrderItem> get items;@JsonKey(readValue: _readStallName) String? get stallName;/// The student's display name, copied onto the order for the staff board.
+ String? get customerName; String? get cancelReason;
 /// Create a copy of Order
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -30,20 +31,20 @@ $OrderCopyWith<Order> get copyWith => _$OrderCopyWithImpl<Order>(this as Order, 
 @override
 bool operator ==(Object other) {
   final _this = this as Order;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is Order&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.orderNo, _this.orderNo) || other.orderNo == _this.orderNo)&&(identical(other.stallId, _this.stallId) || other.stallId == _this.stallId)&&(identical(other.slotId, _this.slotId) || other.slotId == _this.slotId)&&(identical(other.slotTime, _this.slotTime) || other.slotTime == _this.slotTime)&&(identical(other.status, _this.status) || other.status == _this.status)&&(identical(other.note, _this.note) || other.note == _this.note)&&(identical(other.totalCents, _this.totalCents) || other.totalCents == _this.totalCents)&&(identical(other.qrToken, _this.qrToken) || other.qrToken == _this.qrToken)&&(identical(other.readyAt, _this.readyAt) || other.readyAt == _this.readyAt)&&(identical(other.delayMinutes, _this.delayMinutes) || other.delayMinutes == _this.delayMinutes)&&(identical(other.paymentMethod, _this.paymentMethod) || other.paymentMethod == _this.paymentMethod)&&(identical(other.paymentStatus, _this.paymentStatus) || other.paymentStatus == _this.paymentStatus)&&(identical(other.createdAt, _this.createdAt) || other.createdAt == _this.createdAt)&&const DeepCollectionEquality().equals(other.items, _this.items)&&(identical(other.stallName, _this.stallName) || other.stallName == _this.stallName));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is Order&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.orderNo, _this.orderNo) || other.orderNo == _this.orderNo)&&(identical(other.stallId, _this.stallId) || other.stallId == _this.stallId)&&(identical(other.slotId, _this.slotId) || other.slotId == _this.slotId)&&(identical(other.slotTime, _this.slotTime) || other.slotTime == _this.slotTime)&&(identical(other.status, _this.status) || other.status == _this.status)&&(identical(other.note, _this.note) || other.note == _this.note)&&(identical(other.totalCents, _this.totalCents) || other.totalCents == _this.totalCents)&&(identical(other.qrToken, _this.qrToken) || other.qrToken == _this.qrToken)&&(identical(other.readyAt, _this.readyAt) || other.readyAt == _this.readyAt)&&(identical(other.delayMinutes, _this.delayMinutes) || other.delayMinutes == _this.delayMinutes)&&(identical(other.paymentMethod, _this.paymentMethod) || other.paymentMethod == _this.paymentMethod)&&(identical(other.paymentStatus, _this.paymentStatus) || other.paymentStatus == _this.paymentStatus)&&(identical(other.createdAt, _this.createdAt) || other.createdAt == _this.createdAt)&&const DeepCollectionEquality().equals(other.items, _this.items)&&(identical(other.stallName, _this.stallName) || other.stallName == _this.stallName)&&(identical(other.customerName, _this.customerName) || other.customerName == _this.customerName)&&(identical(other.cancelReason, _this.cancelReason) || other.cancelReason == _this.cancelReason));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
   final _this = this as Order;
-  return Object.hash(runtimeType,_this.id,_this.orderNo,_this.stallId,_this.slotId,_this.slotTime,_this.status,_this.note,_this.totalCents,_this.qrToken,_this.readyAt,_this.delayMinutes,_this.paymentMethod,_this.paymentStatus,_this.createdAt,const DeepCollectionEquality().hash(_this.items),_this.stallName);
+  return Object.hash(runtimeType,_this.id,_this.orderNo,_this.stallId,_this.slotId,_this.slotTime,_this.status,_this.note,_this.totalCents,_this.qrToken,_this.readyAt,_this.delayMinutes,_this.paymentMethod,_this.paymentStatus,_this.createdAt,const DeepCollectionEquality().hash(_this.items),_this.stallName,_this.customerName,_this.cancelReason);
 }
 
 @override
 String toString() {
   final _this = this as Order;
-  return 'Order(id: ${_this.id}, orderNo: ${_this.orderNo}, stallId: ${_this.stallId}, slotId: ${_this.slotId}, slotTime: ${_this.slotTime}, status: ${_this.status}, note: ${_this.note}, totalCents: ${_this.totalCents}, qrToken: ${_this.qrToken}, readyAt: ${_this.readyAt}, delayMinutes: ${_this.delayMinutes}, paymentMethod: ${_this.paymentMethod}, paymentStatus: ${_this.paymentStatus}, createdAt: ${_this.createdAt}, items: ${_this.items}, stallName: ${_this.stallName})';
+  return 'Order(id: ${_this.id}, orderNo: ${_this.orderNo}, stallId: ${_this.stallId}, slotId: ${_this.slotId}, slotTime: ${_this.slotTime}, status: ${_this.status}, note: ${_this.note}, totalCents: ${_this.totalCents}, qrToken: ${_this.qrToken}, readyAt: ${_this.readyAt}, delayMinutes: ${_this.delayMinutes}, paymentMethod: ${_this.paymentMethod}, paymentStatus: ${_this.paymentStatus}, createdAt: ${_this.createdAt}, items: ${_this.items}, stallName: ${_this.stallName}, customerName: ${_this.customerName}, cancelReason: ${_this.cancelReason})';
 }
 
 
@@ -54,7 +55,7 @@ abstract mixin class $OrderCopyWith<$Res>  {
   factory $OrderCopyWith(Order value, $Res Function(Order) _then) = _$OrderCopyWithImpl;
 @useResult
 $Res call({
- String id, String orderNo, String stallId, String slotId,@LocalDateTimeConverter() DateTime slotTime, OrderStatus status, String? note, int totalCents, String qrToken,@NullableLocalDateTimeConverter() DateTime? readyAt, int delayMinutes, PaymentMethod paymentMethod, PaymentStatus paymentStatus,@NullableLocalDateTimeConverter() DateTime? createdAt,@JsonKey(name: 'order_items') List<OrderItem> items,@JsonKey(readValue: _readStallName) String? stallName
+ String id, String orderNo, String stallId, String slotId,@LocalDateTimeConverter() DateTime slotTime, OrderStatus status, String? note, int totalCents, String qrToken,@NullableLocalDateTimeConverter() DateTime? readyAt, int delayMinutes, PaymentMethod paymentMethod, PaymentStatus paymentStatus,@NullableLocalDateTimeConverter() DateTime? createdAt,@JsonKey(name: 'order_items') List<OrderItem> items,@JsonKey(readValue: _readStallName) String? stallName, String? customerName, String? cancelReason
 });
 
 
@@ -71,7 +72,7 @@ class _$OrderCopyWithImpl<$Res>
 
 /// Create a copy of Order
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? orderNo = null,Object? stallId = null,Object? slotId = null,Object? slotTime = null,Object? status = null,Object? note = freezed,Object? totalCents = null,Object? qrToken = null,Object? readyAt = freezed,Object? delayMinutes = null,Object? paymentMethod = null,Object? paymentStatus = null,Object? createdAt = freezed,Object? items = null,Object? stallName = freezed,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? orderNo = null,Object? stallId = null,Object? slotId = null,Object? slotTime = null,Object? status = null,Object? note = freezed,Object? totalCents = null,Object? qrToken = null,Object? readyAt = freezed,Object? delayMinutes = null,Object? paymentMethod = null,Object? paymentStatus = null,Object? createdAt = freezed,Object? items = null,Object? stallName = freezed,Object? customerName = freezed,Object? cancelReason = freezed,}) {
   return _then(Order(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,orderNo: null == orderNo ? _self.orderNo : orderNo // ignore: cast_nullable_to_non_nullable
@@ -89,6 +90,8 @@ as PaymentMethod,paymentStatus: null == paymentStatus ? _self.paymentStatus : pa
 as PaymentStatus,createdAt: freezed == createdAt ? _self.createdAt : createdAt // ignore: cast_nullable_to_non_nullable
 as DateTime?,items: null == items ? _self.items : items // ignore: cast_nullable_to_non_nullable
 as List<OrderItem>,stallName: freezed == stallName ? _self.stallName : stallName // ignore: cast_nullable_to_non_nullable
+as String?,customerName: freezed == customerName ? _self.customerName : customerName // ignore: cast_nullable_to_non_nullable
+as String?,cancelReason: freezed == cancelReason ? _self.cancelReason : cancelReason // ignore: cast_nullable_to_non_nullable
 as String?,
   ));
 }
@@ -174,10 +177,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  String orderNo,  String stallId,  String slotId, @LocalDateTimeConverter()  DateTime slotTime,  OrderStatus status,  String? note,  int totalCents,  String qrToken, @NullableLocalDateTimeConverter()  DateTime? readyAt,  int delayMinutes,  PaymentMethod paymentMethod,  PaymentStatus paymentStatus, @NullableLocalDateTimeConverter()  DateTime? createdAt, @JsonKey(name: 'order_items')  List<OrderItem> items, @JsonKey(readValue: _readStallName)  String? stallName)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  String orderNo,  String stallId,  String slotId, @LocalDateTimeConverter()  DateTime slotTime,  OrderStatus status,  String? note,  int totalCents,  String qrToken, @NullableLocalDateTimeConverter()  DateTime? readyAt,  int delayMinutes,  PaymentMethod paymentMethod,  PaymentStatus paymentStatus, @NullableLocalDateTimeConverter()  DateTime? createdAt, @JsonKey(name: 'order_items')  List<OrderItem> items, @JsonKey(readValue: _readStallName)  String? stallName,  String? customerName,  String? cancelReason)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _Order() when $default != null:
-return $default(_that.id,_that.orderNo,_that.stallId,_that.slotId,_that.slotTime,_that.status,_that.note,_that.totalCents,_that.qrToken,_that.readyAt,_that.delayMinutes,_that.paymentMethod,_that.paymentStatus,_that.createdAt,_that.items,_that.stallName);case _:
+return $default(_that.id,_that.orderNo,_that.stallId,_that.slotId,_that.slotTime,_that.status,_that.note,_that.totalCents,_that.qrToken,_that.readyAt,_that.delayMinutes,_that.paymentMethod,_that.paymentStatus,_that.createdAt,_that.items,_that.stallName,_that.customerName,_that.cancelReason);case _:
   return orElse();
 
 }
@@ -195,10 +198,10 @@ return $default(_that.id,_that.orderNo,_that.stallId,_that.slotId,_that.slotTime
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  String orderNo,  String stallId,  String slotId, @LocalDateTimeConverter()  DateTime slotTime,  OrderStatus status,  String? note,  int totalCents,  String qrToken, @NullableLocalDateTimeConverter()  DateTime? readyAt,  int delayMinutes,  PaymentMethod paymentMethod,  PaymentStatus paymentStatus, @NullableLocalDateTimeConverter()  DateTime? createdAt, @JsonKey(name: 'order_items')  List<OrderItem> items, @JsonKey(readValue: _readStallName)  String? stallName)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  String orderNo,  String stallId,  String slotId, @LocalDateTimeConverter()  DateTime slotTime,  OrderStatus status,  String? note,  int totalCents,  String qrToken, @NullableLocalDateTimeConverter()  DateTime? readyAt,  int delayMinutes,  PaymentMethod paymentMethod,  PaymentStatus paymentStatus, @NullableLocalDateTimeConverter()  DateTime? createdAt, @JsonKey(name: 'order_items')  List<OrderItem> items, @JsonKey(readValue: _readStallName)  String? stallName,  String? customerName,  String? cancelReason)  $default,) {final _that = this;
 switch (_that) {
 case _Order():
-return $default(_that.id,_that.orderNo,_that.stallId,_that.slotId,_that.slotTime,_that.status,_that.note,_that.totalCents,_that.qrToken,_that.readyAt,_that.delayMinutes,_that.paymentMethod,_that.paymentStatus,_that.createdAt,_that.items,_that.stallName);case _:
+return $default(_that.id,_that.orderNo,_that.stallId,_that.slotId,_that.slotTime,_that.status,_that.note,_that.totalCents,_that.qrToken,_that.readyAt,_that.delayMinutes,_that.paymentMethod,_that.paymentStatus,_that.createdAt,_that.items,_that.stallName,_that.customerName,_that.cancelReason);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -215,10 +218,10 @@ return $default(_that.id,_that.orderNo,_that.stallId,_that.slotId,_that.slotTime
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  String orderNo,  String stallId,  String slotId, @LocalDateTimeConverter()  DateTime slotTime,  OrderStatus status,  String? note,  int totalCents,  String qrToken, @NullableLocalDateTimeConverter()  DateTime? readyAt,  int delayMinutes,  PaymentMethod paymentMethod,  PaymentStatus paymentStatus, @NullableLocalDateTimeConverter()  DateTime? createdAt, @JsonKey(name: 'order_items')  List<OrderItem> items, @JsonKey(readValue: _readStallName)  String? stallName)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  String orderNo,  String stallId,  String slotId, @LocalDateTimeConverter()  DateTime slotTime,  OrderStatus status,  String? note,  int totalCents,  String qrToken, @NullableLocalDateTimeConverter()  DateTime? readyAt,  int delayMinutes,  PaymentMethod paymentMethod,  PaymentStatus paymentStatus, @NullableLocalDateTimeConverter()  DateTime? createdAt, @JsonKey(name: 'order_items')  List<OrderItem> items, @JsonKey(readValue: _readStallName)  String? stallName,  String? customerName,  String? cancelReason)?  $default,) {final _that = this;
 switch (_that) {
 case _Order() when $default != null:
-return $default(_that.id,_that.orderNo,_that.stallId,_that.slotId,_that.slotTime,_that.status,_that.note,_that.totalCents,_that.qrToken,_that.readyAt,_that.delayMinutes,_that.paymentMethod,_that.paymentStatus,_that.createdAt,_that.items,_that.stallName);case _:
+return $default(_that.id,_that.orderNo,_that.stallId,_that.slotId,_that.slotTime,_that.status,_that.note,_that.totalCents,_that.qrToken,_that.readyAt,_that.delayMinutes,_that.paymentMethod,_that.paymentStatus,_that.createdAt,_that.items,_that.stallName,_that.customerName,_that.cancelReason);case _:
   return null;
 
 }
@@ -230,7 +233,7 @@ return $default(_that.id,_that.orderNo,_that.stallId,_that.slotId,_that.slotTime
 @JsonSerializable()
 
 class _Order extends Order {
-  const _Order({required this.id, required this.orderNo, required this.stallId, required this.slotId, @LocalDateTimeConverter() required this.slotTime, this.status = OrderStatus.placed, this.note, required this.totalCents, required this.qrToken, @NullableLocalDateTimeConverter() this.readyAt, this.delayMinutes = 0, this.paymentMethod = PaymentMethod.payAtPickup, this.paymentStatus = PaymentStatus.unpaid, @NullableLocalDateTimeConverter() this.createdAt, @JsonKey(name: 'order_items')  List<OrderItem> items = const <OrderItem>[], @JsonKey(readValue: _readStallName) this.stallName}): _items = items,super._();
+  const _Order({required this.id, required this.orderNo, required this.stallId, required this.slotId, @LocalDateTimeConverter() required this.slotTime, this.status = OrderStatus.placed, this.note, required this.totalCents, required this.qrToken, @NullableLocalDateTimeConverter() this.readyAt, this.delayMinutes = 0, this.paymentMethod = PaymentMethod.payAtPickup, this.paymentStatus = PaymentStatus.unpaid, @NullableLocalDateTimeConverter() this.createdAt, @JsonKey(name: 'order_items')  List<OrderItem> items = const <OrderItem>[], @JsonKey(readValue: _readStallName) this.stallName, this.customerName, this.cancelReason}): _items = items,super._();
   factory _Order.fromJson(Map<String, dynamic> json) => _$OrderFromJson(json);
 
 @override final  String id;
@@ -255,6 +258,9 @@ class _Order extends Order {
 }
 
 @override@JsonKey(readValue: _readStallName) final  String? stallName;
+/// The student's display name, copied onto the order for the staff board.
+@override final  String? customerName;
+@override final  String? cancelReason;
 
 /// Create a copy of Order
 /// with the given fields replaced by the non-null parameter values.
@@ -269,18 +275,18 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _Order&&(identical(other.id, id) || other.id == id)&&(identical(other.orderNo, orderNo) || other.orderNo == orderNo)&&(identical(other.stallId, stallId) || other.stallId == stallId)&&(identical(other.slotId, slotId) || other.slotId == slotId)&&(identical(other.slotTime, slotTime) || other.slotTime == slotTime)&&(identical(other.status, status) || other.status == status)&&(identical(other.note, note) || other.note == note)&&(identical(other.totalCents, totalCents) || other.totalCents == totalCents)&&(identical(other.qrToken, qrToken) || other.qrToken == qrToken)&&(identical(other.readyAt, readyAt) || other.readyAt == readyAt)&&(identical(other.delayMinutes, delayMinutes) || other.delayMinutes == delayMinutes)&&(identical(other.paymentMethod, paymentMethod) || other.paymentMethod == paymentMethod)&&(identical(other.paymentStatus, paymentStatus) || other.paymentStatus == paymentStatus)&&(identical(other.createdAt, createdAt) || other.createdAt == createdAt)&&const DeepCollectionEquality().equals(other.items, _items)&&(identical(other.stallName, stallName) || other.stallName == stallName));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _Order&&(identical(other.id, id) || other.id == id)&&(identical(other.orderNo, orderNo) || other.orderNo == orderNo)&&(identical(other.stallId, stallId) || other.stallId == stallId)&&(identical(other.slotId, slotId) || other.slotId == slotId)&&(identical(other.slotTime, slotTime) || other.slotTime == slotTime)&&(identical(other.status, status) || other.status == status)&&(identical(other.note, note) || other.note == note)&&(identical(other.totalCents, totalCents) || other.totalCents == totalCents)&&(identical(other.qrToken, qrToken) || other.qrToken == qrToken)&&(identical(other.readyAt, readyAt) || other.readyAt == readyAt)&&(identical(other.delayMinutes, delayMinutes) || other.delayMinutes == delayMinutes)&&(identical(other.paymentMethod, paymentMethod) || other.paymentMethod == paymentMethod)&&(identical(other.paymentStatus, paymentStatus) || other.paymentStatus == paymentStatus)&&(identical(other.createdAt, createdAt) || other.createdAt == createdAt)&&const DeepCollectionEquality().equals(other.items, _items)&&(identical(other.stallName, stallName) || other.stallName == stallName)&&(identical(other.customerName, customerName) || other.customerName == customerName)&&(identical(other.cancelReason, cancelReason) || other.cancelReason == cancelReason));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
-    return Object.hash(runtimeType,id,orderNo,stallId,slotId,slotTime,status,note,totalCents,qrToken,readyAt,delayMinutes,paymentMethod,paymentStatus,createdAt,const DeepCollectionEquality().hash(_items),stallName);
+    return Object.hash(runtimeType,id,orderNo,stallId,slotId,slotTime,status,note,totalCents,qrToken,readyAt,delayMinutes,paymentMethod,paymentStatus,createdAt,const DeepCollectionEquality().hash(_items),stallName,customerName,cancelReason);
 }
 
 @override
 String toString() {
-    return 'Order(id: $id, orderNo: $orderNo, stallId: $stallId, slotId: $slotId, slotTime: $slotTime, status: $status, note: $note, totalCents: $totalCents, qrToken: $qrToken, readyAt: $readyAt, delayMinutes: $delayMinutes, paymentMethod: $paymentMethod, paymentStatus: $paymentStatus, createdAt: $createdAt, items: $items, stallName: $stallName)';
+    return 'Order(id: $id, orderNo: $orderNo, stallId: $stallId, slotId: $slotId, slotTime: $slotTime, status: $status, note: $note, totalCents: $totalCents, qrToken: $qrToken, readyAt: $readyAt, delayMinutes: $delayMinutes, paymentMethod: $paymentMethod, paymentStatus: $paymentStatus, createdAt: $createdAt, items: $items, stallName: $stallName, customerName: $customerName, cancelReason: $cancelReason)';
 }
 
 
@@ -291,7 +297,7 @@ abstract mixin class _$OrderCopyWith<$Res> implements $OrderCopyWith<$Res> {
   factory _$OrderCopyWith(_Order value, $Res Function(_Order) _then) = __$OrderCopyWithImpl;
 @override @useResult
 $Res call({
- String id, String orderNo, String stallId, String slotId,@LocalDateTimeConverter() DateTime slotTime, OrderStatus status, String? note, int totalCents, String qrToken,@NullableLocalDateTimeConverter() DateTime? readyAt, int delayMinutes, PaymentMethod paymentMethod, PaymentStatus paymentStatus,@NullableLocalDateTimeConverter() DateTime? createdAt,@JsonKey(name: 'order_items') List<OrderItem> items,@JsonKey(readValue: _readStallName) String? stallName
+ String id, String orderNo, String stallId, String slotId,@LocalDateTimeConverter() DateTime slotTime, OrderStatus status, String? note, int totalCents, String qrToken,@NullableLocalDateTimeConverter() DateTime? readyAt, int delayMinutes, PaymentMethod paymentMethod, PaymentStatus paymentStatus,@NullableLocalDateTimeConverter() DateTime? createdAt,@JsonKey(name: 'order_items') List<OrderItem> items,@JsonKey(readValue: _readStallName) String? stallName, String? customerName, String? cancelReason
 });
 
 
@@ -308,7 +314,7 @@ class __$OrderCopyWithImpl<$Res>
 
 /// Create a copy of Order
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? orderNo = null,Object? stallId = null,Object? slotId = null,Object? slotTime = null,Object? status = null,Object? note = freezed,Object? totalCents = null,Object? qrToken = null,Object? readyAt = freezed,Object? delayMinutes = null,Object? paymentMethod = null,Object? paymentStatus = null,Object? createdAt = freezed,Object? items = null,Object? stallName = freezed,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? orderNo = null,Object? stallId = null,Object? slotId = null,Object? slotTime = null,Object? status = null,Object? note = freezed,Object? totalCents = null,Object? qrToken = null,Object? readyAt = freezed,Object? delayMinutes = null,Object? paymentMethod = null,Object? paymentStatus = null,Object? createdAt = freezed,Object? items = null,Object? stallName = freezed,Object? customerName = freezed,Object? cancelReason = freezed,}) {
   return _then(_Order(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,orderNo: null == orderNo ? _self.orderNo : orderNo // ignore: cast_nullable_to_non_nullable
@@ -326,6 +332,8 @@ as PaymentMethod,paymentStatus: null == paymentStatus ? _self.paymentStatus : pa
 as PaymentStatus,createdAt: freezed == createdAt ? _self.createdAt : createdAt // ignore: cast_nullable_to_non_nullable
 as DateTime?,items: null == items ? _self._items : items // ignore: cast_nullable_to_non_nullable
 as List<OrderItem>,stallName: freezed == stallName ? _self.stallName : stallName // ignore: cast_nullable_to_non_nullable
+as String?,customerName: freezed == customerName ? _self.customerName : customerName // ignore: cast_nullable_to_non_nullable
+as String?,cancelReason: freezed == cancelReason ? _self.cancelReason : cancelReason // ignore: cast_nullable_to_non_nullable
 as String?,
   ));
 }

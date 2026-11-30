@@ -27,6 +27,10 @@ abstract class Order with _$Order {
     @NullableLocalDateTimeConverter() DateTime? createdAt,
     @JsonKey(name: 'order_items') @Default(<OrderItem>[]) List<OrderItem> items,
     @JsonKey(readValue: _readStallName) String? stallName,
+
+    /// The student's display name, copied onto the order for the staff board.
+    String? customerName,
+    String? cancelReason,
   }) = _Order;
 
   const Order._();
