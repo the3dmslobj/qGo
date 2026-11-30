@@ -82,6 +82,24 @@ abstract class Cart with _$Cart {
     );
   }
 
+  /// A new cart at [stallId] holding [lines] (e.g. from a past order).
+  /// Sold-out lines are dropped and quantities capped.
+  static Cart fromLines(
+    List<CartLine> lines, {
+    required String stallId,
+    required String stallName,
+  }) {
+    final kept = [
+      for (final l in lines)
+        if (l.item.available && l.item.stallId == stallId && l.quantity > 0)
+          l.copyWith(
+            quantity: l.quantity > kMaxQuantity ? kMaxQuantity : l.quantity,
+          ),
+    ];
+    if (kept.isEmpty) return const Cart();
+    return Cart(stallId: stallId, stallName: stallName, lines: kept);
+  }
+
   /// Clears the cart and starts a new one at [item]'s stall.
   Cart startNewWith(MenuItem item, {required String stallName}) =>
       const Cart().add(item, stallName: stallName);

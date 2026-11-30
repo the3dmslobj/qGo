@@ -23,6 +23,13 @@ class CartController extends _$CartController {
   void startNewWith(MenuItem item, {required String stallName}) =>
       state = state.startNewWith(item, stallName: stallName);
 
+  /// Replaces the cart with [lines], e.g. for "Reorder".
+  void replaceWith(
+    List<CartLine> lines, {
+    required String stallId,
+    required String stallName,
+  }) => state = Cart.fromLines(lines, stallId: stallId, stallName: stallName);
+
   void increment(String itemId) => state = state.increment(itemId);
 
   void decrement(String itemId) => state = state.decrement(itemId);
