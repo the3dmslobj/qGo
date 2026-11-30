@@ -13,7 +13,7 @@ phase starts. Your manual setup steps for each phase are in
 | [4](#phase-4--staff-order-board) | Staff order board (live) | ✅ Done |
 | [5](#phase-5--live-tracker-qr-and-push-notifications) | Live tracker, QR code, push notifications | ✅ Done |
 | [6](#phase-6--handover-late-pickup-and-polish) | QR handover, late pickup, edge cases, polish | ✅ Done |
-| [7](#phase-7-optional--promptpay-and-truemoney) | PromptPay / TrueMoney payments | Optional · next |
+| [7](#phase-7-optional--promptpay-and-truemoney) | PromptPay / TrueMoney payments | Skipped |
 
 **Rules that apply to every phase**
 
@@ -595,7 +595,8 @@ students can never take the same last place.
 
 ## Phase 7 (optional) · PromptPay and TrueMoney
 
-**Status:** Optional · next. Phases 1–6 are done.
+**Status:** Skipped for now. Students pay at pickup; the plan below is
+kept in case in-app payment is wanted later.
 
 **Goal:** pay in the app, in **test mode**, using
 [Opn Payments (Omise)](https://docs.omise.co/payment-methods/thailand).
