@@ -6,6 +6,9 @@ when your food is ready.
 > **Core idea:** reduce queue anxiety by giving *certainty* ("ready at
 > 12:42"), not just speed.
 
+**New here?** Read **[docs/HOW_IT_WORKS.md](docs/HOW_IT_WORKS.md)** for a full
+walkthrough of the architecture, database, security and order flow.
+
 A Flutter app with two roles in one app:
 
 - **Students** browse stalls, order, choose a 10-minute pickup slot, track
@@ -37,6 +40,7 @@ supabase/
   seed.sql     demo stalls, menus, slots and staff invite codes
   functions/   notify-order Edge Function (push via FCM)
   tests/local/ database tests against a throwaway local Postgres
+docs/HOW_IT_WORKS.md  how the whole system works, explained
 docs/PHASES.md what each build phase delivers + review checklists
 docs/SETUP.md  every manual setup step
 ```
