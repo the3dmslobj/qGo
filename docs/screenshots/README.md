@@ -23,11 +23,10 @@ flutter test tool/screenshots
 This is separate from the normal `flutter test` run, which only scans
 `test/`. The generator:
 
-- loads Roboto and Material Icons from the Flutter SDK cache
-  (`bin/cache/artifacts/material_fonts`; run `flutter precache` if it's
-  missing) so text isn't drawn with the test font;
+- loads the app's bundled fonts from `assets/fonts` (Plus Jakarta Sans and
+  the Phosphor icon fonts) so text isn't drawn with the test font;
 - uses Helvetica (macOS) or Noto Sans Thai (Linux, if installed) as a fallback
-  for the "฿" sign, which Roboto doesn't have;
+  for the "฿" sign, which Plus Jakarta Sans doesn't have;
 - overrides every Supabase-backed provider with fake stalls, slots, menu items
   and orders, at a fixed clock (1 Dec 2026, 12:31).
 

@@ -21,8 +21,11 @@ phase starts. Your manual setup steps for each phase are in
   models and pure logic) and `presentation/` (screens, widgets, providers).
 - Every screen has loading, empty and error states, built from the shared
   widgets in `lib/core/widgets/state_views.dart`.
-- Status colours and labels come from one place (`lib/core/theme`), so
-  students and staff always see the same "Ready" green.
+- Status tones and labels come from one place (`lib/core/theme`), so
+  students and staff always see the same "Ready" chip.
+- **Look:** clean, minimal and monochrome (black, white and greys only),
+  Plus Jakarta Sans, Phosphor icons. Status is told apart by weight, label
+  and icon, never by colour alone.
 - Tap targets are at least 48dp (64dp on the staff board). Text meets WCAG AA
   contrast in light and dark mode.
 - Anything involving money, capacity or roles is enforced **in the database**
@@ -45,6 +48,9 @@ your role.
   - Indigo brand colour, chosen so it never competes with status colours.
   - Status palette for light and dark mode: green = ready/success,
     amber = preparing/busy, red = full/error.
+  - *Since redesigned (after Phase 6):* monochrome palette, Plus Jakarta
+    Sans and Phosphor icons. Status tones are now solid black (danger),
+    mid grey (success) and light grey (warning).
   - Spacing, radius and tap-target tokens.
   - Light / dark / system setting, remembered between launches.
 - **Router with role guard** (`lib/core/router`):
@@ -136,11 +142,11 @@ your role.
 - **Load badge,** based on the share of the next hour's slots that are still
   open:
 
-  | Open share | Badge | Colour |
+  | Open share | Badge | Tone |
   |---|---|---|
-  | more than 50% | Quiet | green |
-  | 20 to 50% | Busy | amber |
-  | under 20% | Very busy | red |
+  | more than 50% | Quiet | success (mid grey) |
+  | 20 to 50% | Busy | warning (light grey) |
+  | under 20% | Very busy | danger (solid black) |
 
   Until slots exist (Phase 3), the badge uses the stall's settings only.
 - **Item sold out while it's in the cart:** the cart marks it and blocks
