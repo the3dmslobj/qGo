@@ -23,9 +23,11 @@ phase starts. Your manual setup steps for each phase are in
   widgets in `lib/core/widgets/state_views.dart`.
 - Status tones and labels come from one place (`lib/core/theme`), so
   students and staff always see the same "Ready" chip.
-- **Look:** clean, minimal and monochrome (black, white and greys only),
-  Plus Jakarta Sans, Phosphor icons. Status is told apart by weight, label
-  and icon, never by colour alone.
+- **Look ("cobalt Midnight"):** one flat cobalt brand colour (`#1F3FBF`) on
+  clean white or ink surfaces, Instrument Serif for big moments with Plus
+  Jakarta Sans for text, Phosphor icons, pill buttons and a floating pill
+  navigation. Small green / amber / red dots and chips for status, always
+  with a label. Design: `docs/superpowers/specs/2026-11-30-premium-ui-design.md`.
 - Tap targets are at least 48dp (64dp on the staff board). Text meets WCAG AA
   contrast in light and dark mode.
 - Anything involving money, capacity or roles is enforced **in the database**
@@ -48,9 +50,9 @@ your role.
   - Indigo brand colour, chosen so it never competes with status colours.
   - Status palette for light and dark mode: green = ready/success,
     amber = preparing/busy, red = full/error.
-  - *Since redesigned (after Phase 6):* monochrome palette, Plus Jakarta
-    Sans and Phosphor icons. Status tones are now solid black (danger),
-    mid grey (success) and light grey (warning).
+  - *Since redesigned (after Phase 6):* first a monochrome pass, then the
+    cobalt "Midnight" design: cobalt brand colour, Instrument Serif + Plus
+    Jakarta Sans, Phosphor icons, small green / amber / red status colours.
   - Spacing, radius and tap-target tokens.
   - Light / dark / system setting, remembered between launches.
 - **Router with role guard** (`lib/core/router`):
@@ -144,9 +146,9 @@ your role.
 
   | Open share | Badge | Tone |
   |---|---|---|
-  | more than 50% | Quiet | success (mid grey) |
-  | 20 to 50% | Busy | warning (light grey) |
-  | under 20% | Very busy | danger (solid black) |
+  | more than 50% | Quiet | success (green dot) |
+  | 20 to 50% | Busy | warning (amber dot) |
+  | under 20% | Very busy | danger (red dot) |
 
   Until slots exist (Phase 3), the badge uses the stall's settings only.
 - **Item sold out while it's in the cart:** the cart marks it and blocks

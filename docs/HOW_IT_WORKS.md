@@ -121,7 +121,7 @@ In words:
 | **mobile_scanner** | Camera QR scanner for staff. | Fast, maintained, works on both platforms. |
 | **qr_flutter** | Draws the student's QR code. | Simple, no network needed. |
 | **wakelock_plus** | Keeps the screen on while the QR code is showing. | So the phone doesn't lock at the counter. |
-| **Plus Jakarta Sans** (font) and **Phosphor** (icons) | The look. | Bundled in `assets/fonts`, so they work offline. |
+| **Instrument Serif** + **Plus Jakarta Sans** (fonts) and **Phosphor** (icons) | The look. | Bundled in `assets/fonts`, so they work offline. |
 
 ### The backend
 
@@ -584,12 +584,17 @@ off.
 
 ## 11. Design and accessibility
 
-- **Monochrome:** black, white and greys only, in light and dark mode. With
-  no colour, status is shown by **weight** (solid black = needs attention,
-  e.g. Late/Cancelled; mid grey = Ready; light grey = Preparing), always
-  together with a **label and an icon**, so it never relies on colour alone —
-  which also helps colour-blind users.
-- **Font:** Plus Jakarta Sans. **Icons:** Phosphor. Both bundled.
+- **Cobalt "Midnight":** one flat cobalt brand colour (`#1F3FBF`). Key
+  screens open with a cobalt top holding the big moment (the ready time, the
+  stall name), with a white sheet with rounded corners sliding over it.
+  Buttons are pills, cards are flat, and a floating pill navigation sits on
+  the main tabs. Light and dark mode.
+- **Status colour, kept small:** green = ready / quiet, amber = preparing /
+  busy, red = late / cancelled / very busy, shown as dots and chips and
+  always with a **label** (and usually an icon), so it never relies on colour
+  alone, which also helps colour-blind users.
+- **Fonts:** Instrument Serif for big numbers and titles, Plus Jakarta Sans
+  for everything else. **Icons:** Phosphor. All bundled.
 - **Tap targets:** at least 48 dp; 64 dp on the staff board (busy, maybe
   greasy hands).
 - **Contrast:** all text meets WCAG AA in both themes (checked by tests).

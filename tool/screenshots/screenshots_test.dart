@@ -454,6 +454,8 @@ List<Override> _overrides(DateTime now) => [
       (ref) => Stream.value(stall.id == _chicken.id ? _chickenMenu : const []),
     ),
   orderRepositoryProvider.overrideWithValue(_MockOrderRepository()),
+  // The home's live-order row shows the student's active order.
+  myOrdersProvider.overrideWith((ref) => Stream.value([_order])),
   liveOrderProvider(_order.id).overrideWith((ref) => Stream.value(_order)),
   orderProvider(_order.id).overrideWith((ref) async => _order),
   staffStallIdProvider.overrideWithValue(_chicken.id),
