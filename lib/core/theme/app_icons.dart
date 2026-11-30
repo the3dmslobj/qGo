@@ -102,6 +102,51 @@ abstract final class PhosphorIconsRegular {
   static const wifiHigh = IconData(0xe4ea, fontFamily: 'PhosphorRegular');
   static const x = IconData(0xe4f6, fontFamily: 'PhosphorRegular');
   static const xCircle = IconData(0xe4f8, fontFamily: 'PhosphorRegular');
+  static const warning = IconData(0xe4e0, fontFamily: 'PhosphorRegular');
+  static const bell = IconData(0xe0ce, fontFamily: 'PhosphorRegular');
+  static const list = IconData(0xe2f0, fontFamily: 'PhosphorRegular');
+  static const caretLeft = IconData(0xe138, fontFamily: 'PhosphorRegular');
+  static const caretDown = IconData(0xe136, fontFamily: 'PhosphorRegular');
+  static const caretUp = IconData(0xe13c, fontFamily: 'PhosphorRegular');
+  static const camera = IconData(0xe10e, fontFamily: 'PhosphorRegular');
+  static const keyboard = IconData(0xe2d8, fontFamily: 'PhosphorRegular');
+  static const playCircle = IconData(0xe3d2, fontFamily: 'PhosphorRegular');
+  static const wallet = IconData(0xe68a, fontFamily: 'PhosphorRegular');
+  static const tag = IconData(0xe478, fontFamily: 'PhosphorRegular');
+  static const star = IconData(0xe46a, fontFamily: 'PhosphorRegular');
+  static const heart = IconData(0xe2a8, fontFamily: 'PhosphorRegular');
+  static const clockCounterClockwise = IconData(
+    0xe1a0,
+    fontFamily: 'PhosphorRegular',
+  );
+  static const hourglassMedium = IconData(
+    0xe2b8,
+    fontFamily: 'PhosphorRegular',
+  );
+  static const mapPin = IconData(0xe316, fontFamily: 'PhosphorRegular');
+  static const shareNetwork = IconData(0xe408, fontFamily: 'PhosphorRegular');
+  static const arrowsClockwise = IconData(
+    0xe094,
+    fontFamily: 'PhosphorRegular',
+  );
+  static const envelope = IconData(0xe214, fontFamily: 'PhosphorRegular');
+  static const chatCircle = IconData(0xe168, fontFamily: 'PhosphorRegular');
+  static const shoppingCart = IconData(0xe41e, fontFamily: 'PhosphorRegular');
+  static const iceCream = IconData(0xe804, fontFamily: 'PhosphorRegular');
+  static const orangeSlice = IconData(0xed36, fontFamily: 'PhosphorRegular');
+  static const drop = IconData(0xe210, fontFamily: 'PhosphorRegular');
+  static const leaf = IconData(0xe2da, fontFamily: 'PhosphorRegular');
+  static const egg = IconData(0xe812, fontFamily: 'PhosphorRegular');
+  static const fish = IconData(0xe728, fontFamily: 'PhosphorRegular');
+  static const carrot = IconData(0xed38, fontFamily: 'PhosphorRegular');
+  static const pepper = IconData(0xe94a, fontFamily: 'PhosphorRegular');
+  static const dotsThree = IconData(0xe1fe, fontFamily: 'PhosphorRegular');
+  static const dotsThreeVertical = IconData(
+    0xe208,
+    fontFamily: 'PhosphorRegular',
+  );
+  static const receiptX = IconData(0xed40, fontFamily: 'PhosphorRegular');
+  static const wifiSlash = IconData(0xe4f2, fontFamily: 'PhosphorRegular');
 }
 
 /// Phosphor icons, fill weight.
@@ -112,4 +157,9 @@ abstract final class PhosphorIconsFill {
   static const slidersHorizontal = IconData(0xe434, fontFamily: 'PhosphorFill');
   static const storefront = IconData(0xe470, fontFamily: 'PhosphorFill');
   static const user = IconData(0xe4c2, fontFamily: 'PhosphorFill');
+  static const checkCircle = IconData(0xe184, fontFamily: 'PhosphorFill');
+  static const star = IconData(0xe46a, fontFamily: 'PhosphorFill');
+  static const heart = IconData(0xe2a8, fontFamily: 'PhosphorFill');
+  static const bell = IconData(0xe0ce, fontFamily: 'PhosphorFill');
+  static const clock = IconData(0xe19a, fontFamily: 'PhosphorFill');
 }
