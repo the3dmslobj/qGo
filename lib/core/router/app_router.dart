@@ -10,6 +10,8 @@ import '../../features/auth/presentation/sign_in_screen.dart';
 import '../../features/auth/presentation/splash_screen.dart';
 import '../../features/orders/presentation/order_confirmation_screen.dart';
 import '../../features/profile/presentation/profile_screen.dart';
+import '../../features/staff/presentation/menu_control_screen.dart';
+import '../../features/staff/presentation/settings_screen.dart';
 import '../../features/stalls/presentation/stall_menu_screen.dart';
 import '../../features/stalls/presentation/stalls_screen.dart';
 import '../widgets/app_shell.dart';
@@ -129,12 +131,7 @@ StatefulShellRoute _staffShell() => StatefulShellRoute.indexedStack(
       routes: [
         GoRoute(
           path: Routes.staffMenu,
-          builder: (context, state) => const ComingSoon(
-            title: 'Menu',
-            icon: Icons.restaurant_menu_rounded,
-            phase: 4,
-            detail: 'Mark items sold out in one tap.',
-          ),
+          builder: (context, state) => const StaffMenuScreen(),
         ),
       ],
     ),
@@ -142,12 +139,7 @@ StatefulShellRoute _staffShell() => StatefulShellRoute.indexedStack(
       routes: [
         GoRoute(
           path: Routes.staffSettings,
-          builder: (context, state) => const ComingSoon(
-            title: 'Capacity',
-            icon: Icons.tune_rounded,
-            phase: 4,
-            detail: 'Orders per slot and the pause-orders switch.',
-          ),
+          builder: (context, state) => const StaffSettingsScreen(),
         ),
       ],
     ),
