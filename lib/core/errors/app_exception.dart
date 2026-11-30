@@ -26,6 +26,7 @@ String friendlyError(Object error) {
   if (isNetworkError(error)) return kOfflineMessage;
   if (error is AuthException) return _authMessage(error);
   if (error is PostgrestException) {
+    if (_isExpiredSession(error)) return kSessionExpiredMessage;
     return _serverCodeMessages[error.message] ??
         'Something went wrong on our side. Please try again.';
   }
@@ -48,6 +49,16 @@ String _authMessage(AuthException e) {
   };
 }
 
+const kSessionExpiredMessage = 'Your session expired. Please sign in again.';
+
+/// PostgREST rejects an expired or missing token with 401 / PGRST30x.
+bool _isExpiredSession(PostgrestException e) =>
+    e.code == 'PGRST301' ||
+    e.code == 'PGRST302' ||
+    e.code == 'PGRST303' ||
+    e.code == '401' ||
+    e.message.toLowerCase().contains('jwt expired');
+
 const kOfflineMessage =
     'You\u2019re offline or the connection is slow. '
     'Check your internet and try again.';
@@ -66,5 +77,5 @@ const _serverCodeMessages = <String, String>{
   'invalid_invite':
       'That code isn’t valid. Ask your stall manager for a new one.',
   'already_staff': 'You’re already registered as stall staff.',
-  'not_authenticated': 'Your session expired. Please sign in again.',
+  'not_authenticated': kSessionExpiredMessage,
 };
