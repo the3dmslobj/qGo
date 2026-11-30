@@ -12,6 +12,7 @@ import '../../../core/widgets/state_views.dart';
 import '../../orders/domain/order.dart';
 import '../domain/board.dart';
 import 'staff_providers.dart';
+import '../../../core/widgets/reconnecting_banner.dart';
 import 'widgets/board_banners.dart';
 import 'widgets/board_order_card.dart';
 

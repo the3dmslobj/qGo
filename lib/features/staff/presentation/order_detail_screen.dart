@@ -16,7 +16,7 @@ import '../../orders/presentation/widgets/order_status_chip.dart';
 import '../data/staff_repository.dart';
 import '../domain/staff_errors.dart';
 import 'staff_providers.dart';
-import 'widgets/board_banners.dart';
+import '../../../core/widgets/reconnecting_banner.dart';
 import 'widgets/cancel_order_dialog.dart';
 import 'widgets/order_action_button.dart';
 import 'widgets/order_parts.dart';
