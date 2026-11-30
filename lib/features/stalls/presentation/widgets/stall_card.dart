@@ -32,15 +32,29 @@ class StallCard extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Expanded(
-                    child: Text(stall.name, style: theme.textTheme.titleMedium),
-                  ),
-                  const SizedBox(width: Gap.sm),
-                  AvailabilityChip(availability: availability),
-                ],
+              LayoutBuilder(
+                builder: (context, constraints) => Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(
+                      child: Text(
+                        stall.name,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: theme.textTheme.titleMedium,
+                      ),
+                    ),
+                    const SizedBox(width: Gap.sm),
+                    // Never more than half the row, so a long label (or large
+                    // text) wraps inside the chip instead of overflowing.
+                    ConstrainedBox(
+                      constraints: BoxConstraints(
+                        maxWidth: constraints.maxWidth / 2,
+                      ),
+                      child: AvailabilityChip(availability: availability),
+                    ),
+                  ],
+                ),
               ),
               if (description != null && description.isNotEmpty) ...[
                 const SizedBox(height: Gap.xs),

@@ -39,13 +39,25 @@ class CartBar extends ConsumerWidget {
               children: [
                 const Icon(Icons.shopping_bag_outlined),
                 const SizedBox(width: Gap.sm),
+                // Both labels give way (ellipsis) rather than overflow with
+                // large text; the count gets the bigger share.
                 Expanded(
+                  flex: 2,
                   child: Text(
                     '$count ${count == 1 ? 'item' : 'items'} · '
                     '${formatBaht(cart.totalCents)}',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                   ),
                 ),
-                const Text('View cart'),
+                const Flexible(
+                  child: Text(
+                    'View cart',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    textAlign: TextAlign.end,
+                  ),
+                ),
                 const Icon(Icons.chevron_right_rounded),
               ],
             ),

@@ -14,6 +14,7 @@ import '../../slots/presentation/slot_providers.dart';
 import '../domain/stall.dart';
 import '../domain/stall_availability.dart';
 import 'stall_providers.dart';
+import '../../../core/widgets/reconnecting_body.dart';
 import 'widgets/stall_card.dart';
 
 /// Student home: every stall with its load badge and earliest pickup.
@@ -33,20 +34,24 @@ class StallsScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final stalls = ref.watch(stallsProvider);
     final now = ref.watch(clockProvider).value ?? DateTime.now();
-    final slots = ref.watch(todaySlotsProvider).value;
+    final slotsValue = ref.watch(todaySlotsProvider);
+    final slots = slotsValue.value;
 
     return Scaffold(
       appBar: AppBar(title: const Text('Stalls')),
       bottomNavigationBar: const CartBar(),
-      body: RefreshIndicator(
-        onRefresh: () => _refresh(ref),
-        child: AsyncValueView<List<Stall>>(
-          value: stalls,
-          onRetry: () => ref.invalidate(stallsProvider),
-          loading: const _Skeleton(),
-          isEmpty: (list) => list.isEmpty,
-          empty: const _ScrollableEmpty(),
-          data: (list) => _StallList(stalls: list, now: now, slots: slots),
+      body: ReconnectingBody(
+        reconnecting: stalls.isReconnecting || slotsValue.isReconnecting,
+        child: RefreshIndicator(
+          onRefresh: () => _refresh(ref),
+          child: AsyncValueView<List<Stall>>(
+            value: stalls,
+            onRetry: () => ref.invalidate(stallsProvider),
+            loading: const _Skeleton(),
+            isEmpty: (list) => list.isEmpty,
+            empty: const _ScrollableEmpty(),
+            data: (list) => _StallList(stalls: list, now: now, slots: slots),
+          ),
         ),
       ),
     );

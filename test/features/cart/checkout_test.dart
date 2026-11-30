@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -9,6 +10,7 @@ import 'package:qgo/core/router/routes.dart';
 import 'package:qgo/core/theme/app_theme.dart';
 import 'package:qgo/core/utils/clock.dart';
 import 'package:qgo/core/utils/clock_time.dart';
+import 'package:qgo/core/widgets/reconnecting_banner.dart';
 import 'package:qgo/features/auth/presentation/auth_providers.dart';
 import 'package:qgo/features/cart/domain/cart.dart';
 import 'package:qgo/features/cart/presentation/cart_providers.dart';
@@ -97,15 +99,24 @@ class _Checkout {
   /// How many times `todaySlotsProvider` was (re)built.
   int slotLoads = 0;
 
+  /// The stall's live menu; [fill] is what goes in the cart.
+  List<MenuItem> menu = const [_rice, _soup];
+  Stream<List<MenuItem>>? menuStream;
+  List<MenuItem> fill = const [_rice, _rice, _soup];
+
+  /// Replaces the fixed 12:00 clock, e.g. to let time pass.
+  Stream<DateTime> Function()? clock;
+
   ProviderContainer get container =>
       ProviderScope.containerOf(tester.element(find.byType(Navigator).first));
 
   Future<void> open({
     Stall stall = _stall,
     ThemeMode mode = ThemeMode.light,
+    Size size = const Size(412, 915),
   }) async {
     tester.view
-      ..physicalSize = const Size(412, 915) * 3
+      ..physicalSize = size * 3
       ..devicePixelRatio = 3;
     addTearDown(tester.view.reset);
 
@@ -142,11 +153,12 @@ class _Checkout {
         overrides: [
           currentUserIdProvider.overrideWithValue('student-1'),
           clockProvider.overrideWith(
-            (ref) => Stream.value(DateTime(2026, 12, 1, 12, 0)),
+            (ref) =>
+                clock?.call() ?? Stream.value(DateTime(2026, 12, 1, 12, 0)),
           ),
           stallsProvider.overrideWith((ref) => Stream.value([stall])),
           stallMenuProvider(_stall.id)
-              .overrideWith((ref) => Stream.value([_rice, _soup])),
+              .overrideWith((ref) => menuStream ?? Stream.value(menu)),
           todaySlotsProvider.overrideWith((ref) {
             slotLoads++;
             return slotStream ?? Stream.value(slots);
@@ -165,8 +177,8 @@ class _Checkout {
 
     // A paused stall has no add buttons, so fill the cart directly then.
     final cart = container.read(cartControllerProvider.notifier);
-    for (final item in [_rice, _rice, _soup]) {
-      cart.add(item, stallName: _stall.name);
+    for (final item in fill) {
+      cart.add(item, stallName: stall.name);
     }
     await tester.pump();
     await tester.tap(find.byKey(const Key('cart-bar')));
@@ -450,6 +462,221 @@ void main() {
       await tester.pump();
       verifyZeroInteractions(checkout.repo);
     });
+  });
+
+  group('closing time while choosing', () {
+    // Closes at 13:00, so 12:50 is the last slot. Prep is 10 minutes.
+    final closing = _stall.copyWith(openUntil: const ClockTime(13, 0));
+    final lastSlots = [_slot(12, 30), _slot(12, 40), _slot(12, 50)];
+
+    Future<StreamController<DateTime>> openAt(
+      WidgetTester tester,
+      _Checkout checkout,
+    ) async {
+      final ticks = StreamController<DateTime>.broadcast();
+      addTearDown(ticks.close);
+      checkout
+        ..slots = lastSlots
+        ..clock = () async* {
+          yield DateTime(2026, 12, 1, 12, 0);
+          yield* ticks.stream;
+        };
+      await checkout.open(stall: closing);
+      return ticks;
+    }
+
+    testWidgets('a chosen slot that becomes too soon falls back to the next '
+        'one', (tester) async {
+      final checkout = _Checkout(tester);
+      final ticks = await openAt(tester, checkout);
+      await tester.tap(_chip('1240'));
+      await tester.pump();
+      expect(checkout.isSelected('1240'), isTrue);
+
+      // 12:35 + 10 minutes prep: 12:40 is now too soon.
+      ticks.add(DateTime(2026, 12, 1, 12, 35));
+      await tester.pumpAndSettle();
+
+      expect(_chip('1240'), findsNothing);
+      expect(checkout.isSelected('1250'), isTrue);
+      expect(find.text('Pay at pickup · Ready at 12:50'), findsOneWidget);
+      expect(checkout.button.onPressed, isNotNull);
+    });
+
+    testWidgets('once the last slot’s cut-off passes, nothing can be picked '
+        'or placed', (tester) async {
+      final checkout = _Checkout(tester);
+      final ticks = await openAt(tester, checkout);
+      await tester.tap(_chip('1250'));
+      await tester.pump();
+      expect(checkout.isSelected('1250'), isTrue);
+
+      // 12:41 + 10 minutes prep is past the 12:50 slot.
+      ticks.add(DateTime(2026, 12, 1, 12, 41));
+      await tester.pumpAndSettle();
+
+      expect(tester.takeException(), isNull);
+      expect(find.byType(ChoiceChip), findsNothing);
+      expect(find.text('No pickup times left today.'), findsOneWidget);
+      expect(
+        find.text('Khao Man Gai Corner is closed. Opens tomorrow 10:00.'),
+        findsOneWidget,
+      );
+      expect(find.textContaining('Ready at'), findsNothing);
+      expect(checkout.button.onPressed, isNull);
+
+      await tester.tap(_placeButton, warnIfMissed: false);
+      await tester.pump();
+      verifyZeroInteractions(checkout.repo);
+
+      // And after closing time itself.
+      ticks.add(DateTime(2026, 12, 1, 13, 5));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      expect(find.byType(ChoiceChip), findsNothing);
+      expect(checkout.button.onPressed, isNull);
+    });
+  });
+
+  group('dropped connection', () {
+    testWidgets('slots: keeps the chips under a Reconnecting banner', (
+      tester,
+    ) async {
+      final slots = StreamController<List<Slot>>()..add(_today);
+      addTearDown(slots.close);
+      final checkout = _Checkout(tester)..slotStream = slots.stream;
+      await checkout.open();
+      expect(find.byType(ReconnectingBanner), findsNothing);
+      expect(checkout.isSelected('1220'), isTrue);
+
+      slots.addError(const SocketException('offline'));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(ReconnectingBanner), findsOneWidget);
+      expect(find.text('Reconnecting…'), findsOneWidget);
+      expect(find.byType(ChoiceChip), findsNWidgets(4));
+      expect(checkout.isSelected('1220'), isTrue);
+      expect(find.text('Khao Man Gai'), findsOneWidget);
+      expect(find.textContaining('Couldn’t load pickup times'), findsNothing);
+      expect(
+        tester.getTopLeft(find.byType(ReconnectingBanner)).dy,
+        lessThan(tester.getTopLeft(find.text('Khao Man Gai')).dy),
+      );
+
+      slots.add(_today);
+      await tester.pumpAndSettle();
+      expect(find.byType(ReconnectingBanner), findsNothing);
+    });
+
+    testWidgets('menu: keeps the cart under a Reconnecting banner', (
+      tester,
+    ) async {
+      final menu = StreamController<List<MenuItem>>()..add([_rice, _soup]);
+      addTearDown(menu.close);
+      final checkout = _Checkout(tester)..menuStream = menu.stream;
+      await checkout.open();
+      expect(find.byType(ReconnectingBanner), findsNothing);
+
+      menu.addError(const SocketException('offline'));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(ReconnectingBanner), findsOneWidget);
+      expect(find.text('Khao Man Gai'), findsOneWidget);
+      expect(find.text('Soup'), findsOneWidget);
+      expect(find.byKey(const Key('cart-total')), findsOneWidget);
+      expect(find.byType(ChoiceChip), findsNWidgets(4));
+    });
+
+    testWidgets('slots that fail before loading keep the inline error', (
+      tester,
+    ) async {
+      final checkout = _Checkout(tester)
+        ..slotStream = Stream.error(const SocketException('offline'));
+      await checkout.open();
+
+      expect(find.byType(ReconnectingBanner), findsNothing);
+      expect(find.textContaining('Couldn’t load pickup times'), findsOneWidget);
+      expect(checkout.button.onPressed, isNull);
+    });
+  });
+
+  group('long text and large fonts', () {
+    testWidgets('the loading line fits 360×800 at 2× text', (tester) async {
+      tester.platformDispatcher.textScaleFactorTestValue = 2;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      final pending = StreamController<List<Slot>>.broadcast();
+      addTearDown(pending.close);
+      final checkout = _Checkout(tester)..slotStream = pending.stream;
+      await checkout.open(size: const Size(360, 800));
+      await tester.scrollUntilVisible(
+        find.byType(CircularProgressIndicator),
+        300,
+        scrollable: find
+            .descendant(
+              of: find.byType(CartScreen),
+              matching: find.byType(Scrollable),
+            )
+            .first,
+      );
+
+      expect(find.text('Loading pickup times…'), findsNWidgets(2));
+      expect(tester.takeException(), isNull);
+    });
+
+    const longStall =
+        'Grandma Somchai’s Original Boat Noodles & Crispy Pork Kitchen';
+    const longDish =
+        'Extra Large Spicy Tom Yum Boat Noodles With Pork Balls And Egg';
+    final longNote = List.filled(12, 'no chilli').join(', ').substring(0, 120);
+
+    for (final soldOut in [false, true]) {
+      testWidgets('fit 360×800 at 2× text${soldOut ? ' (sold out)' : ''}', (
+        tester,
+      ) async {
+        expect(longStall.length, greaterThanOrEqualTo(60));
+        expect(longDish.length, greaterThanOrEqualTo(60));
+        expect(longNote.length, 120);
+        tester.platformDispatcher.textScaleFactorTestValue = 2;
+        addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+
+        final big = _rice.copyWith(name: longDish, priceCents: 123400);
+        final other = _soup.copyWith(name: '$longDish 2');
+        final checkout = _Checkout(tester)
+          ..menu = [big, other.copyWith(available: !soldOut)]
+          ..fill = [for (var i = 0; i < 12; i++) big, other];
+        await checkout.open(
+          stall: _stall.copyWith(name: longStall),
+          size: const Size(360, 800),
+        );
+        expect(tester.takeException(), isNull);
+
+        final list = find.descendant(
+          of: find.byType(CartScreen),
+          matching: find.byType(Scrollable),
+        );
+        await tester.scrollUntilVisible(
+          find.byType(TextField),
+          300,
+          scrollable: list.first,
+        );
+        expect(tester.takeException(), isNull);
+        await tester.enterText(find.byType(TextField), longNote);
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+        expect(checkout.container.read(cartControllerProvider).note, longNote);
+        FocusManager.instance.primaryFocus?.unfocus();
+        await tester.pumpAndSettle();
+
+        for (var i = 0; i < 2; i++) {
+          for (var j = 0; j < 8; j++) {
+            await tester.drag(list.first, Offset(0, i == 0 ? -400 : 400));
+            await tester.pumpAndSettle();
+            expect(tester.takeException(), isNull);
+          }
+        }
+        expect(checkout.button.onPressed, soldOut ? isNull : isNotNull);
+      });
+    }
   });
 
   for (final mode in [ThemeMode.light, ThemeMode.dark]) {

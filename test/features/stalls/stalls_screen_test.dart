@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -6,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:qgo/core/theme/app_theme.dart';
 import 'package:qgo/core/utils/clock.dart';
 import 'package:qgo/core/utils/clock_time.dart';
+import 'package:qgo/core/widgets/reconnecting_banner.dart';
 import 'package:qgo/features/auth/presentation/auth_providers.dart';
 import 'package:qgo/features/slots/domain/slot.dart';
 import 'package:qgo/features/slots/presentation/slot_providers.dart';
@@ -54,12 +56,13 @@ Widget _app(
   Stream<List<Stall>> stalls, {
   ThemeMode mode = ThemeMode.light,
   List<Slot> slots = const [],
+  Stream<List<Slot>>? slotStream,
 }) => ProviderScope(
   retry: (_, _) => null,
   overrides: [
     currentUserIdProvider.overrideWithValue('student-1'),
     stallsProvider.overrideWith((ref) => stalls),
-    todaySlotsProvider.overrideWith((ref) => Stream.value(slots)),
+    todaySlotsProvider.overrideWith((ref) => slotStream ?? Stream.value(slots)),
     clockProvider.overrideWith(
       (ref) => Stream.value(DateTime(2026, 12, 1, 12, 31)),
     ),
@@ -180,6 +183,101 @@ void main() {
 
     expect(find.textContaining('offline'), findsOneWidget);
     expect(find.text('Try again'), findsOneWidget);
+  });
+
+  group('dropped connection', () {
+    testWidgets('keeps the stalls under a Reconnecting banner', (tester) async {
+      final stalls = StreamController<List<Stall>>.broadcast();
+      addTearDown(stalls.close);
+      await tester.pumpWidget(_app(stalls.stream));
+      stalls.add([_open, _paused]);
+      await tester.pump();
+      expect(find.byType(ReconnectingBanner), findsNothing);
+
+      stalls.addError(const SocketException('offline'));
+      await tester.pump();
+
+      expect(find.byType(ReconnectingBanner), findsOneWidget);
+      expect(find.text('Reconnecting…'), findsOneWidget);
+      expect(find.text('Noodle Bar'), findsOneWidget);
+      expect(find.text('Krapow & Rice'), findsOneWidget);
+      expect(find.text('Try again'), findsNothing);
+      expect(
+        tester.getTopLeft(find.byType(ReconnectingBanner)).dy,
+        lessThan(tester.getTopLeft(find.text('Noodle Bar')).dy),
+      );
+
+      stalls.add([_open]);
+      await tester.pump();
+      expect(find.byType(ReconnectingBanner), findsNothing);
+    });
+
+    testWidgets('a dropped slots stream also shows the banner', (tester) async {
+      final slots = StreamController<List<Slot>>.broadcast();
+      addTearDown(slots.close);
+      await tester.pumpWidget(
+        _app(Stream.value([_open]), slotStream: slots.stream),
+      );
+      slots.add([_slot('a', 13, 0)]);
+      await tester.pump();
+      expect(find.text('Earliest pickup 13:00'), findsOneWidget);
+
+      slots.addError(const SocketException('offline'));
+      await tester.pump();
+
+      expect(find.byType(ReconnectingBanner), findsOneWidget);
+      expect(find.text('Earliest pickup 13:00'), findsOneWidget);
+    });
+
+    testWidgets('an error before any data keeps the error state', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        _app(Stream.error(const SocketException('offline'))),
+      );
+      await tester.pump();
+
+      expect(find.byType(ReconnectingBanner), findsNothing);
+      expect(find.text('Try again'), findsOneWidget);
+    });
+  });
+
+  testWidgets('long names and 2× text fit 360×800 without overflowing', (
+    tester,
+  ) async {
+    tester.view
+      ..physicalSize = const Size(360, 800)
+      ..devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    const longName =
+        'Grandma Somchai’s Original Boat Noodles & Crispy Pork Kitchen';
+    const longDescription =
+        'Slow-simmered broth, hand-pulled noodles, crispy pork belly and '
+        'a secret chilli paste from the family recipe book.';
+    expect(longName.length, greaterThanOrEqualTo(60));
+
+    await tester.pumpWidget(
+      _app(
+        Stream.value([
+          _open.copyWith(name: longName, description: longDescription),
+          _paused.copyWith(name: longName),
+          _closed.copyWith(name: longName),
+          _booked.copyWith(name: longName),
+        ]),
+        slots: [_slot('d', 12, 50, booked: 8)],
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+
+    for (var i = 0; i < 10; i++) {
+      await tester.drag(find.byType(Scrollable).first, const Offset(0, -400));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+    }
+    expect(find.text('Full today'), findsOneWidget);
   });
 
   testWidgets('meets accessibility guidelines in light and dark mode', (

@@ -20,6 +20,7 @@ import '../../slots/presentation/widgets/slot_picker.dart';
 import '../../stalls/domain/stall_availability.dart';
 import '../../stalls/presentation/stall_providers.dart';
 import '../../stalls/presentation/widgets/availability.dart';
+import '../../../core/widgets/reconnecting_body.dart';
 import '../domain/cart.dart';
 import 'cart_providers.dart';
 import 'widgets/quantity_stepper.dart';
@@ -81,11 +82,14 @@ class _CartScreenState extends ConsumerState<CartScreen> {
     final cart = ref.watch(liveCartProvider);
     final controller = ref.read(cartControllerProvider.notifier);
     final now = ref.watch(clockProvider).value ?? DateTime.now();
-    final stall = ref
-        .watch(stallsProvider)
-        .value
+    final stallsValue = ref.watch(stallsProvider);
+    final stall = stallsValue.value
         ?.where((s) => s.id == cart.stallId)
         .firstOrNull;
+    final stallId = cart.stallId;
+    final menuValue = stallId == null
+        ? null
+        : ref.watch(stallMenuProvider(stallId));
     final slotsValue = ref.watch(todaySlotsProvider);
     final slots = slotsValue.value;
     final availability = stall == null
@@ -114,6 +118,10 @@ class _CartScreenState extends ConsumerState<CartScreen> {
 
     final blocked = _blockedReason(cart, availability, now);
     final theme = Theme.of(context);
+    final reconnecting =
+        slotsValue.isReconnecting ||
+        (menuValue?.isReconnecting ?? false) ||
+        stallsValue.isReconnecting;
 
     return Scaffold(
       appBar: AppBar(title: const Text('Your cart')),
@@ -131,106 +139,112 @@ class _CartScreenState extends ConsumerState<CartScreen> {
             : null,
         onPlace: slot == null ? null : () => _place(cart, slot),
       ),
-      body: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: kMaxContentWidth),
-          child: ListView(
-            padding: const EdgeInsets.symmetric(vertical: Gap.sm),
-            children: [
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: Gap.screen),
-                child: Text(
-                  'From ${cart.stallName ?? 'this stall'}',
-                  style: theme.textTheme.titleMedium,
-                ),
-              ),
-              if (blocked != null) ...[
-                const SizedBox(height: Gap.md),
+      body: ReconnectingBody(
+        reconnecting: reconnecting,
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: kMaxContentWidth),
+            child: ListView(
+              padding: const EdgeInsets.symmetric(vertical: Gap.sm),
+              children: [
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: Gap.screen),
-                  child: ErrorBanner(message: blocked),
-                ),
-              ],
-              const SizedBox(height: Gap.sm),
-              for (final line in cart.lines)
-                Dismissible(
-                  key: ValueKey('line-${line.item.id}'),
-                  direction: DismissDirection.endToStart,
-                  background: const _SwipeBackground(),
-                  onDismissed: (_) => _remove(line),
-                  child: _LineTile(
-                    line: line,
-                    onIncrement: () => controller.increment(line.item.id),
-                    onDecrement: () => line.quantity <= 1
-                        ? _remove(line)
-                        : controller.decrement(line.item.id),
-                    onRemove: () => _remove(line),
-                  ),
-                ),
-              const Divider(height: Gap.xl),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: Gap.screen),
-                child: Semantics(
-                  header: true,
                   child: Text(
-                    'Pickup time',
+                    'From ${cart.stallName ?? 'this stall'}',
                     style: theme.textTheme.titleMedium,
                   ),
                 ),
-              ),
-              const SizedBox(height: Gap.sm),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: Gap.screen),
-                child: slots == null
-                    ? _SlotsPlaceholder(
-                        error: slotsValue.error,
-                        onRetry: () => ref.invalidate(todaySlotsProvider),
-                      )
-                    : SlotPicker(
-                        slots: pickable,
-                        selected: slot,
-                        onSelected: (s) {
-                          controller.selectSlot(s.id);
-                          ref
-                              .read(placeOrderControllerProvider.notifier)
-                              .dismissError();
-                        },
-                      ),
-              ),
-              const SizedBox(height: Gap.xl),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: Gap.screen),
-                child: TextField(
-                  controller: _note,
-                  onChanged: controller.setNote,
-                  maxLength: kMaxNoteLength,
-                  minLines: 1,
-                  maxLines: 3,
-                  textCapitalization: TextCapitalization.sentences,
-                  decoration: const InputDecoration(
-                    labelText: 'Note for the stall (optional)',
-                    hintText: 'For example: no chilli',
-                    prefixIcon: Icon(Icons.edit_note_rounded),
+                if (blocked != null) ...[
+                  const SizedBox(height: Gap.md),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: Gap.screen),
+                    child: ErrorBanner(message: blocked),
+                  ),
+                ],
+                const SizedBox(height: Gap.sm),
+                for (final line in cart.lines)
+                  Dismissible(
+                    key: ValueKey('line-${line.item.id}'),
+                    direction: DismissDirection.endToStart,
+                    background: const _SwipeBackground(),
+                    onDismissed: (_) => _remove(line),
+                    child: _LineTile(
+                      line: line,
+                      onIncrement: () => controller.increment(line.item.id),
+                      onDecrement: () => line.quantity <= 1
+                          ? _remove(line)
+                          : controller.decrement(line.item.id),
+                      onRemove: () => _remove(line),
+                    ),
+                  ),
+                const Divider(height: Gap.xl),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: Gap.screen),
+                  child: Semantics(
+                    header: true,
+                    child: Text(
+                      'Pickup time',
+                      style: theme.textTheme.titleMedium,
+                    ),
                   ),
                 ),
-              ),
-              const SizedBox(height: Gap.sm),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: Gap.screen),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: Text('Total', style: theme.textTheme.titleMedium),
-                    ),
-                    Text(
-                      formatBaht(cart.totalCents),
-                      key: const Key('cart-total'),
-                      style: theme.textTheme.titleLarge,
-                    ),
-                  ],
+                const SizedBox(height: Gap.sm),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: Gap.screen),
+                  child: slots == null
+                      ? _SlotsPlaceholder(
+                          error: slotsValue.error,
+                          onRetry: () => ref.invalidate(todaySlotsProvider),
+                        )
+                      : SlotPicker(
+                          slots: pickable,
+                          selected: slot,
+                          onSelected: (s) {
+                            controller.selectSlot(s.id);
+                            ref
+                                .read(placeOrderControllerProvider.notifier)
+                                .dismissError();
+                          },
+                        ),
                 ),
-              ),
-            ],
+                const SizedBox(height: Gap.xl),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: Gap.screen),
+                  child: TextField(
+                    controller: _note,
+                    onChanged: controller.setNote,
+                    maxLength: kMaxNoteLength,
+                    minLines: 1,
+                    maxLines: 3,
+                    textCapitalization: TextCapitalization.sentences,
+                    decoration: const InputDecoration(
+                      labelText: 'Note for the stall (optional)',
+                      hintText: 'For example: no chilli',
+                      prefixIcon: Icon(Icons.edit_note_rounded),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: Gap.sm),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: Gap.screen),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          'Total',
+                          style: theme.textTheme.titleMedium,
+                        ),
+                      ),
+                      Text(
+                        formatBaht(cart.totalCents),
+                        key: const Key('cart-total'),
+                        style: theme.textTheme.titleLarge,
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ),
@@ -387,7 +401,7 @@ class _SlotsPlaceholder extends StatelessWidget {
           child: CircularProgressIndicator(strokeWidth: 2),
         ),
         SizedBox(width: Gap.md),
-        Text('Loading pickup times…'),
+        Expanded(child: Text('Loading pickup times…')),
       ],
     );
   }

@@ -15,6 +15,7 @@ import '../domain/stall_availability.dart';
 import 'stall_providers.dart';
 import 'widgets/availability.dart';
 import 'widgets/menu_item_tile.dart';
+import '../../../core/widgets/reconnecting_body.dart';
 
 /// A stall's menu, grouped by category, with the sticky cart bar.
 class StallMenuScreen extends ConsumerWidget {
@@ -28,7 +29,8 @@ class StallMenuScreen extends ConsumerWidget {
     final stall = stalls.value?.where((s) => s.id == stallId).firstOrNull;
     final menu = ref.watch(stallMenuProvider(stallId));
     final now = ref.watch(clockProvider).value ?? DateTime.now();
-    final slots = ref.watch(todaySlotsProvider).value;
+    final slotsValue = ref.watch(todaySlotsProvider);
+    final slots = slotsValue.value;
 
     if (stalls.hasValue && stall == null) {
       return Scaffold(
@@ -44,23 +46,29 @@ class StallMenuScreen extends ConsumerWidget {
     return Scaffold(
       appBar: AppBar(title: Text(stall?.name ?? 'Menu')),
       bottomNavigationBar: const CartBar(),
-      body: AsyncValueView<List<MenuItem>>(
-        value: menu,
-        onRetry: () => ref.invalidate(stallMenuProvider(stallId)),
-        loadingLabel: 'Loading menu',
-        isEmpty: (items) => items.isEmpty,
-        empty: const EmptyState(
-          icon: Icons.restaurant_menu_rounded,
-          title: 'No dishes yet',
-          message: 'This stall hasn’t added its menu.',
-        ),
-        data: (items) => _Menu(
-          stall: stall,
-          availability: stall == null
-              ? null
-              : availabilityOf(stall, now, slots: slots),
-          now: now,
-          sections: groupByCategory(items),
+      body: ReconnectingBody(
+        reconnecting:
+            menu.isReconnecting ||
+            stalls.isReconnecting ||
+            slotsValue.isReconnecting,
+        child: AsyncValueView<List<MenuItem>>(
+          value: menu,
+          onRetry: () => ref.invalidate(stallMenuProvider(stallId)),
+          loadingLabel: 'Loading menu',
+          isEmpty: (items) => items.isEmpty,
+          empty: const EmptyState(
+            icon: Icons.restaurant_menu_rounded,
+            title: 'No dishes yet',
+            message: 'This stall hasn’t added its menu.',
+          ),
+          data: (items) => _Menu(
+            stall: stall,
+            availability: stall == null
+                ? null
+                : availabilityOf(stall, now, slots: slots),
+            now: now,
+            sections: groupByCategory(items),
+          ),
         ),
       ),
     );
@@ -152,14 +160,20 @@ class _StatusHeader extends StatelessWidget {
         Gap.screen,
         Gap.sm,
       ),
-      child: Row(
-        children: [
-          AvailabilityChip(availability: availability),
-          const SizedBox(width: Gap.md),
-          Expanded(
-            child: AvailabilityDetail(availability: availability, now: now),
-          ),
-        ],
+      child: LayoutBuilder(
+        builder: (context, constraints) => Row(
+          children: [
+            // At most half the row, so large text wraps inside the chip.
+            ConstrainedBox(
+              constraints: BoxConstraints(maxWidth: constraints.maxWidth / 2),
+              child: AvailabilityChip(availability: availability),
+            ),
+            const SizedBox(width: Gap.md),
+            Expanded(
+              child: AvailabilityDetail(availability: availability, now: now),
+            ),
+          ],
+        ),
       ),
     );
     if (availability.canOrder) return header;

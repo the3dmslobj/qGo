@@ -1,9 +1,13 @@
+import 'dart:async';
+import 'dart:io';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:qgo/core/theme/app_theme.dart';
 import 'package:qgo/core/utils/clock.dart';
 import 'package:qgo/core/utils/clock_time.dart';
+import 'package:qgo/core/widgets/reconnecting_banner.dart';
 import 'package:qgo/features/auth/presentation/auth_providers.dart';
 import 'package:qgo/features/cart/presentation/cart_providers.dart';
 import 'package:qgo/features/slots/domain/slot.dart';
@@ -60,25 +64,27 @@ const _boatNoodles = MenuItem(
   priceCents: 4000,
 );
 
-Widget _app({Stall stall = _chicken}) => ProviderScope(
-  retry: (_, _) => null,
-  overrides: [
-    currentUserIdProvider.overrideWithValue('student-1'),
-    clockProvider.overrideWith(
-      (ref) => Stream.value(DateTime(2026, 12, 1, 12, 0)),
-    ),
-    stallsProvider.overrideWith((ref) => Stream.value([stall, _noodles])),
-    // No slots yet: availability falls back to the stall's settings.
-    todaySlotsProvider.overrideWith((ref) => Stream.value(<Slot>[])),
-    stallMenuProvider('chicken').overrideWith((ref) => Stream.value(_menu)),
-    stallMenuProvider('noodles')
-        .overrideWith((ref) => Stream.value([_boatNoodles])),
-  ],
-  child: MaterialApp(
-    theme: AppTheme.light,
-    home: StallMenuScreen(stallId: stall.id),
-  ),
-);
+Widget _app({Stall stall = _chicken, Stream<List<MenuItem>>? menu}) =>
+    ProviderScope(
+      retry: (_, _) => null,
+      overrides: [
+        currentUserIdProvider.overrideWithValue('student-1'),
+        clockProvider.overrideWith(
+          (ref) => Stream.value(DateTime(2026, 12, 1, 12, 0)),
+        ),
+        stallsProvider.overrideWith((ref) => Stream.value([stall, _noodles])),
+        // No slots yet: availability falls back to the stall's settings.
+        todaySlotsProvider.overrideWith((ref) => Stream.value(<Slot>[])),
+        stallMenuProvider('chicken')
+            .overrideWith((ref) => menu ?? Stream.value(_menu)),
+        stallMenuProvider('noodles')
+            .overrideWith((ref) => Stream.value([_boatNoodles])),
+      ],
+      child: MaterialApp(
+        theme: AppTheme.light,
+        home: StallMenuScreen(stallId: stall.id),
+      ),
+    );
 
 ProviderContainer _container(WidgetTester tester) =>
     ProviderScope.containerOf(tester.element(find.byType(StallMenuScreen)));
@@ -166,6 +172,96 @@ void main() {
       expect(cart.lines.single.item.id, 'rice');
     });
   });
+
+  testWidgets('a dropped connection keeps the menu under a Reconnecting '
+      'banner', (tester) async {
+    final menu = StreamController<List<MenuItem>>.broadcast();
+    addTearDown(menu.close);
+    await tester.pumpWidget(_app(menu: menu.stream));
+    menu.add(_menu);
+    await tester.pump();
+    expect(find.byType(ReconnectingBanner), findsNothing);
+
+    menu.addError(const SocketException('offline'));
+    await tester.pump();
+
+    expect(find.byType(ReconnectingBanner), findsOneWidget);
+    expect(find.text('Reconnecting…'), findsOneWidget);
+    expect(find.text('Khao Man Gai'), findsOneWidget);
+    expect(find.byTooltip('Add Khao Man Gai'), findsOneWidget);
+    expect(find.text('Try again'), findsNothing);
+    expect(
+      tester.getTopLeft(find.byType(ReconnectingBanner)).dy,
+      lessThan(tester.getTopLeft(find.text('Rice')).dy),
+    );
+
+    menu.add(_menu);
+    await tester.pump();
+    expect(find.byType(ReconnectingBanner), findsNothing);
+  });
+
+  testWidgets('an error before the menu loads keeps the error state', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      _app(menu: Stream.error(const SocketException('offline'))),
+    );
+    await tester.pump();
+
+    expect(find.byType(ReconnectingBanner), findsNothing);
+    expect(find.text('Try again'), findsOneWidget);
+  });
+
+  for (final paused in [false, true]) {
+    testWidgets('long names and 2× text fit 360×800 '
+        '(${paused ? 'paused' : 'open'})', (tester) async {
+      tester.view
+        ..physicalSize = const Size(360, 800)
+        ..devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      tester.platformDispatcher.textScaleFactorTestValue = 2;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      const longStall =
+          'Grandma Somchai’s Original Boat Noodles & Crispy Pork Kitchen';
+      const longDish =
+          'Extra Large Spicy Tom Yum Boat Noodles With Pork Balls And Egg';
+      expect(longStall.length, greaterThanOrEqualTo(60));
+      expect(longDish.length, greaterThanOrEqualTo(60));
+      final menu = [
+        for (final (i, item) in _menu.indexed)
+          item.copyWith(
+            name: '$longDish $i',
+            description:
+                'Slow-simmered broth, hand-pulled noodles, crispy pork '
+                'belly and a secret chilli paste.',
+            category: 'Noodles, Soups and Other Long Category Names',
+          ),
+      ];
+
+      await tester.pumpWidget(
+        _app(
+          stall: _chicken.copyWith(name: longStall, paused: paused),
+          menu: Stream.value(menu),
+        ),
+      );
+      await tester.pump();
+      // Two dishes in the cart: steppers and the cart bar show too.
+      final cart = _container(tester).read(cartControllerProvider.notifier);
+      for (var i = 0; i < 12; i++) {
+        cart.add(menu.first, stallName: longStall);
+      }
+      cart.add(menu.last, stallName: longStall);
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      expect(find.byKey(const Key('cart-bar')), findsOneWidget);
+
+      for (var i = 0; i < 8; i++) {
+        await tester.drag(find.byType(Scrollable).first, const Offset(0, -400));
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+      }
+    });
+  }
 
   testWidgets('meets tap target and contrast guidelines', (tester) async {
     final handle = tester.ensureSemantics();
