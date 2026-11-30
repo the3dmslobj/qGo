@@ -31,6 +31,11 @@ class ProfileRepository {
       .update({'display_name': name.trim()})
       .eq('id', uid);
 
+  /// Saves (or with null, clears) this device's push token. Only
+  /// `display_name` and `fcm_token` are writable by the user.
+  Future<void> updateFcmToken(String uid, String? token) =>
+      _client.from('profiles').update({'fcm_token': token}).eq('id', uid);
+
   Future<String?> stallName(String stallId) async {
     final row = await _client
         .from('stalls')

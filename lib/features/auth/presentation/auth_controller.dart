@@ -1,5 +1,6 @@
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
+import '../../../core/push/push_providers.dart';
 import '../data/auth_repository.dart';
 import '../data/profile_repository.dart';
 
@@ -45,6 +46,8 @@ class AuthController extends _$AuthController {
   });
 
   Future<void> signOut() => _run(() async {
+    // While still signed in: stop this device getting this account's pushes.
+    await ref.read(pushSyncProvider.notifier).unregister();
     await _repo.signOut();
     return true;
   });

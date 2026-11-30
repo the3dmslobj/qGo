@@ -39,7 +39,7 @@ final class AuthControllerProvider
   AuthController create() => AuthController();
 }
 
-String _$authControllerHash() => r'922d10584b75a16cf0e78068a80cb5f1dee14cbf';
+String _$authControllerHash() => r'bd8a3df3262001a3673f123f1cd815abbca62def';
 
 /// Holds the in-flight state of auth actions (loading / error) for the UI.
 /// Navigation is never done here: the router reacts to the session itself.

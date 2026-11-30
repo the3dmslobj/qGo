@@ -5,6 +5,8 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'app.dart';
 import 'core/config/env.dart';
+import 'core/push/push_messaging.dart';
+import 'core/push/push_providers.dart';
 import 'core/theme/app_theme.dart';
 import 'core/theme/theme_mode_controller.dart';
 import 'core/widgets/state_views.dart';
@@ -22,10 +24,15 @@ Future<void> main() async {
     url: Env.supabaseUrl,
     publishableKey: Env.supabasePublishableKey,
   );
+  // Null when Firebase isn't set up: push is off, everything else works.
+  final push = await initPush();
 
   runApp(
     ProviderScope(
-      overrides: [sharedPreferencesProvider.overrideWithValue(prefs)],
+      overrides: [
+        sharedPreferencesProvider.overrideWithValue(prefs),
+        pushMessagingProvider.overrideWithValue(push),
+      ],
       child: const QgoApp(),
     ),
   );
