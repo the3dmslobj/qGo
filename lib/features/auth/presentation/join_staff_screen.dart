@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -31,7 +33,11 @@ class _JoinStaffScreenState extends ConsumerState<JoinStaffScreen> {
   Future<void> _submit() async {
     FocusScope.of(context).unfocus();
     if (!_formKey.currentState!.validate()) return;
-    await ref.read(authControllerProvider.notifier).joinStall(_code.text);
+    final joined = await ref
+        .read(authControllerProvider.notifier)
+        .joinStall(_code.text);
+    // A light tap as the app switches to the staff board.
+    if (joined) unawaited(HapticFeedback.lightImpact());
   }
 
   @override
@@ -82,6 +88,9 @@ class _JoinStaffScreenState extends ConsumerState<JoinStaffScreen> {
                       ),
                       decoration: const InputDecoration(
                         labelText: 'Invite code',
+                        // Error messages wrap instead of being cut off with
+                        // large text.
+                        errorMaxLines: 6,
                         hintText: 'ABCDE12345',
                         prefixIcon: Icon(Icons.key_rounded),
                       ),

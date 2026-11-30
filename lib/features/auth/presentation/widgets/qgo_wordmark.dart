@@ -1,6 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 
 /// "qGo" wordmark: lowercase q, bold G in the brand colour.
+///
+/// A logo, so it keeps its [size] at any system text size (logotypes are
+/// exempt from text resizing); it's already large.
 class QgoWordmark extends StatelessWidget {
   const QgoWordmark({super.key, this.size = 40});
 
@@ -21,8 +24,16 @@ class QgoWordmark extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Text('q', style: style.copyWith(color: scheme.onSurface)),
-          Text('Go', style: style.copyWith(color: scheme.primary)),
+          Text(
+            'q',
+            textScaler: TextScaler.noScaling,
+            style: style.copyWith(color: scheme.onSurface),
+          ),
+          Text(
+            'Go',
+            textScaler: TextScaler.noScaling,
+            style: style.copyWith(color: scheme.primary),
+          ),
         ],
       ),
     );

@@ -85,7 +85,12 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       const SizedBox(height: Gap.xl),
-                      const Center(child: QgoWordmark(size: 56)),
+                      Center(
+                        child: Semantics(
+                          header: true,
+                          child: const QgoWordmark(size: 56),
+                        ),
+                      ),
                       const SizedBox(height: Gap.md),
                       Text(
                         'Order ahead. Know exactly when it’s ready.',
@@ -137,6 +142,9 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
                           autofillHints: const [AutofillHints.name],
                           decoration: const InputDecoration(
                             labelText: 'Your name',
+                            // Error messages wrap instead of being cut off
+                            // with large text.
+                            errorMaxLines: 6,
                             prefixIcon: Icon(Icons.badge_outlined),
                           ),
                           validator: Validators.displayName,
@@ -153,6 +161,7 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
                         autofillHints: const [AutofillHints.email],
                         decoration: const InputDecoration(
                           labelText: 'University email',
+                          errorMaxLines: 6,
                           prefixIcon: Icon(Icons.alternate_email_rounded),
                         ),
                         validator: Validators.email,
@@ -173,6 +182,8 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
                         decoration: InputDecoration(
                           labelText: 'Password',
                           helperText: isSignUp ? 'At least 8 characters' : null,
+                          helperMaxLines: 2,
+                          errorMaxLines: 6,
                           prefixIcon: const Icon(Icons.lock_outline_rounded),
                           suffixIcon: IconButton(
                             tooltip: _obscure
@@ -197,11 +208,13 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
                       FilledButton(
                         onPressed: busy ? null : _submitEmail,
                         child: busy
-                            ? const SizedBox.square(
+                            ? SizedBox.square(
                                 dimension: 22,
                                 child: CircularProgressIndicator(
                                   strokeWidth: 2.5,
-                                  semanticsLabel: 'Signing in',
+                                  semanticsLabel: isSignUp
+                                      ? 'Creating account'
+                                      : 'Signing in',
                                 ),
                               )
                             : Text(isSignUp ? 'Create account' : 'Sign in'),
@@ -236,9 +249,15 @@ class _OrDivider extends StatelessWidget {
     return Row(
       children: [
         const Expanded(child: Divider()),
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: Gap.md),
-          child: Text('or use email', style: TextStyle(color: color)),
+        Flexible(
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: Gap.md),
+            child: Text(
+              'or use email',
+              textAlign: TextAlign.center,
+              style: TextStyle(color: color),
+            ),
+          ),
         ),
         const Expanded(child: Divider()),
       ],
