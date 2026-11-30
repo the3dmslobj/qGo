@@ -3,9 +3,9 @@
 //
 //   flutter test tool/screenshots
 //
-// Not part of the normal `flutter test` run (which only scans test/). Real
-// Roboto and Material Icons fonts are loaded from the Flutter SDK cache so
-// the text isn't drawn with the test font.
+// Not part of the normal `flutter test` run (which only scans test/). The
+// app's bundled fonts (Plus Jakarta Sans and Phosphor icons, assets/fonts)
+// are loaded so the text isn't drawn with the test font.
 import 'dart:io';
 import 'dart:ui' as ui;
 
@@ -18,6 +18,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:qgo/core/router/routes.dart';
+import 'package:qgo/core/theme/app_icons.dart';
 import 'package:qgo/core/theme/app_theme.dart';
 import 'package:qgo/core/utils/clock.dart';
 import 'package:qgo/core/utils/clock_time.dart';
@@ -481,18 +482,22 @@ class _StatusBar extends StatelessWidget {
                 Text(
                   label,
                   style: TextStyle(
-                    fontFamily: 'Roboto',
+                    fontFamily: kFontFamily,
                     fontSize: 13,
                     fontWeight: FontWeight.w500,
                     color: color,
                   ),
                 ),
                 const Spacer(),
-                Icon(Icons.signal_cellular_alt_rounded, size: 15, color: color),
+                Icon(
+                  PhosphorIconsRegular.cellSignalFull,
+                  size: 15,
+                  color: color,
+                ),
                 const SizedBox(width: 4),
-                Icon(Icons.wifi_rounded, size: 15, color: color),
+                Icon(PhosphorIconsRegular.wifiHigh, size: 15, color: color),
                 const SizedBox(width: 4),
-                Icon(Icons.battery_5_bar_rounded, size: 15, color: color),
+                Icon(PhosphorIconsRegular.batteryHigh, size: 15, color: color),
               ],
             ),
           ),
@@ -502,7 +507,8 @@ class _StatusBar extends StatelessWidget {
   }
 }
 
-/// Families tried, in order, for characters Roboto lacks (the baht sign).
+/// Families tried, in order, for characters the app font lacks (the baht
+/// sign).
 const _fallbackFamilies = ['QgoFallback'];
 
 TextStyle? _withFallbackStyle(TextStyle? style) =>
@@ -519,7 +525,8 @@ WidgetStateProperty<TextStyle?>? _withFallbackProperty(
 ButtonStyle? _withFallbackButton(ButtonStyle? style) =>
     style?.copyWith(textStyle: _withFallbackProperty(style.textStyle));
 
-/// [theme] with a fallback font on its text styles. Roboto has no "฿", and
+/// [theme] with a fallback font on its text styles. Plus Jakarta Sans has no
+/// "฿", and
 /// tests have no system font fallback, so prices would show a missing-glyph
 /// box otherwise.
 ThemeData _withFallback(ThemeData theme) => theme.copyWith(
@@ -650,52 +657,22 @@ Future<void> _shoot(
 // Fonts
 // ---------------------------------------------------------------------------
 
-/// The Flutter SDK's `bin/cache/artifacts/material_fonts` folder.
-Directory _materialFonts() {
-  final candidates = <Directory>[
-    if (Platform.environment['FLUTTER_ROOT'] case final root?)
-      Directory('$root/bin/cache/artifacts/material_fonts'),
-  ];
-  // flutter_tester lives under <sdk>/bin/cache/artifacts/engine/<platform>/.
-  var dir = File(Platform.resolvedExecutable).parent;
-  for (var i = 0; i < 6; i++) {
-    candidates.add(Directory('${dir.path}/material_fonts'));
-    candidates.add(Directory('${dir.path}/artifacts/material_fonts'));
-    dir = dir.parent;
-  }
-  return candidates.firstWhere(
-    (d) => File('${d.path}/Roboto-Regular.ttf').existsSync(),
-    orElse: () => throw StateError(
-      'Could not find the Flutter SDK material_fonts folder; '
-      'run `flutter precache` or set FLUTTER_ROOT.',
-    ),
-  );
-}
-
 Future<void> _loadFonts() async {
-  final dir = _materialFonts().path;
-  Future<ByteData> read(String file) async =>
-      ByteData.sublistView(File('$dir/$file').readAsBytesSync());
+  ByteData read(String file) =>
+      ByteData.sublistView(File('assets/fonts/$file').readAsBytesSync());
 
-  final roboto = FontLoader('Roboto');
-  for (final weight in [
-    'Thin',
-    'Light',
-    'Regular',
-    'Medium',
-    'Bold',
-    'Black',
-    'Italic',
-    'MediumItalic',
-    'BoldItalic',
-  ]) {
-    roboto.addFont(read('Roboto-$weight.ttf'));
+  final jakarta = FontLoader(kFontFamily);
+  for (final weight in ['Regular', 'Medium', 'SemiBold', 'Bold', 'ExtraBold']) {
+    jakarta.addFont(Future.value(read('PlusJakartaSans-$weight.ttf')));
   }
-  await roboto.load();
+  await jakarta.load();
 
-  final icons = FontLoader('MaterialIcons')
-    ..addFont(read('MaterialIcons-Regular.otf'));
-  await icons.load();
+  for (final (family, file) in [
+    ('PhosphorRegular', 'Phosphor-Regular.ttf'),
+    ('PhosphorFill', 'Phosphor-Fill.ttf'),
+  ]) {
+    await (FontLoader(family)..addFont(Future.value(read(file)))).load();
+  }
 
   final fallback = _fallbackFonts();
   if (fallback.isEmpty) {
