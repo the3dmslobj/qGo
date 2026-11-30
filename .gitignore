@@ -61,3 +61,6 @@ supabase/functions/.env
 *.keystore
 *.jks
 key.properties
+
+# Editor extension connection files (contain local auth tokens)
+.vscode/codelapse-connection.json
