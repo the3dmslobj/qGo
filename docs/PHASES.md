@@ -12,8 +12,8 @@ phase starts. Your manual setup steps for each phase are in
 | [3](#phase-3--slots-ordering-and-security) | Slots, ordering in one safe step, security rules, seed data | ✅ Done |
 | [4](#phase-4--staff-order-board) | Staff order board (live) | ✅ Done |
 | [5](#phase-5--live-tracker-qr-and-push-notifications) | Live tracker, QR code, push notifications | ✅ Done |
-| [6](#phase-6--handover-late-pickup-and-polish) | QR handover, late pickup, edge cases, polish | ⏳ Next |
-| [7](#phase-7-optional--promptpay-and-truemoney) | PromptPay / TrueMoney payments | Optional |
+| [6](#phase-6--handover-late-pickup-and-polish) | QR handover, late pickup, edge cases, polish | ✅ Done |
+| [7](#phase-7-optional--promptpay-and-truemoney) | PromptPay / TrueMoney payments | Optional · next |
 
 **Rules that apply to every phase**
 
@@ -496,7 +496,7 @@ students can never take the same last place.
 
 ## Phase 6 · Handover, late pickup and polish
 
-**Status:** ⏳ Next.
+**Status:** ✅ Done.
 
 **Goal:** the full loop works, and the rough edges are gone.
 
@@ -533,6 +533,58 @@ students can never take the same last place.
 - Consistent motion, haptics on key actions, an app icon and splash screen.
 - Portfolio screenshots in light and dark mode.
 
+### Built
+- **`collect_order()`** (migration `20261204000001_handover_late.sql`):
+  staff-only. Finds the order by QR token, or by today's order number at the
+  staff member's stall (`#` and case ignored), and marks it collected.
+  Raises stable codes (`other_stall`, `already_collected`, `not_ready`, …)
+  with the order number in `detail`, so the app can say "#A042 isn’t ready
+  yet". `set_order_status()` now refuses a no-show until 15 minutes after
+  `ready_at` (`not_late_yet`).
+- **Scan screen** (`/staff/board/scan`, from the board's Scan action):
+  camera scanner that ignores repeat reads of the same code for 3 seconds,
+  a clear result line that resets after 4 seconds, and a typed order-number
+  fallback that takes over when the camera is denied or fails.
+- **Late pickup:** worked out in the app from `ready_at`
+  (`lib/features/orders/domain/late_pickup.dart`). A red **Late** chip on
+  board cards, the staff detail screen, the student tracker and history;
+  **No-show** appears only once an order is late.
+- **Student cancel:** a cancel button on the tracker while the order is
+  "placed", with a confirm step; the slot place is given back.
+- **Edge cases:**
+  - A dropped live connection keeps the last data on screen under a
+    "Reconnecting…" banner (`ReconnectingBody`), then recovers by itself.
+  - Retries reuse the same client order id, so a double tap or a retry
+    after a timeout never creates a second order.
+  - An expired session reads as "Your session expired. Please sign in
+    again." instead of a raw error.
+  - Pausing, selling out and closing time during checkout show the
+    server's reason and keep the cart.
+  - Empty canteen and empty order history have their own empty states.
+- **Accessibility and large text:** every screen checked at 2× text on a
+  360-wide phone, light and dark. Overflows fixed (banners, scan row,
+  detail rows, slot chips, board tabs, cart bar, stall card); errors wrap
+  instead of ending in "…"; headings, reading order and live regions
+  checked; the wordmark keeps its size.
+- **Motion and haptics:** the new-order flash respects reduced motion;
+  haptics on board actions, new orders, a successful join, and each scan
+  result.
+- **App icon and splash** (`assets/icon`, drawn by
+  `tool/icon/render_icon_test.dart`), light and dark splash.
+- **Screenshots** in light and dark (`docs/screenshots`, regenerated with
+  `flutter test tool/screenshots`).
+
+### Tests
+- **Flutter (441 passing in total):** late-pickup rules, handover and
+  cancel error copy, session expiry, the scan screen (success, each
+  failure, duplicate reads, typed fallback, camera denied), no-show,
+  cancel on the tracker, reconnecting states, reduced motion and haptics,
+  plus `test/a11y`: every screen at 2× text in light and dark with
+  overflow, tap-target, label and contrast checks, and semantics checks.
+- **Database (116 checks):** `collect_order()` by QR and by number, other
+  stall, wrong state, not staff, and the 15-minute no-show rule.
+- **Edge Function:** 51 Deno tests, unchanged.
+
 ### Review checklist
 - [ ] Full loop: order → staff prepare → ready push → scan QR → collected.
 - [ ] A late order gets flagged, and no-show works.
@@ -543,7 +595,7 @@ students can never take the same last place.
 
 ## Phase 7 (optional) · PromptPay and TrueMoney
 
-**Status:** Optional. Decide after Phase 6.
+**Status:** Optional · next. Phases 1–6 are done.
 
 **Goal:** pay in the app, in **test mode**, using
 [Opn Payments (Omise)](https://docs.omise.co/payment-methods/thailand).

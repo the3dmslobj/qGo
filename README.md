@@ -70,5 +70,5 @@ Details, scope and review checklists: **[docs/PHASES.md](docs/PHASES.md)**.
 - [x] **3.** Slots, transactional ordering, RLS, seed
 - [x] **4.** Staff board (real-time)
 - [x] **5.** Live tracker, QR, push notifications
-- [ ] **6.** QR handover, late pickup, edge cases, polish
+- [x] **6.** QR handover, late pickup, edge cases, polish
 - [ ] **7.** *(optional)* PromptPay / TrueMoney via Opn, test mode
