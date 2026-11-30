@@ -34,6 +34,34 @@ dev_dependencies:
   json_serializable: ^6.15.2
   riverpod_generator: ^4.0.10
   mocktail: ^1.0.5
+  flutter_launcher_icons: ^0.14.4
+  flutter_native_splash: ^2.4.8
 
 flutter:
   uses-material-design: true
+
+# App icon. Source PNGs are drawn by `flutter test tool/icon`; regenerate the
+# platform icons with `dart run flutter_launcher_icons`.
+flutter_launcher_icons:
+  android: true
+  ios: true
+  image_path: assets/icon/icon.png
+  remove_alpha_ios: true
+  background_color_ios: "#3949AB"
+  min_sdk_android: 21
+  adaptive_icon_background: "#3949AB"
+  adaptive_icon_foreground: assets/icon/icon_foreground.png
+  # The foreground PNG already keeps the mark inside the safe zone.
+  adaptive_icon_foreground_inset: 0
+  adaptive_icon_monochrome: assets/icon/icon_foreground.png
+
+# Native launch screen. Regenerate with `dart run flutter_native_splash:create`.
+flutter_native_splash:
+  color: "#3949AB"
+  color_dark: "#1A237E"
+  image: assets/icon/splash_logo.png
+  android_12:
+    color: "#3949AB"
+    color_dark: "#1A237E"
+    image: assets/icon/splash_android12.png
+  web: false
