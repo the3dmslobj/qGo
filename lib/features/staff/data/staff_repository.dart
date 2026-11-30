@@ -1,6 +1,7 @@
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../../core/errors/app_exception.dart';
 import '../../../core/supabase/supabase_providers.dart';
 import '../../orders/domain/order.dart';
 import '../../orders/domain/order_status.dart';
@@ -53,11 +54,17 @@ class StaffRepository {
   );
 
   /// Marks a dish sold out (or back in stock) for students straight away.
-  Future<void> setItemAvailable(String itemId, {required bool available}) =>
-      _client
-          .from('menu_items')
-          .update({'available': available})
-          .eq('id', itemId);
+  Future<void> setItemAvailable(
+    String itemId, {
+    required bool available,
+  }) async {
+    final rows = await _client
+        .from('menu_items')
+        .update({'available': available})
+        .eq('id', itemId)
+        .select('id');
+    _ensureUpdated(rows);
+  }
 
   /// Changes the stall's own settings. Only these three columns are writable.
   Future<void> updateStall(
@@ -65,14 +72,29 @@ class StaffRepository {
     bool? paused,
     int? prepMinutes,
     int? slotCapacity,
-  }) => _client
-      .from('stalls')
-      .update({
-        'paused': ?paused,
-        'prep_minutes': ?prepMinutes,
-        'slot_capacity': ?slotCapacity,
-      })
-      .eq('id', stallId);
+  }) async {
+    final rows = await _client
+        .from('stalls')
+        .update({
+          'paused': ?paused,
+          'prep_minutes': ?prepMinutes,
+          'slot_capacity': ?slotCapacity,
+        })
+        .eq('id', stallId)
+        .select('id');
+    _ensureUpdated(rows);
+  }
+}
+
+/// Row Level Security turns a forbidden update into "0 rows changed"
+/// rather than an error; surface that instead of pretending it saved.
+void _ensureUpdated(List<Map<String, dynamic>> rows) {
+  if (rows.isEmpty) {
+    throw const AppException(
+      'That change wasn’t saved. You can only edit your own stall.',
+      code: 'not_saved',
+    );
+  }
 }
 
 String _statusValue(OrderStatus status) =>
