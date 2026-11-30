@@ -1,0 +1,137 @@
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Instrument+Serif&family=Inter:wght@500;600&display=swap">
+<style>
+  .qm-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 28px; margin-top: 8px; }
+  .qm-col { display: grid; gap: 14px; justify-items: center; align-content: start; }
+  .qm-phone { width: 300px; height: 620px; border-radius: 44px; overflow: hidden; position: relative; box-shadow: 0 20px 50px rgba(0,0,0,.25), 0 0 0 10px #111; margin: 10px; font-family: "Plus Jakarta Sans", sans-serif; color: #0b0d12; background: #fff; }
+  .qm-sb { display: flex; justify-content: space-between; padding: 14px 26px 0; font: 600 13px Inter, sans-serif; }
+  .qm-note { max-width: 330px; font-size: 14px; line-height: 1.5; }
+  .qm-note h3 { margin: 0 0 4px; }
+  .qm-note p { margin: 0; color: var(--text-secondary); }
+
+  .qm-hero { height: 330px; position: relative; }
+  .qm-top { display:flex; justify-content: space-between; align-items:center; padding: 18px 22px 0; }
+  .qm-kicker { font-size: 11px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; opacity: .7; }
+  .qm-no { font: 400 22px "Instrument Serif", serif; }
+  .qm-big { padding: 34px 22px 0; }
+  .qm-big small { display:block; font-size: 12px; letter-spacing: 1.2px; text-transform: uppercase; opacity:.65; margin-bottom: 6px; }
+  .qm-big b { font: 400 64px/1 "Instrument Serif", serif; letter-spacing: -1px; font-weight: 400; }
+  .qm-big span { display:block; margin-top: 10px; font-size: 13px; opacity: .75; }
+  .qm-sheet { position: absolute; top: 300px; left: 0; right: 0; bottom: 0; background: #fff; border-radius: 26px 26px 0 0; padding: 22px 22px 0; }
+  .qm-tiles { display:grid; grid-template-columns: repeat(3,1fr); gap: 8px; margin-bottom: 18px; }
+  .qm-tile { background: #f3f4f7; border-radius: 14px; padding: 12px 10px; font-size: 10px; font-weight: 700; letter-spacing: .6px; text-transform: uppercase; }
+  .qm-tile i { display:grid; place-items:center; width: 22px; height: 22px; background:#0b0d12; color:#fff; border-radius: 6px; font-style: normal; font-size: 12px; margin-bottom: 14px; }
+  .qm-phone h4 { margin: 0 0 10px; font-size: 15px; }
+  .qm-line { display:flex; justify-content: space-between; font-size: 13px; padding: 9px 0; border-bottom: 1px solid #eef0f3; }
+  .qm-line em { font-style: normal; color: #6b7280; font-size: 11.5px; display:block; }
+  .qm-nav { position:absolute; bottom: 16px; left: 50%; transform: translateX(-50%); background:#fff; box-shadow: 0 8px 30px rgba(0,0,0,.14); border-radius: 999px; padding: 10px 20px; display:flex; gap: 26px; font-size: 16px; }
+  .qm-bar { display:flex; gap: 5px; margin-top: 18px; }
+  .qm-bar i { height: 4px; flex: 1; border-radius: 2px; background: currentColor; opacity: .25; }
+  .qm-bar i.on { opacity: 1; }
+
+  /* 1 — solid ink */
+  .ink .qm-hero { background: #0b0d12; color: #fff; }
+  /* 2 — light */
+  .light .qm-hero { background: #f3f4f7; color: #0b0d12; }
+  .light .qm-sheet { background: #fff; box-shadow: 0 -1px 0 #e7e9ee; }
+  .light .qm-pill { display:inline-flex; align-items:center; gap:6px; font-size: 12px; font-weight: 700; background:#fff; border-radius: 999px; padding: 6px 10px; margin-top: 14px; }
+  .light .qm-pill::before { content:""; width:8px; height:8px; border-radius:50%; background:#2b4cd8; }
+  /* 3 — solid colour */
+  .cobalt .qm-hero { background: #1f3fbf; color: #fff; }
+
+  .cobalt .qm-hero { background: #1f3fbf; color: #fff; }
+  .cobalt .qm-tile i { background: #1f3fbf; }
+  .forest .qm-hero { background: #0f5c45; color: #fff; }
+  .forest .qm-tile i { background: #0f5c45; }
+  .tomato .qm-hero { background: #d4471f; color: #fff; }
+  .tomato .qm-tile i { background: #d4471f; }
+  .plum .qm-hero { background: #3f2a6b; color: #fff; }
+  .plum .qm-tile i { background: #3f2a6b; }
+</style>
+
+<h2>Which colour is qGo?</h2>
+<p class="subtitle">Same screen, four flat colours. The colour also tints the action icons, buttons, the staff board's highlights and the app icon.</p>
+<div class="qm-row">
+  <div class="qm-col">
+    <div class="qm-phone cobalt">
+      <div class="qm-hero">
+        <div class="qm-sb" style="color:#fff"><span>12:31</span><span>●●● ▮</span></div>
+        <div class="qm-top"><span class="qm-kicker">Noodle Bar</span><span class="qm-no">#A042</span></div>
+        <div class="qm-big"><small>Preparing · ready at</small><b>12:42</b><span>11 min · show the QR at the counter</span>
+          <div class="qm-bar"><i class="on"></i><i class="on"></i><i></i><i></i></div></div>
+      </div>
+      <div class="qm-sheet">
+        <div class="qm-tiles"><div class="qm-tile"><i>⌗</i>Show QR</div><div class="qm-tile"><i>↻</i>Reorder</div><div class="qm-tile"><i>✕</i>Cancel</div></div>
+        <h4>Your order</h4>
+        <div class="qm-line"><span>2× Boat noodles<em>Less spicy</em></span><span>฿90</span></div>
+        <div class="qm-line"><span>1× Thai iced tea</span><span>฿30</span></div>
+        <div class="qm-line" style="border:0"><b>Pay at pickup</b><b>฿120</b></div>
+      </div>
+      <div class="qm-nav"><span>⌂</span><span>✱</span><span>◯</span></div>
+    </div>
+    <div class="qm-note"><h3>Cobalt <span style="font:500 12px monospace;color:var(--text-secondary)">#1f3fbf</span></h3><p>Calm, trustworthy, the most "premium app" of the four. Food apps rarely use it, so qGo stands out.</p></div>
+  </div>
+  <div class="qm-col">
+    <div class="qm-phone forest">
+      <div class="qm-hero">
+        <div class="qm-sb" style="color:#fff"><span>12:31</span><span>●●● ▮</span></div>
+        <div class="qm-top"><span class="qm-kicker">Noodle Bar</span><span class="qm-no">#A042</span></div>
+        <div class="qm-big"><small>Preparing · ready at</small><b>12:42</b><span>11 min · show the QR at the counter</span>
+          <div class="qm-bar"><i class="on"></i><i class="on"></i><i></i><i></i></div></div>
+      </div>
+      <div class="qm-sheet">
+        <div class="qm-tiles"><div class="qm-tile"><i>⌗</i>Show QR</div><div class="qm-tile"><i>↻</i>Reorder</div><div class="qm-tile"><i>✕</i>Cancel</div></div>
+        <h4>Your order</h4>
+        <div class="qm-line"><span>2× Boat noodles<em>Less spicy</em></span><span>฿90</span></div>
+        <div class="qm-line"><span>1× Thai iced tea</span><span>฿30</span></div>
+        <div class="qm-line" style="border:0"><b>Pay at pickup</b><b>฿120</b></div>
+      </div>
+      <div class="qm-nav"><span>⌂</span><span>✱</span><span>◯</span></div>
+    </div>
+    <div class="qm-note"><h3>Forest <span style="font:500 12px monospace;color:var(--text-secondary)">#0f5c45</span></h3><p>Deep green: fresh food and calm. Feels natural and grown-up, a little like a café brand.</p></div>
+  </div>
+  <div class="qm-col">
+    <div class="qm-phone tomato">
+      <div class="qm-hero">
+        <div class="qm-sb" style="color:#fff"><span>12:31</span><span>●●● ▮</span></div>
+        <div class="qm-top"><span class="qm-kicker">Noodle Bar</span><span class="qm-no">#A042</span></div>
+        <div class="qm-big"><small>Preparing · ready at</small><b>12:42</b><span>11 min · show the QR at the counter</span>
+          <div class="qm-bar"><i class="on"></i><i class="on"></i><i></i><i></i></div></div>
+      </div>
+      <div class="qm-sheet">
+        <div class="qm-tiles"><div class="qm-tile"><i>⌗</i>Show QR</div><div class="qm-tile"><i>↻</i>Reorder</div><div class="qm-tile"><i>✕</i>Cancel</div></div>
+        <h4>Your order</h4>
+        <div class="qm-line"><span>2× Boat noodles<em>Less spicy</em></span><span>฿90</span></div>
+        <div class="qm-line"><span>1× Thai iced tea</span><span>฿30</span></div>
+        <div class="qm-line" style="border:0"><b>Pay at pickup</b><b>฿120</b></div>
+      </div>
+      <div class="qm-nav"><span>⌂</span><span>✱</span><span>◯</span></div>
+    </div>
+    <div class="qm-note"><h3>Tomato <span style="font:500 12px monospace;color:var(--text-secondary)">#d4471f</span></h3><p>Warm red-orange: appetite and energy, the most "food" of the four. Louder, less calm.</p></div>
+  </div>
+  <div class="qm-col">
+    <div class="qm-phone plum">
+      <div class="qm-hero">
+        <div class="qm-sb" style="color:#fff"><span>12:31</span><span>●●● ▮</span></div>
+        <div class="qm-top"><span class="qm-kicker">Noodle Bar</span><span class="qm-no">#A042</span></div>
+        <div class="qm-big"><small>Preparing · ready at</small><b>12:42</b><span>11 min · show the QR at the counter</span>
+          <div class="qm-bar"><i class="on"></i><i class="on"></i><i></i><i></i></div></div>
+      </div>
+      <div class="qm-sheet">
+        <div class="qm-tiles"><div class="qm-tile"><i>⌗</i>Show QR</div><div class="qm-tile"><i>↻</i>Reorder</div><div class="qm-tile"><i>✕</i>Cancel</div></div>
+        <h4>Your order</h4>
+        <div class="qm-line"><span>2× Boat noodles<em>Less spicy</em></span><span>฿90</span></div>
+        <div class="qm-line"><span>1× Thai iced tea</span><span>฿30</span></div>
+        <div class="qm-line" style="border:0"><b>Pay at pickup</b><b>฿120</b></div>
+      </div>
+      <div class="qm-nav"><span>⌂</span><span>✱</span><span>◯</span></div>
+    </div>
+    <div class="qm-note"><h3>Plum <span style="font:500 12px monospace;color:var(--text-secondary)">#3f2a6b</span></h3><p>Deep violet: unusual and stylish, close to the original Midnight mood without the gradient.</p></div>
+  </div>
+</div>
+<h3 style="margin-top:28px">Pick one</h3>
+<div class="options">
+  <div class="option" data-choice="cobalt" onclick="toggleSelect(this)"><div class="letter">1</div><div class="content"><h3>Cobalt</h3><p>#1f3fbf</p></div></div>
+  <div class="option" data-choice="forest" onclick="toggleSelect(this)"><div class="letter">2</div><div class="content"><h3>Forest</h3><p>#0f5c45</p></div></div>
+  <div class="option" data-choice="tomato" onclick="toggleSelect(this)"><div class="letter">3</div><div class="content"><h3>Tomato</h3><p>#d4471f</p></div></div>
+  <div class="option" data-choice="plum" onclick="toggleSelect(this)"><div class="letter">4</div><div class="content"><h3>Plum</h3><p>#3f2a6b</p></div></div>
+</div>

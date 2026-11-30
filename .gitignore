@@ -67,3 +67,6 @@ key.properties
 
 # Vercel CLI project link
 .vercel
+
+# Brainstorming mockups (local only)
+.superpowers/

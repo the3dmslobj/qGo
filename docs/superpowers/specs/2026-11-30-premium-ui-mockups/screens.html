@@ -1,0 +1,132 @@
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Instrument+Serif&family=Inter:wght@500;600&display=swap">
+<style>
+  :root { --c: #1f3fbf; --ink: #0b0d12; --soft: #f3f4f7; --line: #eceef2; --mute: #6b7280; --ok: #12a150; --warn: #c27c0e; --bad: #d23c2a; }
+  .qs-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 28px; margin-top: 8px; }
+  .qs-col { display: grid; gap: 14px; justify-items: center; align-content: start; }
+  .qs-phone { width: 300px; height: 620px; border-radius: 44px; overflow: hidden; position: relative; box-shadow: 0 20px 50px rgba(0,0,0,.25), 0 0 0 10px #111; margin: 10px; font-family: "Plus Jakarta Sans", sans-serif; color: var(--ink); background: #fff; }
+  .qs-sb { display: flex; justify-content: space-between; padding: 14px 26px 0; font: 600 13px Inter, sans-serif; }
+  .qs-note { max-width: 330px; font-size: 14px; line-height: 1.5; }
+  .qs-note h3 { margin: 0 0 4px; }
+  .qs-note p { margin: 0; color: var(--text-secondary); }
+  .serif { font-family: "Instrument Serif", serif; font-weight: 400; }
+  .kick { font-size: 11px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; }
+  .qs-nav { position:absolute; bottom: 16px; left: 50%; transform: translateX(-50%); background:#fff; box-shadow: 0 8px 30px rgba(0,0,0,.14); border-radius: 999px; padding: 8px; display:flex; gap: 4px; font-size: 12px; font-weight: 700; }
+  .qs-nav span { padding: 8px 14px; border-radius: 999px; color: var(--mute); }
+  .qs-nav span.on { background: var(--c); color: #fff; }
+  .dot { display:inline-block; width: 7px; height: 7px; border-radius: 50%; margin-right: 6px; vertical-align: 1px; }
+
+  /* Home */
+  .home .top { background: var(--c); color: #fff; padding: 0 0 70px; }
+  .home .hi { padding: 22px 22px 0; }
+  .home .hi .serif { font-size: 40px; line-height: 1; display:block; margin-top: 6px; }
+  .home .live { margin: 16px 22px 0; background: rgba(255,255,255,.12); border-radius: 16px; padding: 12px 14px; display:flex; justify-content: space-between; align-items:center; font-size: 13px; }
+  .home .live b { font-size: 14px; }
+  .home .live .serif { font-size: 26px; }
+  .home .sheet { position:absolute; top: 230px; left:0; right:0; bottom:0; background:#fff; border-radius: 26px 26px 0 0; padding: 20px 18px 0; display:grid; gap: 10px; align-content:start; }
+  .home .stall { display:flex; gap: 12px; align-items:center; padding: 12px; background: var(--soft); border-radius: 18px; }
+  .home .ph { width: 52px; height: 52px; border-radius: 14px; background: #dfe3f4; display:grid; place-items:center; font-size: 22px; flex: none; }
+  .home .stall b { display:block; font-size: 14px; }
+  .home .stall span { font-size: 12px; color: var(--mute); }
+  .home .stall .r { margin-left:auto; text-align:right; font-size: 11.5px; font-weight: 700; white-space: nowrap; }
+  .home .stall .r em { display:block; font-style: normal; color: var(--mute); font-weight: 600; }
+
+  /* Cart */
+  .cart .hd { padding: 18px 22px 8px; display:flex; justify-content: space-between; align-items: baseline; }
+  .cart .hd .serif { font-size: 34px; }
+  .cart .item { display:flex; justify-content: space-between; align-items:center; padding: 12px 22px; border-bottom: 1px solid var(--line); font-size: 13.5px; }
+  .cart .item em { font-style: normal; display:block; color: var(--mute); font-size: 12px; }
+  .cart .step { display:flex; align-items:center; gap: 10px; background: var(--soft); border-radius: 999px; padding: 4px 6px; font-weight: 700; }
+  .cart .step i { width: 22px; height: 22px; border-radius: 50%; background:#fff; display:grid; place-items:center; font-style: normal; }
+  .cart .lbl { padding: 16px 22px 8px; }
+  .cart .slots { display:flex; gap: 8px; padding: 0 22px; overflow:hidden; }
+  .cart .slot { flex:none; border: 1px solid var(--line); border-radius: 14px; padding: 8px 10px; text-align:center; font-size: 13px; font-weight: 700; }
+  .cart .slot em { display:block; font-style: normal; font-size: 11px; color: var(--mute); font-weight: 600; }
+  .cart .slot.on { background: var(--c); color:#fff; border-color: var(--c); }
+  .cart .slot.on em { color: rgba(255,255,255,.8); }
+  .cart .slot.full { opacity: .4; }
+  .cart .pay { position:absolute; left: 16px; right: 16px; bottom: 22px; background: var(--ink); color:#fff; border-radius: 999px; padding: 16px 20px; display:flex; justify-content: space-between; font-weight: 700; font-size: 14px; }
+
+  /* Staff board */
+  .board { background: var(--soft); }
+  .board .top { background: var(--c); color:#fff; padding-bottom: 16px; }
+  .board .tt { padding: 18px 18px 0; display:flex; justify-content: space-between; align-items:center; }
+  .board .tt .serif { font-size: 28px; }
+  .board .scan { background:#fff; color: var(--c); border-radius: 999px; padding: 8px 12px; font-size: 12px; font-weight: 800; }
+  .board .tabs { display:flex; gap: 6px; padding: 14px 18px 0; }
+  .board .tab { font-size: 12px; font-weight: 700; padding: 7px 12px; border-radius: 999px; background: rgba(255,255,255,.14); }
+  .board .tab.on { background:#fff; color: var(--ink); }
+  .board .list { padding: 12px; display:grid; gap: 10px; }
+  .board .ord { background:#fff; border-radius: 20px; padding: 14px; }
+  .board .o1 { display:flex; justify-content: space-between; align-items: baseline; }
+  .board .o1 .serif { font-size: 30px; line-height: 1; }
+  .board .chip { font-size: 11px; font-weight: 800; padding: 4px 9px; border-radius: 999px; }
+  .board .late { background: #fde8e5; color: var(--bad); }
+  .board .new { background: #e7ecfb; color: var(--c); }
+  .board .meta { font-size: 12px; color: var(--mute); margin: 6px 0 10px; }
+  .board .act { background: var(--c); color:#fff; text-align:center; border-radius: 14px; padding: 13px; font-weight: 800; font-size: 14px; }
+</style>
+
+<h2>Does the look carry over to the rest of qGo?</h2>
+<p class="subtitle">Cobalt Midnight on three more screens. Colour for status (green = ready, amber = busy, red = late) is shown small, as dots and chips, so cobalt stays the main colour.</p>
+
+<div class="qs-row">
+  <div class="qs-col">
+    <div class="qs-phone home">
+      <div class="top">
+        <div class="qs-sb" style="color:#fff"><span>12:31</span><span>●●● ▮</span></div>
+        <div class="hi"><span class="kick" style="opacity:.7">Good afternoon</span><span class="serif">What's for lunch?</span></div>
+        <div class="live"><div><span class="kick" style="opacity:.7">#A042 · Noodle Bar</span><br><b>Being made</b></div><span class="serif">12:42</span></div>
+      </div>
+      <div class="sheet">
+        <div class="stall"><div class="ph">🍜</div><div><b>Noodle Bar</b><span>Boat noodles, tom yum</span></div><div class="r"><span class="dot" style="background:var(--ok)"></span>Quiet<em>from 12:50</em></div></div>
+        <div class="stall"><div class="ph">🍗</div><div><b>Khao Man Gai Corner</b><span>Hainanese chicken rice</span></div><div class="r"><span class="dot" style="background:var(--warn)"></span>Busy<em>from 13:00</em></div></div>
+        <div class="stall"><div class="ph">🥗</div><div><b>Som Tam Station</b><span>Papaya salad, sticky rice</span></div><div class="r"><span class="dot" style="background:var(--bad)"></span>Very busy<em>from 13:10</em></div></div>
+        <div class="stall" style="opacity:.55"><div class="ph">🥤</div><div><b>Smoothie Lab</b><span>Smoothies, iced coffee</span></div><div class="r">Closed<em>opens 13:00</em></div></div>
+      </div>
+      <div class="qs-nav"><span class="on">Stalls</span><span>Orders</span><span>Profile</span></div>
+    </div>
+    <div class="qs-note"><h3>Student home</h3><p>Cobalt top with a greeting and your live order; stalls on the white sheet with a small busy dot and earliest pickup.</p></div>
+  </div>
+
+  <div class="qs-col">
+    <div class="qs-phone cart">
+      <div class="qs-sb"><span>12:31</span><span>●●● ▮</span></div>
+      <div class="hd"><span class="serif">Your order</span><span class="kick" style="color:var(--mute)">Noodle Bar</span></div>
+      <div class="item"><span>Boat noodles<em>Less spicy · ฿45</em></span><span class="step"><i>−</i>2<i>+</i></span></div>
+      <div class="item"><span>Thai iced tea<em>฿30</em></span><span class="step"><i>−</i>1<i>+</i></span></div>
+      <div class="lbl kick" style="color:var(--mute)">Pickup time</div>
+      <div class="slots">
+        <div class="slot full">12:40<em>Full</em></div>
+        <div class="slot on">12:50<em>3 left</em></div>
+        <div class="slot">13:00<em>6 left</em></div>
+        <div class="slot">13:10<em>8 left</em></div>
+      </div>
+      <div class="lbl kick" style="color:var(--mute)">Payment</div>
+      <div style="padding:0 22px;font-size:13.5px;font-weight:600">Pay at pickup</div>
+      <div class="pay"><span>Place order · 12:50</span><span>฿120</span></div>
+    </div>
+    <div class="qs-note"><h3>Cart</h3><p>White and calm: serif title, pill quantity steppers, slot chips with the chosen one in cobalt, a black pill "Place order" bar.</p></div>
+  </div>
+
+  <div class="qs-col">
+    <div class="qs-phone board">
+      <div class="top">
+        <div class="qs-sb" style="color:#fff"><span>12:31</span><span>●●● ▮</span></div>
+        <div class="tt"><span class="serif">Noodle Bar</span><span class="scan">Scan QR</span></div>
+        <div class="tabs"><span class="tab on">New 2</span><span class="tab">Preparing 3</span><span class="tab">Ready 1</span></div>
+      </div>
+      <div class="list">
+        <div class="ord"><div class="o1"><span class="serif">#A047</span><span class="chip new">New</span></div><div class="meta">Ploy · pickup 12:50 · in 19 min</div><div style="font-size:13.5px;margin-bottom:10px">2× Boat noodles · <span style="color:var(--mute)">No chilli please</span></div><div class="act">Accept</div></div>
+        <div class="ord"><div class="o1"><span class="serif">#A039</span><span class="chip late">Late 17 min</span></div><div class="meta">Ken · ready since 12:14</div><div class="act" style="background:var(--ink)">Hand over</div></div>
+      </div>
+      <div class="qs-nav"><span class="on">Board</span><span>Menu</span><span>Capacity</span><span>Me</span></div>
+    </div>
+    <div class="qs-note"><h3>Staff board</h3><p>Cobalt header with the stall and Scan, white order cards with big serif numbers, big cobalt action buttons; "Late" in red so it jumps out.</p></div>
+  </div>
+</div>
+
+<h3 style="margin-top:28px">Status colour</h3>
+<div class="options">
+  <div class="option" data-choice="status-colour" onclick="toggleSelect(this)"><div class="letter">A</div><div class="content"><h3>Small status colours, as shown</h3><p>Green ready / quiet, amber busy, red late / cancelled; cobalt stays the main colour</p></div></div>
+  <div class="option" data-choice="status-mono" onclick="toggleSelect(this)"><div class="letter">B</div><div class="content"><h3>Cobalt and greys only</h3><p>No green, amber or red; status by label and weight like today</p></div></div>
+</div>
