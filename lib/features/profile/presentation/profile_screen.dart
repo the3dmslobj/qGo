@@ -3,9 +3,11 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/router/routes.dart';
+import '../../../core/theme/status_colors.dart';
 import '../../../core/theme/theme_mode_controller.dart';
 import '../../../core/theme/tokens.dart';
 import '../../../core/widgets/state_views.dart';
+import '../../../core/widgets/tone_chip.dart';
 import '../../auth/domain/profile.dart';
 import '../../auth/presentation/auth_controller.dart';
 import '../../auth/presentation/auth_providers.dart';
@@ -106,13 +108,16 @@ class _Header extends ConsumerWidget {
       padding: const EdgeInsets.symmetric(horizontal: Gap.screen),
       child: Row(
         children: [
-          CircleAvatar(
-            radius: 32,
-            backgroundColor: theme.colorScheme.primaryContainer,
-            child: Text(
-              profile.initials,
-              style: theme.textTheme.titleLarge?.copyWith(
-                color: theme.colorScheme.onPrimaryContainer,
+          // The initials repeat the name read out next to them.
+          ExcludeSemantics(
+            child: CircleAvatar(
+              radius: 32,
+              backgroundColor: theme.colorScheme.primaryContainer,
+              child: Text(
+                profile.initials,
+                style: theme.textTheme.titleLarge?.copyWith(
+                  color: theme.colorScheme.onPrimaryContainer,
+                ),
               ),
             ),
           ),
@@ -133,15 +138,14 @@ class _Header extends ConsumerWidget {
                     ),
                   ),
                 const SizedBox(height: Gap.sm),
-                Chip(
-                  avatar: Icon(
-                    profile.isStaff
-                        ? Icons.storefront_rounded
-                        : Icons.school_rounded,
-                    size: 18,
-                  ),
-                  label: Text(roleText),
-                  visualDensity: VisualDensity.compact,
+                // Not a Chip: its label stays on one line and fades out, and
+                // a long stall name has to wrap.
+                ToneChip(
+                  label: roleText,
+                  tone: StatusTone.neutral,
+                  icon: profile.isStaff
+                      ? Icons.storefront_rounded
+                      : Icons.school_rounded,
                 ),
               ],
             ),
