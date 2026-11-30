@@ -45,12 +45,18 @@ class AuthController extends _$AuthController {
     return true;
   });
 
-  Future<void> signOut() => _run(() async {
-    // While still signed in: stop this device getting this account's pushes.
-    await ref.read(pushSyncProvider.notifier).unregister();
-    await _repo.signOut();
-    return true;
-  });
+  Future<void> signOut() {
+    // Read dependencies before any await: callers only `read` this provider,
+    // so it can be disposed mid-flight, and a disposed Ref throws.
+    final push = ref.read(pushSyncProvider.notifier);
+    final repo = _repo;
+    return _run(() async {
+      // While still signed in: stop this device getting this account's pushes.
+      await push.unregister();
+      await repo.signOut();
+      return true;
+    });
+  }
 
   void clearError() {
     if (state.hasError) state = const AsyncData(null);
