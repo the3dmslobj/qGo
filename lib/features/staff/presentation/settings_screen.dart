@@ -318,12 +318,17 @@ class _Stepper extends StatelessWidget {
                   icon: const Icon(Icons.remove_rounded),
                 ),
                 Expanded(
-                  child: Text(
-                    value,
-                    key: Key('$id-value'),
-                    textAlign: TextAlign.center,
-                    style: theme.textTheme.headlineMedium,
-                    semanticsLabel: semanticValue,
+                  // Its own node, announced after each − or +.
+                  child: Semantics(
+                    container: true,
+                    liveRegion: true,
+                    child: Text(
+                      value,
+                      key: Key('$id-value'),
+                      textAlign: TextAlign.center,
+                      style: theme.textTheme.headlineMedium,
+                      semanticsLabel: semanticValue,
+                    ),
                   ),
                 ),
                 IconButton.filledTonal(

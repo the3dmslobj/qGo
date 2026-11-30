@@ -199,19 +199,21 @@ class _Details extends StatelessWidget {
             Gap.xl,
           ),
           children: [
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
+            // With large text the status moves under the number rather than
+            // squeezing it onto two lines.
+            Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: Gap.sm,
+              runSpacing: Gap.xs,
               children: [
-                Expanded(
-                  child: Text(
-                    order.displayNumber,
-                    semanticsLabel: 'Order ${order.orderNo}',
-                    style: theme.textTheme.displaySmall?.copyWith(
-                      fontWeight: FontWeight.w800,
-                    ),
+                Text(
+                  order.displayNumber,
+                  semanticsLabel: 'Order ${order.orderNo}',
+                  style: theme.textTheme.displaySmall?.copyWith(
+                    fontWeight: FontWeight.w800,
                   ),
                 ),
-                const SizedBox(width: Gap.sm),
                 OrderStatusChip(status: order.status),
               ],
             ),
@@ -258,31 +260,23 @@ class _Details extends StatelessWidget {
               OrderNote(note: note),
             ],
             const Divider(height: Gap.xl),
-            Row(
-              children: [
-                Expanded(
-                  child: Text('Total', style: theme.textTheme.titleMedium),
-                ),
-                Text(
-                  formatBaht(order.totalCents),
-                  style: theme.textTheme.titleLarge,
-                ),
-              ],
+            _LabelledValue(
+              label: Text('Total', style: theme.textTheme.titleMedium),
+              value: Text(
+                formatBaht(order.totalCents),
+                style: theme.textTheme.titleLarge,
+              ),
             ),
             const SizedBox(height: Gap.xs),
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    'Payment',
-                    style: theme.textTheme.bodyLarge?.copyWith(color: muted),
-                  ),
-                ),
-                Text(
-                  order.paymentMethod.label,
-                  style: theme.textTheme.bodyLarge,
-                ),
-              ],
+            _LabelledValue(
+              label: Text(
+                'Payment',
+                style: theme.textTheme.bodyLarge?.copyWith(color: muted),
+              ),
+              value: Text(
+                order.paymentMethod.label,
+                style: theme.textTheme.bodyLarge,
+              ),
             ),
             const SizedBox(height: Gap.xl),
             OrderActionButton(order: order),
@@ -349,6 +343,26 @@ class _Details extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+/// "Total ........ ฿90.00": label at the start, value at the end. With large
+/// text the value drops to its own line instead of overflowing; a price is
+/// never squeezed or cut.
+class _LabelledValue extends StatelessWidget {
+  const _LabelledValue({required this.label, required this.value});
+
+  final Widget label;
+  final Widget value;
+
+  @override
+  Widget build(BuildContext context) {
+    return Wrap(
+      alignment: WrapAlignment.spaceBetween,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      spacing: Gap.md,
+      children: [label, value],
     );
   }
 }

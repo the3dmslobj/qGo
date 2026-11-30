@@ -8,6 +8,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../core/theme/status_colors.dart';
 import '../../../core/theme/tokens.dart';
+import '../../../core/widgets/text_scale.dart';
 import '../../orders/domain/order.dart';
 import '../data/staff_repository.dart';
 import '../domain/staff_errors.dart';
@@ -460,48 +461,64 @@ class _TypedHandover extends StatelessWidget {
         valueListenable: controller,
         builder: (context, value, _) {
           final canSubmit = !working && value.text.trim().isNotEmpty;
-          return Row(
-            children: [
-              Expanded(
-                child: TextField(
-                  key: const Key('order-no-field'),
-                  controller: controller,
-                  focusNode: focusNode,
-                  autocorrect: false,
-                  enableSuggestions: false,
-                  textCapitalization: TextCapitalization.characters,
-                  textInputAction: TextInputAction.done,
-                  onSubmitted: (_) => onSubmit(),
-                  inputFormatters: [
-                    FilteringTextInputFormatter.allow(RegExp('[A-Za-z0-9]')),
-                    LengthLimitingTextInputFormatter(kMaxOrderNoLength),
-                    _UpperCaseFormatter(),
-                  ],
-                  style: theme.textTheme.titleLarge?.copyWith(
-                    letterSpacing: 2,
-                    fontFeatures: const [FontFeature.tabularFigures()],
-                  ),
-                  decoration: const InputDecoration(
-                    labelText: 'Order number',
-                    hintText: 'e.g. A042',
-                    prefixText: '#',
-                  ),
-                ),
-              ),
-              const SizedBox(width: Gap.md),
-              FilledButton(
-                key: const Key('typed-hand-over'),
-                onPressed: canSubmit ? onSubmit : null,
-                style: FilledButton.styleFrom(
-                  minimumSize: const Size(0, TapTarget.staff),
-                  padding: const EdgeInsets.symmetric(horizontal: Gap.xl),
-                  textStyle: theme.textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-                child: const Text('Hand over'),
-              ),
+          final field = TextField(
+            key: const Key('order-no-field'),
+            controller: controller,
+            focusNode: focusNode,
+            autocorrect: false,
+            enableSuggestions: false,
+            textCapitalization: TextCapitalization.characters,
+            textInputAction: TextInputAction.done,
+            onSubmitted: (_) => onSubmit(),
+            inputFormatters: [
+              FilteringTextInputFormatter.allow(RegExp('[A-Za-z0-9]')),
+              LengthLimitingTextInputFormatter(kMaxOrderNoLength),
+              _UpperCaseFormatter(),
             ],
+            style: theme.textTheme.titleLarge?.copyWith(
+              letterSpacing: 2,
+              fontFeatures: const [FontFeature.tabularFigures()],
+            ),
+            decoration: const InputDecoration(
+              labelText: 'Order number',
+              hintText: 'e.g. A042',
+              prefixText: '#',
+            ),
+          );
+          final button = FilledButton(
+            key: const Key('typed-hand-over'),
+            onPressed: canSubmit ? onSubmit : null,
+            style: FilledButton.styleFrom(
+              minimumSize: const Size(0, TapTarget.staff),
+              padding: const EdgeInsets.symmetric(horizontal: Gap.xl),
+              textStyle: theme.textTheme.titleMedium?.copyWith(
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+            child: const Text('Hand over'),
+          );
+          return LayoutBuilder(
+            builder: (context, constraints) {
+              // With large text the button goes under the field, so the
+              // field stays wide enough to show the whole number.
+              if (context.isCramped(constraints.maxWidth, 300)) {
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    field,
+                    const SizedBox(height: Gap.md),
+                    button,
+                  ],
+                );
+              }
+              return Row(
+                children: [
+                  Expanded(child: field),
+                  const SizedBox(width: Gap.md),
+                  button,
+                ],
+              );
+            },
           );
         },
       ),
