@@ -10,7 +10,9 @@ import '../../features/auth/presentation/sign_in_screen.dart';
 import '../../features/auth/presentation/splash_screen.dart';
 import '../../features/orders/presentation/order_confirmation_screen.dart';
 import '../../features/profile/presentation/profile_screen.dart';
+import '../../features/staff/presentation/board_screen.dart';
 import '../../features/staff/presentation/menu_control_screen.dart';
+import '../../features/staff/presentation/order_detail_screen.dart';
 import '../../features/staff/presentation/settings_screen.dart';
 import '../../features/stalls/presentation/stall_menu_screen.dart';
 import '../../features/stalls/presentation/stalls_screen.dart';
@@ -118,12 +120,15 @@ StatefulShellRoute _staffShell() => StatefulShellRoute.indexedStack(
       routes: [
         GoRoute(
           path: Routes.staffBoard,
-          builder: (context, state) => const ComingSoon(
-            title: 'Order board',
-            icon: Icons.view_kanban_rounded,
-            phase: 4,
-            detail: 'New, Preparing and Ready orders, updating live.',
-          ),
+          builder: (context, state) => const StaffBoardScreen(),
+          routes: [
+            GoRoute(
+              path: 'orders/:orderId',
+              builder: (context, state) => StaffOrderDetailScreen(
+                orderId: state.pathParameters['orderId']!,
+              ),
+            ),
+          ],
         ),
       ],
     ),
