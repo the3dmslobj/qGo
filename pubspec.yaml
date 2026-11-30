@@ -75,24 +75,24 @@ flutter_launcher_icons:
   ios: true
   image_path: assets/icon/icon.png
   remove_alpha_ios: true
-  background_color_ios: "#0A0A0A"
+  background_color_ios: "#1F3FBF"
   min_sdk_android: 21
-  adaptive_icon_background: "#0A0A0A"
+  adaptive_icon_background: "#1F3FBF"
   adaptive_icon_foreground: assets/icon/icon_foreground.png
   # The foreground PNG already keeps the mark inside the safe zone.
   adaptive_icon_foreground_inset: 0
   adaptive_icon_monochrome: assets/icon/icon_foreground.png
 
-# Native launch screen: white with a black mark, inverted in dark mode.
+# Native launch screen: cobalt with a white mark, in both themes.
 # Regenerate with `dart run flutter_native_splash:create`.
 flutter_native_splash:
-  color: "#FFFFFF"
-  color_dark: "#0A0A0A"
+  color: "#1F3FBF"
+  color_dark: "#1F3FBF"
   image: assets/icon/splash_logo.png
   image_dark: assets/icon/splash_logo_dark.png
   android_12:
-    color: "#FFFFFF"
-    color_dark: "#0A0A0A"
+    color: "#1F3FBF"
+    color_dark: "#1F3FBF"
     image: assets/icon/splash_android12.png
     image_dark: assets/icon/splash_android12_dark.png
   web: false

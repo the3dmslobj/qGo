@@ -18,9 +18,9 @@ import 'dart:ui' as ui;
 import 'package:flutter/painting.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-/// Monochrome, same values as `Mono.black` / `Mono.white` in
-/// `lib/core/theme/app_theme.dart`.
-const _black = Color(0xFF0A0A0A);
+/// qGo cobalt, same value as `QgoColors.cobalt` in
+/// `lib/core/theme/qgo_colors.dart`.
+const _cobalt = Color(0xFF1F3FBF);
 const _white = Color(0xFFFFFFFF);
 
 // Glyph geometry in "units": the bowl's outer radius is 1 and its centre is
@@ -123,11 +123,11 @@ Future<void> _writePng(
 void main() {
   testWidgets('renders the qGo icon PNGs', (tester) async {
     await tester.runAsync(() async {
-      // iOS / legacy launcher icon: full-bleed black, mark about 62% tall.
+      // iOS / legacy launcher icon: full-bleed cobalt, mark about 62% tall.
       await _writePng('assets/icon/icon.png', 1024, (canvas, size) {
         canvas.drawRect(
           Rect.fromLTWH(0, 0, size, size),
-          Paint()..color = _black,
+          Paint()..color = _cobalt,
         );
         _paintMark(canvas, Offset(size / 2, size / 2), size * 0.62 / 2.85);
       });
@@ -142,9 +142,9 @@ void main() {
         );
       });
 
-      // Splash marks: transparent, a black mark for the white light-mode
-      // splash and a white one for the black dark-mode splash.
-      for (final (suffix, color) in [('', _black), ('_dark', _white)]) {
+      // Splash marks: transparent, white, for the cobalt splash (both
+      // themes use the same files).
+      for (final (suffix, color) in [('', _white), ('_dark', _white)]) {
         // iOS and Android < 12.
         await _writePng('assets/icon/splash_logo$suffix.png', 512, (c, size) {
           _paintMark(
