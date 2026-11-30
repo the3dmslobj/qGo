@@ -25,8 +25,9 @@ This is separate from the normal `flutter test` run, which only scans
 
 - loads the app's bundled fonts from `assets/fonts` (Plus Jakarta Sans and
   the Phosphor icon fonts) so text isn't drawn with the test font;
-- uses Helvetica (macOS) or Noto Sans Thai (Linux, if installed) as a fallback
-  for the "฿" sign, which Plus Jakarta Sans doesn't have;
+- keeps Helvetica (macOS) or Noto Sans Thai (Linux, if installed) as a
+  fallback for any character the app font lacks (Plus Jakarta Sans itself
+  has the "฿" sign);
 - overrides every Supabase-backed provider with fake stalls, slots, menu items
   and orders, at a fixed clock (1 Dec 2026, 12:31).
 

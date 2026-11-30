@@ -507,8 +507,7 @@ class _StatusBar extends StatelessWidget {
   }
 }
 
-/// Families tried, in order, for characters the app font lacks (the baht
-/// sign).
+/// Families tried, in order, for characters the app font lacks.
 const _fallbackFamilies = ['QgoFallback'];
 
 TextStyle? _withFallbackStyle(TextStyle? style) =>
@@ -525,10 +524,8 @@ WidgetStateProperty<TextStyle?>? _withFallbackProperty(
 ButtonStyle? _withFallbackButton(ButtonStyle? style) =>
     style?.copyWith(textStyle: _withFallbackProperty(style.textStyle));
 
-/// [theme] with a fallback font on its text styles. Plus Jakarta Sans has no
-/// "฿", and
-/// tests have no system font fallback, so prices would show a missing-glyph
-/// box otherwise.
+/// [theme] with a fallback font on its text styles. Tests have no system font
+/// fallback, so a character the app font lacks would show a missing-glyph box.
 ThemeData _withFallback(ThemeData theme) => theme.copyWith(
   textTheme: theme.textTheme.apply(fontFamilyFallback: _fallbackFamilies),
   primaryTextTheme: theme.primaryTextTheme.apply(
@@ -677,7 +674,8 @@ Future<void> _loadFonts() async {
   final fallback = _fallbackFonts();
   if (fallback.isEmpty) {
     stderr.writeln(
-      'No fallback font with "฿" found; prices will show a missing glyph.',
+      'No fallback font found; characters the app font lacks will show a '
+      'missing glyph.',
     );
     return;
   }
