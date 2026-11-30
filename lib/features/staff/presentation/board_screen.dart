@@ -189,18 +189,24 @@ class _Board extends StatelessWidget {
             ),
           );
         }
+        final labels = [
+          for (final column in BoardColumn.values)
+            '${column.label} (${board[column]!.length})',
+        ];
+        // Equal tabs fade long labels out; with large text they scroll
+        // instead, so every count stays readable.
+        final fit = _tabsFit(context, labels, constraints.maxWidth);
         return DefaultTabController(
           length: BoardColumn.values.length,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               TabBar(
+                isScrollable: !fit,
+                tabAlignment: fit ? null : TabAlignment.start,
                 tabs: [
-                  for (final column in BoardColumn.values)
-                    Tab(
-                      height: TapTarget.staff,
-                      text: '${column.label} (${board[column]!.length})',
-                    ),
+                  for (final label in labels)
+                    Tab(height: TapTarget.staff, text: label),
                 ],
               ),
               Expanded(
@@ -220,6 +226,28 @@ class _Board extends StatelessWidget {
       },
     );
   }
+}
+
+/// Whether [labels] fit as equal-width tabs across [width].
+bool _tabsFit(BuildContext context, List<String> labels, double width) {
+  final style =
+      TabBarTheme.of(context).labelStyle ??
+      Theme.of(context).textTheme.titleSmall;
+  // The tab's default horizontal label padding, both sides.
+  const padding = 2 * 16.0;
+  final share = width / labels.length;
+  for (final label in labels) {
+    final painter = TextPainter(
+      text: TextSpan(text: label, style: style),
+      textDirection: Directionality.of(context),
+      textScaler: MediaQuery.textScalerOf(context),
+      maxLines: 1,
+    )..layout();
+    final tooWide = painter.width + padding > share;
+    painter.dispose();
+    if (tooWide) return false;
+  }
+  return true;
 }
 
 /// One column on the wide layout: "New · 3" above its own scrolling list.
