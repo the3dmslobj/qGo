@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../theme/app_icons.dart';
 import '../errors/app_exception.dart';
+import '../theme/qgo_colors.dart';
 import '../theme/status_colors.dart';
 import '../theme/tokens.dart';
 
@@ -51,6 +52,7 @@ class EmptyState extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final qgo = context.qgo;
     return Center(
       child: SingleChildScrollView(
         padding: const EdgeInsets.all(Gap.xl),
@@ -60,14 +62,14 @@ class EmptyState extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             children: [
               ExcludeSemantics(
-                child: CircleAvatar(
-                  radius: 36,
-                  backgroundColor: theme.colorScheme.surfaceContainerHighest,
-                  child: Icon(
-                    icon,
-                    size: 36,
-                    color: theme.colorScheme.onSurfaceVariant,
+                child: Container(
+                  width: 72,
+                  height: 72,
+                  decoration: BoxDecoration(
+                    color: qgo.cobaltSoft,
+                    shape: BoxShape.circle,
                   ),
+                  child: Icon(icon, size: 32, color: qgo.onCobaltSoft),
                 ),
               ),
               const SizedBox(height: Gap.lg),
@@ -80,9 +82,7 @@ class EmptyState extends StatelessWidget {
                 const SizedBox(height: Gap.sm),
                 Text(
                   message!,
-                  style: theme.textTheme.bodyMedium?.copyWith(
-                    color: theme.colorScheme.onSurfaceVariant,
-                  ),
+                  style: theme.textTheme.bodyMedium?.copyWith(color: qgo.mute),
                   textAlign: TextAlign.center,
                 ),
               ],
@@ -110,7 +110,7 @@ class ErrorState extends StatelessWidget {
       message: friendlyError(error),
       action: onRetry == null
           ? null
-          : FilledButton.tonalIcon(
+          : FilledButton.icon(
               onPressed: onRetry,
               icon: const Icon(PhosphorIconsRegular.arrowClockwise),
               label: const Text('Try again'),
@@ -131,7 +131,10 @@ class ErrorBanner extends StatelessWidget {
     return Semantics(
       liveRegion: true,
       child: Container(
-        padding: const EdgeInsets.all(Gap.md),
+        padding: const EdgeInsets.symmetric(
+          horizontal: Gap.lg,
+          vertical: Gap.md,
+        ),
         decoration: BoxDecoration(
           color: tone.container,
           borderRadius: const BorderRadius.all(Radius.circular(Radii.md)),
@@ -139,10 +142,22 @@ class ErrorBanner extends StatelessWidget {
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Icon(PhosphorIconsRegular.warningCircle, color: tone.onContainer),
+            ExcludeSemantics(
+              child: Icon(
+                PhosphorIconsRegular.warningCircle,
+                size: 20,
+                color: tone.onContainer,
+              ),
+            ),
             const SizedBox(width: Gap.md),
             Expanded(
-              child: Text(message, style: TextStyle(color: tone.onContainer)),
+              child: Text(
+                message,
+                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                  color: tone.onContainer,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
             ),
           ],
         ),

@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../theme/app_icons.dart';
+import '../theme/status_colors.dart';
 import '../theme/tokens.dart';
 
 /// Slim notice while the live connection drops; the last data stays visible.
@@ -9,16 +10,15 @@ class ReconnectingBanner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
+    final tone = context.tone(StatusTone.warning);
     return Semantics(
       liveRegion: true,
       child: Material(
-        color: scheme.surfaceContainerHighest,
+        color: tone.container,
         child: Padding(
           padding: const EdgeInsets.symmetric(
             horizontal: Gap.screen,
-            vertical: Gap.xs,
+            vertical: Gap.sm,
           ),
           child: Row(
             mainAxisAlignment: MainAxisAlignment.center,
@@ -27,14 +27,17 @@ class ReconnectingBanner extends StatelessWidget {
                 child: Icon(
                   PhosphorIconsRegular.cloudWarning,
                   size: 18,
-                  color: scheme.onSurface,
+                  color: tone.onContainer,
                 ),
               ),
               const SizedBox(width: Gap.sm),
-              Text(
-                'Reconnecting…',
-                style: theme.textTheme.bodyMedium?.copyWith(
-                  color: scheme.onSurface,
+              Flexible(
+                child: Text(
+                  'Reconnecting…',
+                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                    color: tone.onContainer,
+                    fontWeight: FontWeight.w600,
+                  ),
                 ),
               ),
             ],

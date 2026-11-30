@@ -6,8 +6,10 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/theme/app_icons.dart';
 import '../../../core/errors/app_exception.dart';
+import '../../../core/theme/qgo_colors.dart';
 import '../../../core/theme/tokens.dart';
 import '../../../core/utils/validators.dart';
+import '../../../core/widgets/cobalt_top.dart';
 import '../../../core/widgets/state_views.dart';
 import 'auth_controller.dart';
 
@@ -46,81 +48,110 @@ class _JoinStaffScreenState extends ConsumerState<JoinStaffScreen> {
     final state = ref.watch(authControllerProvider);
     final busy = state.isLoading;
     final theme = Theme.of(context);
+    final qgo = context.qgo;
 
-    return Scaffold(
-      appBar: AppBar(title: const Text('Join as stall staff')),
-      body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(Gap.screen),
-          child: Center(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: kMaxContentWidth),
-              child: Form(
-                key: _formKey,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Text(
-                      'Your stall manager can give you a 10-character invite '
-                      'code. Once you join, this account opens the staff '
-                      'order board instead of the student app.',
-                      style: theme.textTheme.bodyLarge,
-                    ),
-                    const SizedBox(height: Gap.xl),
-                    TextFormField(
-                      controller: _code,
-                      enabled: !busy,
-                      autofocus: true,
-                      autocorrect: false,
-                      enableSuggestions: false,
-                      textCapitalization: TextCapitalization.characters,
-                      textInputAction: TextInputAction.done,
-                      onFieldSubmitted: (_) => _submit(),
-                      inputFormatters: [
-                        FilteringTextInputFormatter.allow(
-                          RegExp('[A-Za-z0-9]'),
+    return CobaltTopScaffold(
+      top: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Semantics(
+            header: true,
+            child: Text(
+              'Join as stall staff',
+              style: theme.textTheme.headlineLarge?.copyWith(
+                color: qgo.onCobalt,
+              ),
+            ),
+          ),
+        ],
+      ),
+      slivers: [
+        SliverSafeArea(
+          top: false,
+          sliver: SliverToBoxAdapter(
+            child: Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: kMaxContentWidth),
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(
+                    Gap.screen + Gap.xs,
+                    0,
+                    Gap.screen + Gap.xs,
+                    Gap.xl,
+                  ),
+                  child: Form(
+                    key: _formKey,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Text(
+                          'Your stall manager can give you a 10-character '
+                          'invite code. Once you join, this account opens '
+                          'the staff order board instead of the student app.',
+                          style: theme.textTheme.bodyLarge?.copyWith(
+                            color: qgo.mute,
+                          ),
                         ),
-                        LengthLimitingTextInputFormatter(10),
-                        _UpperCaseFormatter(),
+                        const SizedBox(height: Gap.xl),
+                        TextFormField(
+                          controller: _code,
+                          enabled: !busy,
+                          autofocus: true,
+                          autocorrect: false,
+                          enableSuggestions: false,
+                          textCapitalization: TextCapitalization.characters,
+                          textInputAction: TextInputAction.done,
+                          onFieldSubmitted: (_) => _submit(),
+                          inputFormatters: [
+                            FilteringTextInputFormatter.allow(
+                              RegExp('[A-Za-z0-9]'),
+                            ),
+                            LengthLimitingTextInputFormatter(10),
+                            _UpperCaseFormatter(),
+                          ],
+                          style: theme.textTheme.titleLarge?.copyWith(
+                            letterSpacing: 4,
+                            fontFeatures: const [FontFeature.tabularFigures()],
+                          ),
+                          decoration: const InputDecoration(
+                            labelText: 'Invite code',
+                            // Error messages wrap instead of being cut off
+                            // with large text.
+                            errorMaxLines: 6,
+                            hintText: 'ABCDE12345',
+                            prefixIcon: Icon(PhosphorIconsRegular.key),
+                          ),
+                          validator: Validators.inviteCode,
+                        ),
+                        const SizedBox(height: Gap.lg),
+                        if (state.hasError) ...[
+                          ErrorBanner(message: friendlyError(state.error!)),
+                          const SizedBox(height: Gap.lg),
+                        ],
+                        FilledButton(
+                          onPressed: busy ? null : _submit,
+                          style: FilledButton.styleFrom(
+                            minimumSize: const Size.fromHeight(52),
+                          ),
+                          child: busy
+                              ? const SizedBox.square(
+                                  dimension: 22,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2.5,
+                                    semanticsLabel: 'Joining stall',
+                                  ),
+                                )
+                              : const Text('Join stall'),
+                        ),
                       ],
-                      style: theme.textTheme.titleLarge?.copyWith(
-                        letterSpacing: 4,
-                        fontFeatures: const [FontFeature.tabularFigures()],
-                      ),
-                      decoration: const InputDecoration(
-                        labelText: 'Invite code',
-                        // Error messages wrap instead of being cut off with
-                        // large text.
-                        errorMaxLines: 6,
-                        hintText: 'ABCDE12345',
-                        prefixIcon: Icon(PhosphorIconsRegular.key),
-                      ),
-                      validator: Validators.inviteCode,
                     ),
-                    const SizedBox(height: Gap.lg),
-                    if (state.hasError) ...[
-                      ErrorBanner(message: friendlyError(state.error!)),
-                      const SizedBox(height: Gap.lg),
-                    ],
-                    FilledButton(
-                      onPressed: busy ? null : _submit,
-                      child: busy
-                          ? const SizedBox.square(
-                              dimension: 22,
-                              child: CircularProgressIndicator(
-                                strokeWidth: 2.5,
-                                semanticsLabel: 'Joining stall',
-                              ),
-                            )
-                          : const Text('Join stall'),
-                    ),
-                  ],
+                  ),
                 ),
               ),
             ),
           ),
         ),
-      ),
+      ],
     );
   }
 }
