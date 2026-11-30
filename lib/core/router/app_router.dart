@@ -8,7 +8,8 @@ import '../../features/auth/presentation/auth_providers.dart';
 import '../../features/auth/presentation/join_staff_screen.dart';
 import '../../features/auth/presentation/sign_in_screen.dart';
 import '../../features/auth/presentation/splash_screen.dart';
-import '../../features/orders/presentation/order_confirmation_screen.dart';
+import '../../features/orders/presentation/order_tracker_screen.dart';
+import '../../features/orders/presentation/orders_screen.dart';
 import '../../features/profile/presentation/profile_screen.dart';
 import '../../features/staff/presentation/board_screen.dart';
 import '../../features/staff/presentation/menu_control_screen.dart';
@@ -17,7 +18,6 @@ import '../../features/staff/presentation/settings_screen.dart';
 import '../../features/stalls/presentation/stall_menu_screen.dart';
 import '../../features/stalls/presentation/stalls_screen.dart';
 import '../widgets/app_shell.dart';
-import '../widgets/coming_soon.dart';
 import 'role_redirect.dart';
 import 'routes.dart';
 
@@ -78,18 +78,12 @@ StatefulShellRoute _studentShell() => StatefulShellRoute.indexedStack(
       routes: [
         GoRoute(
           path: Routes.studentOrders,
-          builder: (context, state) => const ComingSoon(
-            title: 'My orders',
-            icon: Icons.receipt_long_rounded,
-            phase: 5,
-            detail: 'Track live orders and reorder past favourites.',
-          ),
+          builder: (context, state) => const OrdersScreen(),
           routes: [
             GoRoute(
               path: ':orderId',
-              builder: (context, state) => OrderConfirmationScreen(
-                orderId: state.pathParameters['orderId']!,
-              ),
+              builder: (context, state) =>
+                  OrderTrackerScreen(orderId: state.pathParameters['orderId']!),
             ),
           ],
         ),
