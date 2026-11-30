@@ -10,6 +10,20 @@ import 'package:material_ui/material_ui.dart';
 
 /// Phosphor icons, regular weight.
 abstract final class PhosphorIconsRegular {
+  static const user = IconData(0xe4c2, fontFamily: 'PhosphorRegular');
+  static const arrowLeft = IconData(0xe058, fontFamily: 'PhosphorRegular');
+  static const qrCode = IconData(0xe3e6, fontFamily: 'PhosphorRegular');
+  static const arrowRight = IconData(0xe06c, fontFamily: 'PhosphorRegular');
+  static const bowlFood = IconData(0xeaa4, fontFamily: 'PhosphorRegular');
+  static const coffee = IconData(0xe1c2, fontFamily: 'PhosphorRegular');
+  static const hamburger = IconData(0xe790, fontFamily: 'PhosphorRegular');
+  static const cookie = IconData(0xe6ca, fontFamily: 'PhosphorRegular');
+  static const pizza = IconData(0xe796, fontFamily: 'PhosphorRegular');
+  static const cake = IconData(0xe780, fontFamily: 'PhosphorRegular');
+  static const sparkle = IconData(0xe6a2, fontFamily: 'PhosphorRegular');
+  static const bag = IconData(0xe0b0, fontFamily: 'PhosphorRegular');
+  static const hand = IconData(0xe298, fontFamily: 'PhosphorRegular');
+  static const arrowUpRight = IconData(0xe092, fontFamily: 'PhosphorRegular');
   static const alarm = IconData(0xe006, fontFamily: 'PhosphorRegular');
   static const arrowClockwise = IconData(0xe036, fontFamily: 'PhosphorRegular');
   static const arrowCounterClockwise = IconData(
