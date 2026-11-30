@@ -47,7 +47,7 @@ class NoShowDialog extends StatelessWidget {
   }
 }
 
-/// The 64dp danger-outlined "No-show" button for a late pickup. Confirms,
+/// The 64dp soft-red pill "No-show" button for a late pickup. Confirms,
 /// then sets the order to no-show; failures show in a SnackBar.
 ///
 /// Like [OrderActionButton], it stays disabled after a success until the
@@ -119,14 +119,12 @@ class _NoShowButtonState extends ConsumerState<NoShowButton> {
   Widget build(BuildContext context) {
     final danger = context.tone(StatusTone.danger);
     final textStyle = Theme.of(context).textTheme.titleMedium;
-    return OutlinedButton.icon(
+    return FilledButton.icon(
       key: ValueKey('no-show-${widget.order.id}'),
       onPressed: _busy ? null : _run,
-      style: OutlinedButton.styleFrom(
-        foregroundColor: danger.base,
-        side: BorderSide(
-          color: _busy ? danger.base.withAlpha(97) : danger.base,
-        ),
+      style: FilledButton.styleFrom(
+        backgroundColor: danger.container,
+        foregroundColor: danger.onContainer,
         minimumSize: const Size.fromHeight(TapTarget.staff),
         textStyle: textStyle?.copyWith(fontWeight: FontWeight.w700),
       ),

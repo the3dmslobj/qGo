@@ -7,6 +7,7 @@ import 'package:mobile_scanner/mobile_scanner.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../core/theme/app_icons.dart';
+import '../../../core/theme/qgo_colors.dart';
 import '../../../core/theme/status_colors.dart';
 import '../../../core/theme/tokens.dart';
 import '../../../core/widgets/text_scale.dart';
@@ -157,7 +158,16 @@ class _StaffScanScreenState extends ConsumerState<StaffScanScreen> {
     }
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Scan to hand over')),
+      appBar: AppBar(
+        leading: ModalRoute.of(context)?.impliesAppBarDismissal ?? false
+            ? IconButton(
+                tooltip: 'Back',
+                onPressed: () => Navigator.maybePop(context),
+                icon: const Icon(PhosphorIconsRegular.arrowLeft),
+              )
+            : null,
+        title: const Text('Scan to hand over'),
+      ),
       body: SafeArea(
         child: Center(
           child: ConstrainedBox(
@@ -174,7 +184,9 @@ class _StaffScanScreenState extends ConsumerState<StaffScanScreen> {
                       0,
                     ),
                     child: ClipRRect(
-                      borderRadius: Radii.card,
+                      borderRadius: const BorderRadius.all(
+                        Radius.circular(Radii.xl),
+                      ),
                       child: Stack(
                         fit: StackFit.expand,
                         children: [
@@ -253,7 +265,8 @@ class _Outcome {
   }
 }
 
-/// The big result card over the camera area, announced to screen readers.
+/// The big result over the camera area: a soft green, amber or red panel
+/// with the outcome in serif, announced to screen readers.
 class _ResultPanel extends StatelessWidget {
   const _ResultPanel({
     required this.outcome,
@@ -290,14 +303,21 @@ class _ResultPanel extends StatelessWidget {
                 excludeSemantics: true,
                 child: Column(
                   children: [
-                    Icon(outcome.icon, size: 64, color: colors.onContainer),
-                    const SizedBox(height: Gap.md),
+                    Container(
+                      width: 88,
+                      height: 88,
+                      decoration: BoxDecoration(
+                        color: theme.colorScheme.surface,
+                        shape: BoxShape.circle,
+                      ),
+                      child: Icon(outcome.icon, size: 48, color: colors.base),
+                    ),
+                    const SizedBox(height: Gap.lg),
                     Text(
                       outcome.title,
                       textAlign: TextAlign.center,
-                      style: theme.textTheme.headlineSmall?.copyWith(
+                      style: theme.textTheme.headlineLarge?.copyWith(
                         color: colors.onContainer,
-                        fontWeight: FontWeight.w800,
                       ),
                     ),
                     if (detail != null) ...[
@@ -320,7 +340,7 @@ class _ResultPanel extends StatelessWidget {
                 style: FilledButton.styleFrom(
                   minimumSize: const Size.fromHeight(TapTarget.staff),
                   textStyle: theme.textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.w700,
+                    fontWeight: FontWeight.w800,
                   ),
                 ),
                 icon: const Icon(PhosphorIconsRegular.scan),
@@ -406,8 +426,9 @@ class _CameraOff extends StatelessWidget {
         true,
       _ => false,
     };
+    final qgo = context.qgo;
     return ColoredBox(
-      color: scheme.surfaceContainerHighest,
+      color: qgo.surfaceSoft,
       child: Center(
         child: SingleChildScrollView(
           padding: const EdgeInsets.all(Gap.xl),
@@ -415,15 +436,23 @@ class _CameraOff extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             children: [
               ExcludeSemantics(
-                child: Icon(
-                  denied
-                      ? PhosphorIconsRegular.cameraSlash
-                      : PhosphorIconsRegular.videoCameraSlash,
-                  size: 48,
-                  color: scheme.onSurfaceVariant,
+                child: Container(
+                  width: 72,
+                  height: 72,
+                  decoration: BoxDecoration(
+                    color: qgo.cobaltSoft,
+                    shape: BoxShape.circle,
+                  ),
+                  child: Icon(
+                    denied
+                        ? PhosphorIconsRegular.cameraSlash
+                        : PhosphorIconsRegular.videoCameraSlash,
+                    size: 36,
+                    color: qgo.onCobaltSoft,
+                  ),
                 ),
               ),
-              const SizedBox(height: Gap.md),
+              const SizedBox(height: Gap.lg),
               Text(
                 denied
                     ? 'Camera access is off. Type the order number instead.'
@@ -488,14 +517,18 @@ class _TypedHandover extends StatelessWidget {
               prefixText: '#',
             ),
           );
+          final qgo = context.qgo;
           final button = FilledButton(
             key: const Key('typed-hand-over'),
             onPressed: canSubmit ? onSubmit : null,
+            // "Hand over" is a final commit: ink, as on the board.
             style: FilledButton.styleFrom(
+              backgroundColor: qgo.ink,
+              foregroundColor: qgo.onInk,
               minimumSize: const Size(0, TapTarget.staff),
               padding: const EdgeInsets.symmetric(horizontal: Gap.xl),
               textStyle: theme.textTheme.titleMedium?.copyWith(
-                fontWeight: FontWeight.w700,
+                fontWeight: FontWeight.w800,
               ),
             ),
             child: const Text('Hand over'),

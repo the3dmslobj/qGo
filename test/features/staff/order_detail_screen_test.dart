@@ -228,14 +228,11 @@ void main() {
       await tester.tap(_delay(5));
       await tester.pump();
       for (final minutes in [5, 10, 15]) {
-        expect(
-          tester.widget<OutlinedButton>(_delay(minutes)).onPressed,
-          isNull,
-        );
+        expect(tester.widget<FilledButton>(_delay(minutes)).onPressed, isNull);
       }
       reply.complete();
       await tester.pumpAndSettle();
-      expect(tester.widget<OutlinedButton>(_delay(5)).onPressed, isNotNull);
+      expect(tester.widget<FilledButton>(_delay(5)).onPressed, isNotNull);
       verify(() => detail.repo.delay('o1', 5)).called(1);
     });
 
@@ -244,10 +241,7 @@ void main() {
       await detail.open(initial: [_order.copyWith(status: OrderStatus.ready)]);
 
       for (final minutes in [5, 10, 15]) {
-        expect(
-          tester.widget<OutlinedButton>(_delay(minutes)).onPressed,
-          isNull,
-        );
+        expect(tester.widget<FilledButton>(_delay(minutes)).onPressed, isNull);
         await tester.tap(_delay(minutes), warnIfMissed: false);
       }
       await tester.pump();
@@ -388,7 +382,7 @@ void main() {
         ),
         findsOneWidget,
       );
-      expect(tester.widget<OutlinedButton>(_noShowButton).onPressed, isNotNull);
+      expect(tester.widget<FilledButton>(_noShowButton).onPressed, isNotNull);
     });
   });
 

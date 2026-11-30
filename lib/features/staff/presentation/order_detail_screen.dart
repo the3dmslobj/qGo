@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/theme/app_icons.dart';
 import '../../../core/router/routes.dart';
+import '../../../core/theme/qgo_colors.dart';
 import '../../../core/theme/status_colors.dart';
 import '../../../core/theme/tokens.dart';
 import '../../../core/utils/clock.dart';
@@ -19,6 +20,7 @@ import '../data/staff_repository.dart';
 import '../domain/staff_errors.dart';
 import 'staff_providers.dart';
 import '../../../core/widgets/reconnecting_banner.dart';
+import 'widgets/board_banners.dart';
 import 'widgets/cancel_order_dialog.dart';
 import 'widgets/no_show_button.dart';
 import 'widgets/order_action_button.dart';
@@ -49,6 +51,9 @@ String _noShowHint(Order order, DateTime now) {
 
 /// One order in full, with delay and cancel on top of the board's one-tap
 /// next step. Reads from the live board, so it updates in place.
+///
+/// A cobalt top (serif number, status, customer, pickup time) over a white
+/// sheet with the items, payment, the actions and the delay pills.
 class StaffOrderDetailScreen extends ConsumerStatefulWidget {
   const StaffOrderDetailScreen({super.key, required this.orderId});
 
@@ -119,16 +124,25 @@ class _StaffOrderDetailScreenState
     final order = ref.watch(stallOrderProvider(widget.orderId));
     final now = ref.watch(clockProvider).value ?? DateTime.now();
 
-    final Widget body;
+    final reconnecting = ordersValue.hasError && ordersValue.hasValue;
+    final page = Theme.of(context).colorScheme.surface;
+
     if (order != null) {
-      body = _Details(
-        order: order,
-        now: now,
-        working: _working,
-        onDelay: (minutes) => _delay(order, minutes),
-        onCancel: () => _cancel(order),
+      return Scaffold(
+        backgroundColor: page,
+        body: _Details(
+          order: order,
+          now: now,
+          working: _working,
+          reconnecting: reconnecting,
+          onDelay: (minutes) => _delay(order, minutes),
+          onCancel: () => _cancel(order),
+        ),
       );
-    } else if (!ordersValue.hasValue) {
+    }
+
+    final Widget body;
+    if (!ordersValue.hasValue) {
       body = ordersValue.hasError
           ? ErrorState(
               error: ordersValue.error!,
@@ -147,15 +161,104 @@ class _StaffOrderDetailScreenState
     }
 
     return Scaffold(
-      appBar: AppBar(title: Text(order?.displayNumber ?? 'Order')),
+      backgroundColor: page,
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          if (ordersValue.hasError && ordersValue.hasValue)
-            const ReconnectingBanner(),
+          StaffCobaltTop(
+            sheetColor: page,
+            child: Semantics(
+              header: true,
+              child: Text(
+                'Order',
+                style: Theme.of(context).textTheme.displaySmall
+                    ?.copyWith(color: context.qgo.onCobalt),
+              ),
+            ),
+          ),
+          if (reconnecting) const ReconnectingBanner(),
           Expanded(child: body),
         ],
       ),
+    );
+  }
+}
+
+/// The cobalt top: serif number and status, then who and when.
+class _DetailTop extends StatelessWidget {
+  const _DetailTop({required this.order, required this.now});
+
+  final Order order;
+  final DateTime now;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final qgo = context.qgo;
+    final customer = order.customerName?.trim() ?? '';
+    final cancelReason = order.cancelReason?.trim() ?? '';
+    final isLate = isLatePickup(order, now);
+    final soft = qgo.onCobalt.withValues(alpha: 0.85);
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        // With large text the status moves under the number rather than
+        // squeezing it onto two lines.
+        Wrap(
+          alignment: WrapAlignment.spaceBetween,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          spacing: Gap.sm,
+          runSpacing: Gap.xs,
+          children: [
+            Text(
+              order.displayNumber,
+              semanticsLabel: 'Order ${order.orderNo}',
+              style: theme.textTheme.displaySmall?.copyWith(
+                fontSize: 44,
+                color: qgo.onCobalt,
+              ),
+            ),
+            OrderStatusChip(status: order.status),
+          ],
+        ),
+        if (customer.isNotEmpty) ...[
+          const SizedBox(height: Gap.xs),
+          Text(
+            customer,
+            style: theme.textTheme.titleLarge?.copyWith(color: qgo.onCobalt),
+          ),
+        ],
+        const SizedBox(height: Gap.md),
+        Wrap(
+          spacing: Gap.sm,
+          runSpacing: Gap.sm,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            Text(
+              'Pickup ${formatClock(order.readyBy)}',
+              style: theme.textTheme.titleMedium?.copyWith(color: qgo.onCobalt),
+            ),
+            if (isLate)
+              LatePickupChip(order: order, now: now)
+            else if (order.status.isActive)
+              CountdownChip(readyBy: order.readyBy, now: now),
+            if (order.delayMinutes > 0)
+              ToneChip(
+                label: 'Delayed by ${order.delayMinutes} min',
+                tone: StatusTone.warning,
+                icon: PhosphorIconsRegular.clockClockwise,
+              ),
+          ],
+        ),
+        if (cancelReason.isNotEmpty) ...[
+          const SizedBox(height: Gap.sm),
+          Text(
+            'Reason: $cancelReason',
+            style: theme.textTheme.bodyLarge?.copyWith(color: soft),
+          ),
+        ],
+      ],
     );
   }
 }
@@ -165,6 +268,7 @@ class _Details extends StatelessWidget {
     required this.order,
     required this.now,
     required this.working,
+    required this.reconnecting,
     required this.onDelay,
     required this.onCancel,
   });
@@ -172,103 +276,50 @@ class _Details extends StatelessWidget {
   final Order order;
   final DateTime now;
   final bool working;
+  final bool reconnecting;
   final ValueChanged<int> onDelay;
   final VoidCallback onCancel;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final muted = theme.colorScheme.onSurfaceVariant;
+    final scheme = theme.colorScheme;
+    final qgo = context.qgo;
+    final muted = qgo.mute;
     final danger = context.tone(StatusTone.danger);
-    final customer = order.customerName?.trim() ?? '';
     final note = order.note?.trim() ?? '';
-    final cancelReason = order.cancelReason?.trim() ?? '';
     final active = order.status.isActive;
     final canDelay = _delayable.contains(order.status) && !working;
     final canCancel = order.status.canTransitionTo(OrderStatus.cancelled);
-    final isLate = isLatePickup(order, now);
     final canNoShow = canMarkNoShow(order, now);
+    final staffText = theme.textTheme.titleMedium?.copyWith(
+      fontWeight: FontWeight.w700,
+    );
 
-    return Center(
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: kMaxContentWidth),
-        child: ListView(
-          padding: const EdgeInsets.fromLTRB(
-            Gap.screen,
-            Gap.lg,
-            Gap.screen,
-            Gap.xl,
-          ),
+    final sheet = <Widget>[
+      Semantics(
+        header: true,
+        child: Text('Items', style: theme.textTheme.titleMedium),
+      ),
+      const SizedBox(height: Gap.sm),
+      OrderItemLines(orderId: order.id, showPrices: true),
+      if (note.isNotEmpty) ...[
+        const SizedBox(height: Gap.md),
+        OrderNote(note: note),
+      ],
+      const SizedBox(height: Gap.lg),
+      Container(
+        padding: const EdgeInsets.symmetric(
+          horizontal: Gap.lg,
+          vertical: Gap.md,
+        ),
+        decoration: BoxDecoration(
+          color: qgo.surfaceSoft,
+          borderRadius: const BorderRadius.all(Radius.circular(Radii.md)),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            // With large text the status moves under the number rather than
-            // squeezing it onto two lines.
-            Wrap(
-              alignment: WrapAlignment.spaceBetween,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              spacing: Gap.sm,
-              runSpacing: Gap.xs,
-              children: [
-                Text(
-                  order.displayNumber,
-                  semanticsLabel: 'Order ${order.orderNo}',
-                  style: theme.textTheme.displaySmall?.copyWith(
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
-                OrderStatusChip(status: order.status),
-              ],
-            ),
-            if (customer.isNotEmpty)
-              Text(customer, style: theme.textTheme.titleLarge),
-            const SizedBox(height: Gap.md),
-            Wrap(
-              spacing: Gap.sm,
-              runSpacing: Gap.sm,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              children: [
-                Text(
-                  'Pickup ${formatClock(order.readyBy)}',
-                  style: theme.textTheme.titleMedium,
-                ),
-                if (isLate)
-                  LatePickupChip(order: order, now: now)
-                else if (active)
-                  CountdownChip(readyBy: order.readyBy, now: now),
-                if (order.delayMinutes > 0)
-                  ToneChip(
-                    label: 'Delayed by ${order.delayMinutes} min',
-                    tone: StatusTone.warning,
-                    icon: PhosphorIconsRegular.clockClockwise,
-                  ),
-              ],
-            ),
-            if (cancelReason.isNotEmpty) ...[
-              const SizedBox(height: Gap.sm),
-              Text(
-                'Reason: $cancelReason',
-                style: theme.textTheme.bodyLarge?.copyWith(color: muted),
-              ),
-            ],
-            const SizedBox(height: Gap.xl),
-            Semantics(
-              header: true,
-              child: Text('Items', style: theme.textTheme.titleMedium),
-            ),
-            const SizedBox(height: Gap.sm),
-            OrderItemLines(orderId: order.id, showPrices: true),
-            if (note.isNotEmpty) ...[
-              const SizedBox(height: Gap.md),
-              OrderNote(note: note),
-            ],
-            const Divider(height: Gap.xl),
-            _LabelledValue(
-              label: Text('Total', style: theme.textTheme.titleMedium),
-              value: Text(
-                formatBaht(order.totalCents),
-                style: theme.textTheme.titleLarge,
-              ),
-            ),
-            const SizedBox(height: Gap.xs),
             _LabelledValue(
               label: Text(
                 'Payment',
@@ -276,74 +327,121 @@ class _Details extends StatelessWidget {
               ),
               value: Text(
                 order.paymentMethod.label,
-                style: theme.textTheme.bodyLarge,
+                style: theme.textTheme.bodyLarge?.copyWith(
+                  color: scheme.onSurface,
+                  fontWeight: FontWeight.w600,
+                ),
               ),
             ),
-            const SizedBox(height: Gap.xl),
-            OrderActionButton(order: order),
-            if (canNoShow) ...[
-              const SizedBox(height: Gap.sm),
-              NoShowButton(order: order, label: 'Mark as no-show'),
-            ] else if (order.status == OrderStatus.ready) ...[
-              const SizedBox(height: Gap.sm),
-              Text(
-                _noShowHint(order, now),
-                key: const Key('no-show-hint'),
-                style: theme.textTheme.bodyMedium?.copyWith(color: muted),
-              ),
-            ],
-            if (active) ...[
-              const SizedBox(height: Gap.xl),
-              Semantics(
-                header: true,
-                child: Text('Delay order', style: theme.textTheme.titleMedium),
-              ),
-              const SizedBox(height: Gap.sm),
-              Row(
-                children: [
-                  for (final (i, minutes) in kDelayChoices.indexed) ...[
-                    if (i > 0) const SizedBox(width: Gap.sm),
-                    Expanded(
-                      child: OutlinedButton(
-                        key: ValueKey('delay-$minutes'),
-                        onPressed: canDelay ? () => onDelay(minutes) : null,
-                        style: OutlinedButton.styleFrom(
-                          minimumSize: const Size.fromHeight(TapTarget.staff),
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: Gap.sm,
-                          ),
-                          textStyle: theme.textTheme.titleMedium,
-                        ),
-                        child: Text('+$minutes min'),
-                      ),
-                    ),
-                  ],
-                ],
-              ),
-              if (!_delayable.contains(order.status)) ...[
-                const SizedBox(height: Gap.xs),
-                Text(
-                  'Only orders still being made can be delayed.',
-                  style: theme.textTheme.bodySmall?.copyWith(color: muted),
+            const SizedBox(height: Gap.xs),
+            _LabelledValue(
+              label: Text(
+                'Total',
+                style: theme.textTheme.titleMedium?.copyWith(
+                  color: scheme.onSurface,
                 ),
-              ],
-            ],
-            if (canCancel) ...[
-              const SizedBox(height: Gap.lg),
-              TextButton.icon(
-                key: const Key('cancel-order'),
-                onPressed: working ? null : onCancel,
-                style: TextButton.styleFrom(
-                  foregroundColor: danger.base,
-                  minimumSize: const Size.fromHeight(TapTarget.staff),
+              ),
+              value: Text(
+                formatBaht(order.totalCents),
+                style: theme.textTheme.titleLarge?.copyWith(
+                  color: scheme.onSurface,
                 ),
-                icon: const Icon(PhosphorIconsRegular.xCircle),
-                label: const Text('Cancel order'),
+              ),
+            ),
+          ],
+        ),
+      ),
+      const SizedBox(height: Gap.xl),
+      OrderActionButton(order: order),
+      if (canNoShow) ...[
+        const SizedBox(height: Gap.sm),
+        NoShowButton(order: order, label: 'Mark as no-show'),
+      ] else if (order.status == OrderStatus.ready) ...[
+        const SizedBox(height: Gap.sm),
+        Text(
+          _noShowHint(order, now),
+          key: const Key('no-show-hint'),
+          style: theme.textTheme.bodyMedium?.copyWith(color: muted),
+        ),
+      ],
+      if (active) ...[
+        const SizedBox(height: Gap.xl),
+        Semantics(
+          header: true,
+          child: Text('Delay order', style: theme.textTheme.titleMedium),
+        ),
+        const SizedBox(height: Gap.sm),
+        Row(
+          children: [
+            for (final (i, minutes) in kDelayChoices.indexed) ...[
+              if (i > 0) const SizedBox(width: Gap.sm),
+              Expanded(
+                child: FilledButton(
+                  key: ValueKey('delay-$minutes'),
+                  onPressed: canDelay ? () => onDelay(minutes) : null,
+                  style: FilledButton.styleFrom(
+                    backgroundColor: qgo.surfaceSoft,
+                    foregroundColor: scheme.onSurface,
+                    minimumSize: const Size.fromHeight(TapTarget.staff),
+                    padding: const EdgeInsets.symmetric(horizontal: Gap.sm),
+                    textStyle: staffText,
+                  ),
+                  child: Text('+$minutes min', textAlign: TextAlign.center),
+                ),
               ),
             ],
           ],
         ),
+        if (!_delayable.contains(order.status)) ...[
+          const SizedBox(height: Gap.xs),
+          Text(
+            'Only orders still being made can be delayed.',
+            style: theme.textTheme.bodySmall?.copyWith(color: muted),
+          ),
+        ],
+      ],
+      if (canCancel) ...[
+        const SizedBox(height: Gap.xl),
+        FilledButton.icon(
+          key: const Key('cancel-order'),
+          onPressed: working ? null : onCancel,
+          style: FilledButton.styleFrom(
+            backgroundColor: danger.container,
+            foregroundColor: danger.onContainer,
+            minimumSize: const Size.fromHeight(TapTarget.staff),
+            textStyle: staffText,
+          ),
+          icon: const Icon(PhosphorIconsRegular.xCircle),
+          label: const Text('Cancel order'),
+        ),
+      ],
+    ];
+
+    // One list: the cobalt top scrolls away with the sheet, so large text
+    // never squeezes the actions.
+    return ListView(
+      padding: EdgeInsets.only(
+        bottom: Gap.xl + MediaQuery.paddingOf(context).bottom,
       ),
+      children: [
+        StaffCobaltTop(
+          sheetColor: scheme.surface,
+          child: _DetailTop(order: order, now: now),
+        ),
+        if (reconnecting) const ReconnectingBanner(),
+        Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: kMaxContentWidth),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: Gap.screen),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: sheet,
+              ),
+            ),
+          ),
+        ),
+      ],
     );
   }
 }

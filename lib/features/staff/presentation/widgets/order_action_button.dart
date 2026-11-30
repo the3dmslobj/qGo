@@ -4,8 +4,10 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../../core/theme/qgo_colors.dart';
 import '../../../../core/theme/tokens.dart';
 import '../../../orders/domain/order.dart';
+import '../../../orders/domain/order_status.dart';
 import '../../data/staff_repository.dart';
 import '../../domain/board.dart';
 import '../../domain/staff_errors.dart';
@@ -16,6 +18,8 @@ const kActionSettleTimeout = Duration(seconds: 4);
 
 /// The big one-tap "Accept" / "Start preparing" / "Mark ready" /
 /// "Hand over" button, used on board cards and the order detail screen.
+///
+/// A 64dp pill: cobalt, or ink for the final "Hand over".
 ///
 /// A successful step gives a light selection click, so staff feel it
 /// landed without looking. Renders nothing once the order has no next step.
@@ -78,13 +82,22 @@ class _OrderActionButtonState extends ConsumerState<OrderActionButton> {
     final action = primaryAction(widget.order.status);
     if (action == null) return const SizedBox.shrink();
     final textStyle = Theme.of(context).textTheme.titleMedium;
+    final qgo = context.qgo;
+    // "Hand over" is the strong, final commit: ink rather than cobalt.
+    final handOver = action.to == OrderStatus.collected;
 
     return FilledButton(
       key: ValueKey('action-${widget.order.id}'),
       onPressed: _busy ? null : () => _run(action),
       style: FilledButton.styleFrom(
         minimumSize: const Size.fromHeight(TapTarget.staff),
-        textStyle: textStyle?.copyWith(fontWeight: FontWeight.w700),
+        padding: const EdgeInsets.symmetric(
+          horizontal: Gap.xl,
+          vertical: Gap.md,
+        ),
+        backgroundColor: handOver ? qgo.ink : null,
+        foregroundColor: handOver ? qgo.onInk : null,
+        textStyle: textStyle?.copyWith(fontWeight: FontWeight.w800),
       ),
       child: _busy
           ? Row(

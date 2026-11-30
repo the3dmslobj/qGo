@@ -1,18 +1,24 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/theme/app_icons.dart';
+import '../../../../core/theme/qgo_colors.dart';
 import '../../../../core/theme/status_colors.dart';
 import '../../../../core/theme/tokens.dart';
 import '../../../../core/utils/clock_time.dart';
 import '../../../../core/widgets/tone_chip.dart';
 import '../../../orders/domain/late_pickup.dart';
 import '../../../orders/domain/order.dart';
+import '../../domain/board.dart';
 import 'no_show_button.dart';
 import 'order_action_button.dart';
 import 'order_parts.dart';
 
 /// One order on the staff board: number, who, when, what, and the one-tap
 /// next step. Tapping anywhere outside the button opens the detail screen.
+///
+/// A white, borderless card on the board's soft page: serif number with its
+/// chips on the right, a quiet meta line, the items and note, then the big
+/// pill action.
 ///
 /// [highlighted] flashes the card (thick primary border, tinted background,
 /// "New" chip) when the order has just arrived; the flash fades out when it
@@ -42,10 +48,16 @@ class BoardOrderCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
+    final qgo = context.qgo;
     final customer = order.customerName?.trim() ?? '';
     final note = order.note?.trim() ?? '';
-    final base = scheme.surfaceContainerLow;
+    // White on the soft page; in dark mode a step above the page.
+    final base = theme.brightness == Brightness.dark
+        ? scheme.surfaceContainerHigh
+        : scheme.surface;
     final isLate = isLatePickup(order, now);
+    final pastDue = isPastDue(order.readyBy, now);
+    final meta = theme.textTheme.titleSmall?.copyWith(color: qgo.mute);
 
     final Duration fade;
     if (MediaQuery.disableAnimationsOf(context)) {
@@ -56,6 +68,21 @@ class BoardOrderCard extends StatelessWidget {
           : const Duration(milliseconds: 900);
     }
 
+    final chips = [
+      if (highlighted)
+        ToneChip(
+          key: ValueKey('flash-${order.id}'),
+          label: 'New',
+          tone: StatusTone.info,
+          icon: PhosphorIconsRegular.bellRinging,
+        ),
+      if (isLate)
+        LatePickupChip(order: order, now: now)
+      else if (pastDue)
+        CountdownChip(readyBy: order.readyBy, now: now),
+      if (order.delayMinutes > 0) DelayChip(minutes: order.delayMinutes),
+    ];
+
     return AnimatedContainer(
       duration: fade,
       curve: Curves.easeOut,
@@ -64,7 +91,6 @@ class BoardOrderCard extends StatelessWidget {
             ? Color.alphaBlend(scheme.primary.withValues(alpha: 0.12), base)
             : base,
         borderRadius: Radii.card,
-        border: Border.all(color: scheme.outlineVariant),
       ),
       // A foreground border doesn't shift the content as it fades.
       foregroundDecoration: BoxDecoration(
@@ -80,12 +106,17 @@ class BoardOrderCard extends StatelessWidget {
           borderRadius: Radii.card,
           onTap: onOpen,
           child: Padding(
-            padding: const EdgeInsets.all(Gap.lg),
+            padding: const EdgeInsets.fromLTRB(
+              Gap.lg + Gap.xs,
+              Gap.lg,
+              Gap.lg + Gap.xs,
+              Gap.lg + Gap.xs,
+            ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                // A Wrap, not a Row: with large text the "New" chip moves
-                // under the number instead of squeezing it onto two lines.
+                // A Wrap, not a Row: with large text the chips move under
+                // the number instead of squeezing it onto two lines.
                 Wrap(
                   alignment: WrapAlignment.spaceBetween,
                   crossAxisAlignment: WrapCrossAlignment.center,
@@ -95,52 +126,63 @@ class BoardOrderCard extends StatelessWidget {
                     Text(
                       order.displayNumber,
                       semanticsLabel: 'Order ${order.orderNo}',
-                      style: theme.textTheme.headlineMedium?.copyWith(
-                        fontWeight: FontWeight.w800,
+                      style: theme.textTheme.headlineLarge?.copyWith(
+                        fontSize: 32,
+                        height: 1.1,
+                        color: scheme.onSurface,
                       ),
                     ),
-                    if (highlighted)
-                      ToneChip(
-                        key: ValueKey('flash-${order.id}'),
-                        label: 'New',
-                        tone: StatusTone.info,
-                        icon: PhosphorIconsRegular.bellRinging,
+                    if (chips.isNotEmpty)
+                      Wrap(
+                        spacing: Gap.xs,
+                        runSpacing: Gap.xs,
+                        children: chips,
                       ),
                   ],
                 ),
-                if (customer.isNotEmpty)
-                  Text(customer, style: theme.textTheme.titleMedium),
-                const SizedBox(height: Gap.sm),
+                const SizedBox(height: Gap.xs),
+                // "Ploy · 🕑 12:50 · in 19 min"
                 Wrap(
                   spacing: Gap.sm,
-                  runSpacing: Gap.sm,
+                  runSpacing: Gap.xs,
                   crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
-                    Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        ExcludeSemantics(
-                          child: Icon(
-                            PhosphorIconsRegular.clock,
-                            size: 20,
-                            color: scheme.onSurfaceVariant,
+                    if (customer.isNotEmpty) Text(customer, style: meta),
+                    _Dotted(
+                      first: customer.isEmpty,
+                      style: meta,
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          ExcludeSemantics(
+                            child: Icon(
+                              PhosphorIconsRegular.clock,
+                              size: 18,
+                              color: qgo.mute,
+                            ),
                           ),
-                        ),
-                        const SizedBox(width: Gap.xs),
-                        Text(
-                          formatClock(order.readyBy),
-                          semanticsLabel:
-                              'Pickup ${formatClock(order.readyBy)}',
-                          style: theme.textTheme.titleMedium,
-                        ),
-                      ],
+                          const SizedBox(width: Gap.xs),
+                          Text(
+                            formatClock(order.readyBy),
+                            semanticsLabel:
+                                'Pickup ${formatClock(order.readyBy)}',
+                            style: meta?.copyWith(
+                              color: scheme.onSurface,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
-                    if (isLate)
-                      LatePickupChip(order: order, now: now)
-                    else
-                      CountdownChip(readyBy: order.readyBy, now: now),
-                    if (order.delayMinutes > 0)
-                      DelayChip(minutes: order.delayMinutes),
+                    // Late or past due show as a red chip instead.
+                    if (!isLate && !pastDue)
+                      _Dotted(
+                        style: meta,
+                        child: Text(
+                          slotCountdown(order.readyBy, now),
+                          style: meta,
+                        ),
+                      ),
                   ],
                 ),
                 const SizedBox(height: Gap.md),
@@ -149,7 +191,7 @@ class BoardOrderCard extends StatelessWidget {
                   const SizedBox(height: Gap.sm),
                   OrderNote(note: note),
                 ],
-                const SizedBox(height: Gap.md),
+                const SizedBox(height: Gap.lg),
                 // While the button is disabled (busy), a tap on it must not
                 // fall through to the card and open the detail screen.
                 GestureDetector(
@@ -172,6 +214,28 @@ class BoardOrderCard extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+/// A meta-line item with a quiet "·" before it (unless [first]).
+class _Dotted extends StatelessWidget {
+  const _Dotted({required this.child, this.style, this.first = false});
+
+  final Widget child;
+  final TextStyle? style;
+  final bool first;
+
+  @override
+  Widget build(BuildContext context) {
+    if (first) return child;
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        ExcludeSemantics(child: Text('·', style: style)),
+        const SizedBox(width: Gap.sm),
+        child,
+      ],
     );
   }
 }

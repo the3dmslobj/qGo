@@ -512,10 +512,7 @@ void main() {
       expect(find.text('Mark #A006 as not collected?'), findsNothing);
       expect(find.text('#A006 marked as not collected.'), findsOneWidget);
       // Waiting for the live update: can't be sent twice.
-      expect(
-        tester.widget<OutlinedButton>(_noShow('o-A006')).onPressed,
-        isNull,
-      );
+      expect(tester.widget<FilledButton>(_noShow('o-A006')).onPressed, isNull);
 
       await board.push([_a006.copyWith(status: OrderStatus.noShow), _a007]);
       expect(find.text('#A006'), findsNothing);
@@ -537,7 +534,7 @@ void main() {
         () => board.repo.setStatus(any(), any(), reason: any(named: 'reason')),
       );
       expect(
-        tester.widget<OutlinedButton>(_noShow('o-A006')).onPressed,
+        tester.widget<FilledButton>(_noShow('o-A006')).onPressed,
         isNotNull,
       );
     });
@@ -563,7 +560,7 @@ void main() {
         findsOneWidget,
       );
       expect(
-        tester.widget<OutlinedButton>(_noShow('o-A006')).onPressed,
+        tester.widget<FilledButton>(_noShow('o-A006')).onPressed,
         isNotNull,
       );
     });
@@ -589,7 +586,10 @@ void main() {
       await board.open(size: _narrow, initial: [_a004]);
 
       final fab = find.byKey(const Key('scan-fab'));
-      expect(find.text('Scan QR'), findsOneWidget);
+      expect(
+        find.descendant(of: fab, matching: find.text('Scan QR')),
+        findsOneWidget,
+      );
       expect(tester.getSize(fab).height, greaterThanOrEqualTo(64));
       await tester.tap(fab);
       await tester.pumpAndSettle();
@@ -739,14 +739,14 @@ void main() {
       expect(tester.widget<AnimatedContainer>(card).duration, Duration.zero);
       final scheme = Theme.of(tester.element(card)).colorScheme;
       expect(background(), isNotNull);
-      expect(background(), isNot(scheme.surfaceContainerLow));
+      expect(background(), isNot(scheme.surface));
 
       // The flash ends: the very next frame shows the plain card, with no
       // 900ms fade in between.
       await tester.pump(kNewOrderFlash);
       await tester.pump();
       expect(find.byKey(const ValueKey('flash-o-A009')), findsNothing);
-      expect(background(), scheme.surfaceContainerLow);
+      expect(background(), scheme.surface);
     });
 
     testWidgets('leaving the board mid-flash cancels the timers', (

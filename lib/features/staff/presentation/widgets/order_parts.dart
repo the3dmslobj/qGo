@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/theme/app_icons.dart';
+import '../../../../core/theme/qgo_colors.dart';
 import '../../../../core/theme/status_colors.dart';
 import '../../../../core/theme/tokens.dart';
 import '../../../../core/utils/money.dart';
@@ -145,7 +146,8 @@ class OrderItemLines extends ConsumerWidget {
   }
 }
 
-/// The student's note, highlighted so it isn't missed ("no chilli").
+/// The student's note in a soft rounded box, so it isn't missed
+/// ("no chilli").
 class OrderNote extends StatelessWidget {
   const OrderNote({super.key, required this.note});
 
@@ -153,26 +155,34 @@ class OrderNote extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final tone = context.tone(StatusTone.warning);
+    final theme = Theme.of(context);
+    final qgo = context.qgo;
     return Container(
-      padding: const EdgeInsets.all(Gap.md),
+      padding: const EdgeInsets.symmetric(horizontal: Gap.md, vertical: Gap.sm),
       decoration: BoxDecoration(
-        color: tone.container,
+        color: qgo.surfaceSoft,
         borderRadius: const BorderRadius.all(Radius.circular(Radii.md)),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          ExcludeSemantics(
-            child: Icon(PhosphorIconsRegular.note, color: tone.onContainer),
+          Padding(
+            padding: const EdgeInsets.only(top: 2),
+            child: ExcludeSemantics(
+              child: Icon(
+                PhosphorIconsRegular.note,
+                size: 20,
+                color: theme.colorScheme.onSurface,
+              ),
+            ),
           ),
           const SizedBox(width: Gap.sm),
           Expanded(
             child: Text(
               note,
               semanticsLabel: 'Note: $note',
-              style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                color: tone.onContainer,
+              style: theme.textTheme.bodyLarge?.copyWith(
+                color: theme.colorScheme.onSurface,
                 fontWeight: FontWeight.w600,
               ),
             ),

@@ -182,7 +182,9 @@ abstract final class AppTheme {
         focusElevation: 3,
         hoverElevation: 4,
         highlightElevation: 4,
-        shape: pill,
+        // A ring in the page colour keeps it apart from cobalt buttons
+        // scrolling underneath.
+        shape: StadiumBorder(side: BorderSide(color: scheme.surface, width: 3)),
         extendedTextStyle: text.labelLarge,
       ),
       inputDecorationTheme: InputDecorationTheme(
