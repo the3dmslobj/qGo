@@ -246,9 +246,103 @@ a simulator.
 
 ---
 
+## Phase 5: Live tracker, QR and push notifications
+
+The tracker, QR code and order history work as soon as you run the app.
+Push notifications need the steps below; until they're done, push is simply
+off and everything else still works.
+
+### 1. Create a Firebase project (FCM only)
+
+1. <https://console.firebase.google.com> → **Add project** → name it
+   "qGo". Google Analytics isn't needed.
+2. **Add app → Android**, package `app.qgo.qgo`. You can skip downloading
+   `google-services.json`: the app reads its Firebase settings from
+   `env.json` instead.
+3. **Add app → iOS**, bundle ID `app.qgo.qgo`. Skip
+   `GoogleService-Info.plist` for the same reason.
+4. **Project settings → General → Your apps**. Copy into `env.json`:
+
+   | env.json key | Where it is |
+   |---|---|
+   | `FIREBASE_PROJECT_ID` | Project ID (top of the page) |
+   | `FIREBASE_MESSAGING_SENDER_ID` | Cloud Messaging tab → Sender ID |
+   | `FIREBASE_ANDROID_API_KEY` / `FIREBASE_ANDROID_APP_ID` | Android app: Web API key / App ID |
+   | `FIREBASE_IOS_API_KEY` / `FIREBASE_IOS_APP_ID` | iOS app: API key / App ID |
+
+   These identify the app; they aren't secrets (Firebase protects sending
+   with the service account below).
+
+### 2. iOS: APNs key and Xcode capability
+
+FCM delivers to iPhones through Apple's push service.
+
+1. <https://developer.apple.com/account/resources/authkeys/list> → create a
+   key with **Apple Push Notifications service (APNs)** ticked. Download the
+   `.p8` file (you can only download it once) and note the **Key ID** and
+   your **Team ID**.
+2. Firebase **Project settings → Cloud Messaging → Apple app configuration
+   → APNs Authentication Key → Upload** the `.p8` with its Key ID and Team ID.
+3. Open `ios/Runner.xcworkspace` in Xcode → **Runner** target → **Signing
+   & Capabilities** → **+ Capability**:
+   - **Push Notifications**
+   - **Background Modes** → tick **Remote notifications**
+
+   Push needs a paid Apple Developer account and a real iPhone (the
+   simulator can't receive pushes).
+
+Android needs nothing extra. On Android 13 and later the app asks for
+notification permission after sign-in.
+
+### 3. Service account for sending
+
+Firebase **Project settings → Service accounts → Generate new private key**.
+This JSON file **is a secret**: keep it out of the repo, and delete your
+download once it's stored in Supabase.
+
+### 4. Deploy the `notify-order` Edge Function
+
+```bash
+supabase secrets set WEBHOOK_SECRET="$(openssl rand -hex 32)"
+supabase secrets set FCM_SERVICE_ACCOUNT="$(jq -c . path/to/service-account.json)"
+supabase functions deploy notify-order --no-verify-jwt
+supabase secrets list            # shows the names (not values) you set
+```
+
+Write down the `WEBHOOK_SECRET` value (or set your own) for the next step.
+`--no-verify-jwt` is needed because the database webhook doesn't send a user
+token; the function checks the shared secret instead.
+
+### 5. Create the database webhook
+
+**Database → Webhooks → Create a new hook**:
+
+| Setting | Value |
+|---|---|
+| Name | `notify-order` |
+| Table | `orders` |
+| Events | **Insert** and **Update** |
+| Type | HTTP Request, **POST** |
+| URL | `https://YOUR-PROJECT-REF.supabase.co/functions/v1/notify-order` |
+| HTTP headers | `Content-Type: application/json` and `x-webhook-secret: <your WEBHOOK_SECRET>` |
+| Timeout | `5000` ms (the first call after a while has to fetch a Google token) |
+
+### 6. Try it
+
+1. Run the app with the new `env.json` on two devices: a student and a staff
+   member of the same stall. Allow notifications when asked.
+2. **Table Editor → profiles**: both rows now have an `fcm_token`.
+3. Student orders → the staff device gets **"New order #A00…"**.
+4. Staff tap through to **Mark ready** with the student app **closed** →
+   the student gets **"Your order is ready"**. Tapping it opens the tracker.
+5. Staff tap **+10 min** → the student gets **"Your order is delayed"** and
+   the tracker shows the new time.
+6. With the app open, pushes show as a banner at the bottom with **View**.
+
+If nothing arrives: **Edge Functions → notify-order → Logs** shows each call
+with `sent` / `failed` / `skipped` and the reason.
+
+---
+
 ## Coming in later phases
 
-- **Phase 5:** Firebase project **for FCM only**, `flutterfire configure`,
-  upload your **APNs key** (.p8) from your Apple Developer account, enable
-  the iOS *Push Notifications* capability, deploy the `notify-order` Edge
-  Function and set its secret.
