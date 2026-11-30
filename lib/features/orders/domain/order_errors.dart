@@ -41,3 +41,18 @@ String _dish(Object? details) {
   final name = details?.toString().trim() ?? '';
   return name.isEmpty ? 'An item' : name;
 }
+
+/// Why a student's cancel didn't go through.
+String cancelOrderErrorMessage(Object error) {
+  if (error is PostgrestException) {
+    final message = switch (error.message) {
+      'cannot_cancel' =>
+        'The stall has already started on this order, so it can’t be '
+            'cancelled here. Please ask at the counter.',
+      'order_not_found' => 'We couldn’t find this order.',
+      _ => null,
+    };
+    if (message != null) return message;
+  }
+  return friendlyError(error);
+}
