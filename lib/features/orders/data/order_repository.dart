@@ -39,6 +39,11 @@ class OrderRepository {
     return Order.fromJson(row);
   }
 
+  /// Cancels the student's own order while it's still "placed" and gives the
+  /// slot place back (`cancel_order()`).
+  Future<void> cancel(String orderId) =>
+      _client.rpc<void>('cancel_order', params: {'p_order_id': orderId});
+
   /// One order, live: status, delay and ready time update as staff work.
   /// Emits null if it doesn't exist or isn't the student's.
   Stream<Order?> watch(String orderId) => _client

@@ -47,6 +47,17 @@ class StaffRepository {
     },
   );
 
+  /// Hands over a ready order: by its scanned [qrToken], or by its typed
+  /// [orderNo] (e.g. "A042" or "#a042") when the camera isn't available.
+  /// Checked by `collect_order()`; returns the collected order.
+  Future<Order> collect({String? qrToken, String? orderNo}) async {
+    final row = await _client.rpc<Map<String, dynamic>>(
+      'collect_order',
+      params: {'p_qr_token': qrToken, 'p_order_no': orderNo},
+    );
+    return Order.fromJson(row);
+  }
+
   /// Pushes the ready time back by 5, 10 or 15 minutes.
   Future<void> delay(String orderId, int minutes) => _client.rpc<void>(
     'delay_order',
