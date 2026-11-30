@@ -66,7 +66,7 @@ Details, scope and review checklists: **[docs/PHASES.md](docs/PHASES.md)**.
 - [x] **1.** Setup, theme, router, Supabase, auth + role routing
 - [x] **2.** Stalls list, menu, cart
 - [x] **3.** Slots, transactional ordering, RLS, seed
-- [ ] **4.** Staff board (real-time)
+- [x] **4.** Staff board (real-time)
 - [ ] **5.** Live tracker, QR, push notifications
 - [ ] **6.** QR handover, late pickup, edge cases, polish
 - [ ] **7.** *(optional)* PromptPay / TrueMoney via Opn, test mode

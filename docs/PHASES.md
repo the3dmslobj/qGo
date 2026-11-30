@@ -10,8 +10,8 @@ phase starts. Your manual setup steps for each phase are in
 | [1](#phase-1--setup-theme-router-auth-and-roles) | Setup, theme, router, sign-in, roles | ✅ Done |
 | [2](#phase-2--stalls-menu-and-cart) | Stalls list, menu, cart | ✅ Done |
 | [3](#phase-3--slots-ordering-and-security) | Slots, ordering in one safe step, security rules, seed data | ✅ Done |
-| [4](#phase-4--staff-order-board) | Staff order board (live) | ⏳ Next |
-| [5](#phase-5--live-tracker-qr-and-push-notifications) | Live tracker, QR code, push notifications | Planned |
+| [4](#phase-4--staff-order-board) | Staff order board (live) | ✅ Done |
+| [5](#phase-5--live-tracker-qr-and-push-notifications) | Live tracker, QR code, push notifications | ⏳ Next |
 | [6](#phase-6--handover-late-pickup-and-polish) | QR handover, late pickup, edge cases, polish | Planned |
 | [7](#phase-7-optional--promptpay-and-truemoney) | PromptPay / TrueMoney payments | Optional |
 
@@ -329,7 +329,7 @@ students can never take the same last place.
 
 ## Phase 4 · Staff order board
 
-**Status:** ⏳ Next.
+**Status:** ✅ Done.
 
 **Goal:** staff manage their stall's orders live, quickly, with busy hands.
 
@@ -369,6 +369,41 @@ students can never take the same last place.
 - Widget test: tapping "Mark ready" moves the card to the Ready column.
 - SQL test: staff of stall A can't see or update stall B's orders.
 
+### Built
+- **Database** (`supabase/migrations/…_staff_board.sql`):
+  - `set_order_status()` moves an order of the caller's own stall one step;
+    invalid jumps are rejected, `ready_at` is set on Ready, and cancelling
+    needs a reason and gives the slot place back.
+  - `delay_order()` adds 5, 10 or 15 minutes (120 at most) before Ready.
+  - Orders copy the student's display name, so staff see names **without
+    any access to profiles**.
+  - Staff can update only `paused`, `prep_minutes` and `slot_capacity` on
+    their own stall. Changing orders per slot updates future slots, never
+    below what's booked.
+- **Order board:** New / Preparing / Ready side by side on tablets (720dp
+  and up), swipeable tabs with counts on phones. Cards show the number,
+  student name, slot time with a countdown ("in 12 min", "5 min late"),
+  delays, items, the note and a 64dp action (Accept → Start preparing →
+  Mark ready → Hand over). New orders play an alert, vibrate and flash.
+  "Reconnecting…" and paused banners.
+- **Order detail:** the same action, +5 / +10 / +15 min delays, and cancel
+  with a reason.
+- **Menu:** sold-out switches that update students' menus live.
+- **Capacity:** pause orders (with confirmation), orders per slot (1-100)
+  and prep time (0-120, steps of 5).
+- **Hand over** (Ready → Collected) is a button for now; Phase 6 adds QR
+  scanning. The student hears about delays by push in Phase 5; until then
+  they see the new time when they reopen the order.
+
+### Tests
+- **Flutter (238 passing in total):** board grouping, actions, countdown
+  and new-order detection; board, detail, menu and capacity widget tests,
+  including "Mark ready" moving the card to the Ready column, double-tap
+  protection and accessibility in light and dark.
+- **Database (102 checks):** staff of one stall can't see or change another
+  stall's orders, invalid status jumps, cancel reasons, delay limits, stall
+  settings column locks and the slot capacity sync.
+
 ### Review checklist
 - [ ] Place an order on one phone → it appears on the staff board within
       about a second, with sound.
@@ -380,7 +415,7 @@ students can never take the same last place.
 
 ## Phase 5 · Live tracker, QR and push notifications
 
-**Status:** Planned.
+**Status:** ⏳ Next.
 
 **Goal:** the student always knows exactly when their food is ready.
 
