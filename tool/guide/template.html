@@ -3,42 +3,47 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>How qGo Works</title>
-<meta name="description" content="A walkthrough of the qGo canteen pre-order app: architecture, database, security, order flow, push notifications and testing.">
-<meta property="og:title" content="How qGo Works">
-<meta property="og:description" content="Architecture, database, security, order flow, push notifications and testing of the qGo canteen pre-order app.">
+<title>{{TITLE}}</title>
+<meta name="description" content="{{DESCRIPTION}}">
+<meta property="og:title" content="{{TITLE}}">
+<meta property="og:description" content="{{DESCRIPTION}}">
 <meta name="color-scheme" content="light dark">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230a0a0a'/%3E%3Ctext x='50%25' y='54%25' text-anchor='middle' dominant-baseline='middle' font-family='Arial,sans-serif' font-weight='800' font-size='42' fill='%23fff'%3Eq%3C/text%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%231f3fbf'/%3E%3Ctext x='50%25' y='54%25' text-anchor='middle' dominant-baseline='middle' font-family='Arial,sans-serif' font-weight='800' font-size='42' fill='%23fff'%3Eq%3C/text%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Instrument+Serif&family=JetBrains+Mono:wght@400;600&display=swap">
 <style>
-  /* Layout: qGo's own monochrome look. A sticky contents rail beside one
-     readable column on wide screens; a single column on phones. */
+  /* Layout: qGo's cobalt "Midnight" look. A cobalt hero panel with the
+     serif title, a sticky contents rail beside one readable column on wide
+     screens, a single column with a slide-out menu on phones. */
   :root {
     --bg: #ffffff;
-    --fg: #0a0a0a;
-    --muted: #595959;
-    --line: #e5e5e5;
-    --soft: #f5f5f5;
-    --chip: #ebebeb;
-    --ink: #0a0a0a;
-    --on-ink: #ffffff;
-    --font-display: "Plus Jakarta Sans", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+    --fg: #0b0d12;
+    --muted: #5b6270;
+    --line: #eceef2;
+    --soft: #f3f4f7;
+    --chip: #e7ecfb;
+    --on-chip: #1f3fbf;
+    --cobalt: #1f3fbf;
+    --on-cobalt: #ffffff;
+    --accent: #1f3fbf;
+    --on-accent: #ffffff;
+    --card: #ffffff;
+    --font-display: "Instrument Serif", ui-serif, Georgia, "Times New Roman", serif;
     --font-body: "Plus Jakarta Sans", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
     --font-mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
     --measure: 70ch;
   }
   @media (prefers-color-scheme: dark) {
     :root:not([data-theme="light"]) {
-      --bg: #0a0a0a; --fg: #fafafa; --muted: #a3a3a3; --line: #262626;
-      --soft: #141414; --chip: #262626; --ink: #fafafa; --on-ink: #0a0a0a;
+      --bg: #0f1218; --fg: #f5f6f8; --muted: #9aa1ae; --line: #252a35; --soft: #181c24;
+      --chip: #1c2547; --on-chip: #c9d3ff; --accent: #8ba0ff; --on-accent: #0b0d12; --card: #181c24;
       color-scheme: dark;
     }
   }
   :root[data-theme="dark"] {
-    --bg: #0a0a0a; --fg: #fafafa; --muted: #a3a3a3; --line: #262626;
-    --soft: #141414; --chip: #262626; --ink: #fafafa; --on-ink: #0a0a0a;
+    --bg: #0f1218; --fg: #f5f6f8; --muted: #9aa1ae; --line: #252a35; --soft: #181c24;
+    --chip: #1c2547; --on-chip: #c9d3ff; --accent: #8ba0ff; --on-accent: #0b0d12; --card: #181c24;
     color-scheme: dark;
   }
 
@@ -72,8 +77,8 @@
   @media (min-width: 1000px) {
     .rail { position: sticky; top: calc(env(safe-area-inset-top, 0px) + 32px); align-self: start; max-height: calc(100vh - 64px); overflow-y: auto; }
   }
-  .wordmark { font: 800 34px/1 var(--font-display); letter-spacing: -1.2px; margin: 0 0 4px; }
-  .wordmark span { color: var(--muted); }
+  .wordmark { font: 800 34px/1 var(--font-body); letter-spacing: -1.2px; margin: 0 0 4px; color: var(--accent); }
+  .wordmark span { color: var(--fg); }
   .rail-sub { color: var(--muted); font-size: 13px; margin: 0 0 24px; }
   .rail h2 { font: 700 11px/1 var(--font-body); letter-spacing: 1.2px; text-transform: uppercase; color: var(--muted); margin: 0 0 10px; }
   .toc { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
@@ -83,59 +88,107 @@
     font-size: 14px; font-weight: 500; line-height: 1.35;
   }
   .toc a:hover { background: var(--soft); }
-  .toc a:focus-visible { outline: 2px solid var(--fg); outline-offset: 1px; }
-  .toc a.active { background: var(--ink); color: var(--on-ink); }
-  .toc a.active .toc-no { color: var(--on-ink); opacity: .7; }
+  .toc a:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+  .toc a.active { background: var(--accent); color: var(--on-accent); }
+  .toc a.active .toc-no { color: var(--on-accent); opacity: .75; }
   .toc-no { color: var(--muted); font: 600 12px/1 var(--font-mono); font-variant-numeric: tabular-nums; }
+
+  /* ---------- phones: contents in a slide-out menu ---------- */
+  .topbar, .drawer-head, .backdrop { display: none; }
+  .icon-btn {
+    display: inline-grid; place-items: center; width: 44px; height: 44px; padding: 0;
+    border: 1px solid var(--line); border-radius: 999px; background: var(--bg); color: var(--fg); cursor: pointer;
+  }
+  .icon-btn:hover { background: var(--soft); }
+  .icon-btn:focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; }
+  .icon-btn svg { width: 20px; height: 20px; }
   @media (max-width: 999px) {
-    .toc { grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); }
+    html { scroll-padding-top: 76px; }
+    .page { padding-top: 24px; }
+    .topbar {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      position: sticky; top: 0; z-index: 20;
+      padding: calc(env(safe-area-inset-top, 0px) + 10px) max(16px, env(safe-area-inset-right, 0px)) 10px max(16px, env(safe-area-inset-left, 0px));
+      background: var(--bg);
+      border-bottom: 1px solid var(--line);
+    }
+    .topbar .wordmark { font-size: 26px; margin: 0; }
+    .topbar-title { flex: 1; min-width: 0; font-size: 13px; font-weight: 600; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+    .rail {
+      position: fixed; z-index: 40; top: 0; bottom: 0; left: 0;
+      width: min(340px, 86vw); overflow-y: auto; overscroll-behavior: contain;
+      padding: calc(env(safe-area-inset-top, 0px) + 14px) 16px calc(env(safe-area-inset-bottom, 0px) + 24px) max(16px, env(safe-area-inset-left, 0px));
+      background: var(--bg); border-right: 1px solid var(--line);
+      box-shadow: 0 0 40px rgba(0, 0, 0, .18);
+      transform: translateX(-102%); visibility: hidden;
+      transition: transform .25s ease, visibility 0s linear .25s;
+    }
+    .rail > .wordmark, .rail > .rail-sub { display: none; }
+    .drawer-head { display: flex; align-items: center; justify-content: space-between; margin: 0 0 16px; }
+    .drawer-head .wordmark { font-size: 26px; margin: 0; }
+    .backdrop {
+      display: block; position: fixed; inset: 0; z-index: 30; background: rgba(0, 0, 0, .4);
+      opacity: 0; visibility: hidden; transition: opacity .25s ease, visibility 0s linear .25s;
+    }
+    body.nav-open { overflow: hidden; }
+    body.nav-open .rail { transform: none; visibility: visible; transition: transform .25s ease; }
+    body.nav-open .backdrop { opacity: 1; visibility: visible; transition: opacity .25s ease; }
+  }
+  @media (max-width: 999px) and (prefers-reduced-motion: reduce) {
+    .rail, .backdrop, body.nav-open .rail, body.nav-open .backdrop { transition: none; }
   }
 
   /* ---------- main column ---------- */
   main { min-width: 0; }
-  .hero { padding-bottom: 40px; border-bottom: 1px solid var(--line); margin-bottom: 8px; display: grid; gap: 28px; }
-  .eyebrow { font: 700 11px/1 var(--font-body); letter-spacing: 1.4px; text-transform: uppercase; color: var(--muted); margin: 0; }
-  .hero h1 { font: 800 clamp(36px, 6vw, 60px)/1.02 var(--font-display); letter-spacing: -2px; margin: 10px 0 14px; text-wrap: balance; }
-  .lede { font-size: 18px; color: var(--muted); max-width: 58ch; margin: 0; }
+  .hero {
+    background: var(--cobalt); color: var(--on-cobalt); border-radius: 28px;
+    padding: clamp(24px, 4vw, 44px); margin-bottom: 8px; display: grid; gap: 28px;
+  }
+  @media (min-width: 1200px) { .hero { grid-template-columns: minmax(0, 1fr) minmax(0, 440px); align-items: end; } }
+  .eyebrow { font: 700 11.5px/1 var(--font-body); letter-spacing: 1.4px; text-transform: uppercase; color: rgba(255,255,255,.75); margin: 0; }
+  .hero h1 { font: 400 clamp(46px, 7vw, 76px)/1 var(--font-display); letter-spacing: -1.5px; margin: 12px 0 14px; text-wrap: balance; }
+  .lede { font-size: 18px; color: rgba(255,255,255,.85); max-width: 58ch; margin: 0; }
 
   /* the order ticket: the thing this whole system exists to produce */
   .ticket {
-    border: 1px solid var(--line); border-radius: 20px; padding: 20px 22px;
-    display: grid; gap: 16px; max-width: 520px; background: var(--bg);
+    border-radius: 22px; padding: 20px 22px; color: var(--fg);
+    display: grid; gap: 16px; max-width: 520px; background: var(--card);
+    box-shadow: 0 18px 40px rgba(5, 12, 50, .25);
   }
   .ticket-top { display: flex; flex-wrap: wrap; gap: 12px 20px; align-items: baseline; justify-content: space-between; }
-  .ticket-no { font: 800 40px/1 var(--font-display); letter-spacing: -1.4px; }
+  .ticket-no { font: 400 46px/1 var(--font-display); letter-spacing: -.8px; }
   .ticket-time { font-weight: 700; font-size: 18px; }
   .ticket-time small { display: block; color: var(--muted); font-weight: 500; font-size: 13px; }
-  .steps { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; list-style: none; margin: 0; padding: 0; }
+  .steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; list-style: none; margin: 0; padding: 0; }
   .steps li { font-size: 12px; font-weight: 600; color: var(--muted); display: grid; gap: 6px; }
   .steps li::before { content: ""; height: 6px; border-radius: 3px; background: var(--chip); }
   .steps li.done { color: var(--fg); }
-  .steps li.done::before { background: var(--ink); }
+  .steps li.done::before { background: var(--accent); }
   .ticket-meta { display: flex; flex-wrap: wrap; gap: 8px; }
-  .chip { font-size: 12px; font-weight: 600; padding: 5px 10px; border-radius: 8px; background: var(--chip); }
-  .chip.solid { background: var(--ink); color: var(--on-ink); }
+  .chip { font-size: 12px; font-weight: 700; padding: 5px 11px; border-radius: 999px; background: var(--soft); color: var(--fg); }
+  .chip.solid { background: var(--accent); color: var(--on-accent); }
 
   .doc-section { padding-top: 48px; }
   .doc-section h2 {
-    font: 800 clamp(26px, 3.4vw, 34px)/1.15 var(--font-display); letter-spacing: -.9px;
+    font: 400 clamp(32px, 4vw, 44px)/1.08 var(--font-display); letter-spacing: -.6px;
     margin: 0 0 18px; display: flex; gap: 14px; align-items: baseline; text-wrap: balance;
   }
-  .sec-no { font: 600 14px/1 var(--font-mono); color: var(--muted); min-width: 1.6em; font-variant-numeric: tabular-nums; }
-  .doc-section h3 { font: 700 19px/1.3 var(--font-display); letter-spacing: -.3px; margin: 32px 0 10px; }
+  .sec-no { font: 600 14px/1 var(--font-mono); color: var(--accent); min-width: 1.6em; font-variant-numeric: tabular-nums; }
+  .doc-section h3 { font: 700 19px/1.3 var(--font-body); letter-spacing: -.3px; margin: 32px 0 10px; }
   .doc-section p, .doc-section ul, .doc-section ol { max-width: var(--measure); }
   .doc-section p { margin: 0 0 14px; }
   .doc-section ul, .doc-section ol { margin: 0 0 16px; padding-left: 1.3em; display: grid; gap: 6px; }
-  .doc-section li::marker { color: var(--muted); font-weight: 600; }
+  .doc-section li::marker { color: var(--accent); font-weight: 700; }
   strong { font-weight: 700; }
-  a { color: var(--fg); text-decoration-thickness: 1px; text-underline-offset: 3px; }
+  a { color: var(--accent); text-decoration-thickness: 1px; text-underline-offset: 3px; }
   a:hover { text-decoration-thickness: 2px; }
   code {
     font: 500 .86em/1.4 var(--font-mono); background: var(--soft); border: 1px solid var(--line);
     padding: .08em .35em; border-radius: 6px; overflow-wrap: anywhere;
   }
 
-  .table-wrap { overflow-x: auto; margin: 6px 0 22px; border: 1px solid var(--line); border-radius: 14px; }
+  .table-wrap { overflow-x: auto; margin: 6px 0 22px; border: 1px solid var(--line); border-radius: 18px; }
   .nested { margin-left: 1.3em; }
   table { border-collapse: collapse; width: 100%; font-size: 14.5px; line-height: 1.5; }
   th, td { text-align: left; vertical-align: top; padding: 10px 14px; border-bottom: 1px solid var(--line); }
@@ -145,7 +198,7 @@
   td code { white-space: nowrap; }
 
   .diagram {
-    margin: 8px 0 26px; padding: 20px; border: 1px solid var(--line); border-radius: 16px;
+    margin: 8px 0 26px; padding: 20px; border: 1px solid var(--line); border-radius: 20px;
     overflow-x: auto; background: var(--bg);
   }
   .diagram pre.mermaid { margin: 0; display: flex; justify-content: center; font-family: var(--font-body); }
@@ -157,18 +210,47 @@
 
   /* questions: each one stands alone so it's easy to find before a viva */
   .faq .qa { border-top: 1px solid var(--line); padding: 18px 0 4px; max-width: var(--measure); }
-  .faq .qa .q { font: 700 17px/1.4 var(--font-display); letter-spacing: -.2px; margin: 0 0 6px; }
+  .faq .qa .q { font: 700 17px/1.4 var(--font-body); letter-spacing: -.2px; margin: 0 0 6px; }
+  .faq .qa .q::before { content: "Q"; display: inline-grid; place-items: center; width: 24px; height: 24px; margin-right: 10px; border-radius: 999px; background: var(--chip); color: var(--on-chip); font: 400 16px/1 var(--font-display); vertical-align: 1px; }
   .faq .qa .a { color: var(--fg); margin: 0 0 12px; }
+
+  /* guide switcher: Flutter app guide / whole-system guide */
+  .guides { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; margin: 0 0 24px; background: var(--soft); border-radius: 999px; }
+  .guides a { text-align: center; padding: 8px 6px; border-radius: 999px; font-size: 13px; font-weight: 600; text-decoration: none; color: var(--muted); }
+  .guides a:hover { color: var(--fg); }
+  .guides a[aria-current="page"] { background: var(--accent); color: var(--on-accent); }
+  .guides a:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+
+  /* widget-tree card on the Flutter guide */
+  .hero > *, .ticket { min-width: 0; }
+  .tree { margin: 0; font: 500 13.5px/1.7 var(--font-mono); white-space: pre; overflow-x: auto; }
+  .tree b { font-weight: 700; }
+  .tree i { font-style: normal; color: var(--muted); }
 
   footer { margin-top: 64px; padding-top: 20px; border-top: 1px solid var(--line); color: var(--muted); font-size: 13px; }
 </style>
 
 </head>
 <body>
+<header class="topbar">
+  <button class="icon-btn" id="menu-btn" type="button" aria-label="Open contents" aria-controls="contents" aria-expanded="false">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+  </button>
+  <span class="topbar-title" id="topbar-title" aria-hidden="true"></span>
+  <p class="wordmark"><span>q</span>Go</p>
+</header>
+<div class="backdrop" id="backdrop"></div>
 <div class="page">
-  <aside class="rail" aria-label="Contents">
+  <aside class="rail" id="contents" aria-label="Contents">
+    <div class="drawer-head">
+      <p class="wordmark"><span>q</span>Go</p>
+      <button class="icon-btn" id="close-btn" type="button" aria-label="Close contents">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+    </div>
     <p class="wordmark"><span>q</span>Go</p>
     <p class="rail-sub">University canteen pre-order app</p>
+    <nav class="guides" aria-label="Guides">{{GUIDES}}</nav>
     <h2>Contents</h2>
     <ol class="toc" id="toc">{{TOC}}</ol>
   </aside>
@@ -176,32 +258,16 @@
   <main>
     <header class="hero">
       <div>
-        <p class="eyebrow">System guide</p>
-        <h1>How qGo works</h1>
-        <p class="lede">What each part of the app and backend does, how one order moves from a student's tap to the counter, and why it was built this way.</p>
+        <p class="eyebrow">{{EYEBROW}}</p>
+        <h1>{{H1}}</h1>
+        <p class="lede">{{LEDE}}</p>
       </div>
-      <div class="ticket" aria-label="Example order: number A042, preparing, ready at 12:42">
-        <div class="ticket-top">
-          <span class="ticket-no">#A042</span>
-          <span class="ticket-time">Ready at 12:42<small>Noodle Bar · slot 12:40</small></span>
-        </div>
-        <ol class="steps">
-          <li class="done">Placed</li>
-          <li class="done">Preparing</li>
-          <li>Ready</li>
-          <li>Collected</li>
-        </ol>
-        <div class="ticket-meta">
-          <span class="chip solid">Pay at pickup</span>
-          <span class="chip">2× Boat noodles</span>
-          <span class="chip">฿90</span>
-        </div>
-      </div>
+      {{HERO_CARD}}
     </header>
 
     {{BODY}}
 
-    <footer>qGo · Flutter + Supabase · Generated from docs/HOW_IT_WORKS.md by tool/guide/build_guide.py.</footer>
+    <footer>qGo · Flutter + Supabase · Generated from {{SOURCE}} by tool/guide/build_guide.py.</footer>
   </main>
 </div>
 
@@ -217,10 +283,51 @@
         if (!e.isIntersecting) return;
         links.forEach(function (a) { a.classList.remove('active'); });
         var a = byId[e.target.id];
-        if (a) a.classList.add('active');
+        if (a) {
+          a.classList.add('active');
+          var title = document.getElementById('topbar-title');
+          if (title) title.textContent = a.textContent.replace(/^\d+/, '').trim();
+        }
       });
     }, { rootMargin: '-20% 0px -70% 0px' });
     document.querySelectorAll('.doc-section').forEach(function (s) { io.observe(s); });
+  })();
+</script>
+
+<script>
+  // Phones: the contents rail becomes a slide-out menu behind the top bar's button.
+  (function () {
+    var body = document.body;
+    var btn = document.getElementById('menu-btn');
+    var closeBtn = document.getElementById('close-btn');
+    var rail = document.getElementById('contents');
+    var phone = window.matchMedia('(max-width: 999px)');
+
+    function setOpen(open) {
+      body.classList.toggle('nav-open', open);
+      btn.setAttribute('aria-expanded', String(open));
+      // Keep keyboard and screen-reader focus inside the open menu.
+      document.querySelector('main').inert = open;
+      document.querySelector('.topbar').inert = open;
+      if (open) {
+        var target = rail.querySelector('.toc a.active') || closeBtn;
+        target.focus({ preventScroll: true });
+        if (target !== closeBtn) target.scrollIntoView({ block: 'center' });
+      } else if (rail.contains(document.activeElement)) {
+        btn.focus();
+      }
+    }
+
+    btn.addEventListener('click', function () { setOpen(!body.classList.contains('nav-open')); });
+    closeBtn.addEventListener('click', function () { setOpen(false); });
+    document.getElementById('backdrop').addEventListener('click', function () { setOpen(false); });
+    rail.addEventListener('click', function (e) {
+      if (phone.matches && e.target.closest('.toc a')) setOpen(false);
+    });
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape' && body.classList.contains('nav-open')) setOpen(false);
+    });
+    phone.addEventListener('change', function (e) { if (!e.matches) setOpen(false); });
   })();
 </script>
 
@@ -229,11 +336,23 @@
 <script>
   (function () {
     var dark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+    // Diagrams in qGo's colours: soft cobalt boxes, cobalt borders.
     mermaid.initialize({
       startOnLoad: true,
       securityLevel: 'strict',
-      theme: dark ? 'dark' : 'neutral',
-      fontFamily: '"Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif'
+      theme: 'base',
+      fontFamily: '"Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif',
+      themeVariables: dark ? {
+        darkMode: true, background: '#0f1218', primaryColor: '#1c2547', primaryTextColor: '#f5f6f8',
+        primaryBorderColor: '#6f8bff', lineColor: '#9aa1ae', secondaryColor: '#181c24', tertiaryColor: '#181c24',
+        clusterBkg: '#13161d', clusterBorder: '#252a35', noteBkgColor: '#181c24', noteTextColor: '#f5f6f8',
+        actorBkg: '#1c2547', actorBorder: '#6f8bff', actorTextColor: '#f5f6f8', signalColor: '#9aa1ae', signalTextColor: '#f5f6f8'
+      } : {
+        background: '#ffffff', primaryColor: '#e7ecfb', primaryTextColor: '#0b0d12',
+        primaryBorderColor: '#1f3fbf', lineColor: '#5b6270', secondaryColor: '#f3f4f7', tertiaryColor: '#f3f4f7',
+        clusterBkg: '#f8f9fb', clusterBorder: '#eceef2', noteBkgColor: '#f3f4f7', noteTextColor: '#0b0d12',
+        actorBkg: '#e7ecfb', actorBorder: '#1f3fbf', actorTextColor: '#0b0d12', signalColor: '#5b6270', signalTextColor: '#0b0d12'
+      }
     });
   })();
 </script>
