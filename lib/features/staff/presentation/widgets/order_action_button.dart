@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -16,7 +17,8 @@ const kActionSettleTimeout = Duration(seconds: 4);
 /// The big one-tap "Accept" / "Start preparing" / "Mark ready" /
 /// "Hand over" button, used on board cards and the order detail screen.
 ///
-/// Renders nothing once the order has no next step.
+/// A successful step gives a light selection click, so staff feel it
+/// landed without looking. Renders nothing once the order has no next step.
 class OrderActionButton extends ConsumerStatefulWidget {
   const OrderActionButton({super.key, required this.order});
 
@@ -54,6 +56,7 @@ class _OrderActionButtonState extends ConsumerState<OrderActionButton> {
       await ref
           .read(staffRepositoryProvider)
           .setStatus(widget.order.id, action.to);
+      unawaited(HapticFeedback.selectionClick());
       if (!mounted) return;
       // Stay disabled until the live update arrives (didUpdateWidget), so a
       // second tap can't hit an already-moved order. Give up after a while
@@ -92,7 +95,7 @@ class _OrderActionButtonState extends ConsumerState<OrderActionButton> {
                   child: CircularProgressIndicator(strokeWidth: 2.5),
                 ),
                 const SizedBox(width: Gap.md),
-                Text(action.label),
+                Flexible(child: Text(action.label)),
               ],
             )
           : Text(action.label),

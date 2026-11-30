@@ -340,6 +340,10 @@ void main() {
       expect(find.text('New · 2'), findsNothing);
       expect(find.text('#A001'), findsOneWidget);
 
+      // Labels too wide for equal tabs (the test font is wide) make the
+      // tabs scroll: bring the tab on screen first.
+      await tester.ensureVisible(find.text('Ready (0)'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Ready (0)'));
       await tester.pumpAndSettle();
       expect(find.text('Nothing waiting for pickup'), findsOneWidget);
@@ -371,6 +375,11 @@ void main() {
       await tester.pump();
 
       verify(() => board.repo.setStatus('o-A005', OrderStatus.ready)).called(1);
+      // A subtle click confirms the step went through.
+      expect(
+        board.haptics.single.arguments,
+        'HapticFeedbackType.selectionClick',
+      );
       // Waiting for the live update: the button can't be tapped twice.
       expect(tester.widget<FilledButton>(_action('o-A005')).onPressed, isNull);
 
@@ -424,6 +433,8 @@ void main() {
         ),
         findsOneWidget,
       );
+      // No success click for a step that didn't happen.
+      expect(board.haptics, isEmpty);
       expect(
         tester.widget<FilledButton>(_action('o-A001')).onPressed,
         isNotNull,
@@ -688,6 +699,54 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byKey(const ValueKey('flash-o-A009')), findsNothing);
       expect(find.text('#A009'), findsOneWidget);
+    });
+
+    testWidgets('with reduced motion the flash switches without fading', (
+      tester,
+    ) async {
+      tester.platformDispatcher.accessibilityFeaturesTestValue =
+          const FakeAccessibilityFeatures(disableAnimations: true);
+      addTearDown(
+        tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
+      );
+      final board = _Board(tester);
+      await board.open(initial: [_a001]);
+      final card = find.descendant(
+        of: find.byKey(const ValueKey('order-o-A009')),
+        matching: find.byType(AnimatedContainer),
+      );
+      // The card's painted background, mid-fade or not.
+      Color? background() {
+        final box = find.descendant(
+          of: card,
+          matching: find.byWidgetPredicate(
+            (w) =>
+                w is DecoratedBox &&
+                w.position == DecorationPosition.background,
+          ),
+        );
+        return (tester.widget<DecoratedBox>(box.first).decoration
+                as BoxDecoration)
+            .color;
+      }
+
+      board.orders.add([_a001, _a009]);
+      await tester.pump();
+      await tester.pump();
+      // Still highlighted and still rings: only the motion goes.
+      expect(find.byKey(const ValueKey('flash-o-A009')), findsOneWidget);
+      expect(board.sounds, hasLength(1));
+      expect(tester.widget<AnimatedContainer>(card).duration, Duration.zero);
+      final scheme = Theme.of(tester.element(card)).colorScheme;
+      expect(background(), isNotNull);
+      expect(background(), isNot(scheme.surfaceContainerLow));
+
+      // The flash ends: the very next frame shows the plain card, with no
+      // 900ms fade in between.
+      await tester.pump(kNewOrderFlash);
+      await tester.pump();
+      expect(find.byKey(const ValueKey('flash-o-A009')), findsNothing);
+      expect(background(), scheme.surfaceContainerLow);
     });
 
     testWidgets('leaving the board mid-flash cancels the timers', (

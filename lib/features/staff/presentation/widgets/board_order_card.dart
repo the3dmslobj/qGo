@@ -17,6 +17,9 @@ import 'order_parts.dart';
 /// "New" chip) when the order has just arrived; the flash fades out when it
 /// turns false.
 ///
+/// With reduced motion (`MediaQuery.disableAnimationsOf`), the flash
+/// switches on and off without fading.
+///
 /// A ready order left uncollected for [kLatePickupAfter] shows a red
 /// "Late · 17 min" chip in place of its countdown, and a "No-show" button
 /// under "Hand over".
@@ -43,10 +46,17 @@ class BoardOrderCard extends StatelessWidget {
     final base = scheme.surfaceContainerLow;
     final isLate = isLatePickup(order, now);
 
-    return AnimatedContainer(
-      duration: highlighted
+    final Duration fade;
+    if (MediaQuery.disableAnimationsOf(context)) {
+      fade = Duration.zero;
+    } else {
+      fade = highlighted
           ? const Duration(milliseconds: 200)
-          : const Duration(milliseconds: 900),
+          : const Duration(milliseconds: 900);
+    }
+
+    return AnimatedContainer(
+      duration: fade,
       curve: Curves.easeOut,
       decoration: BoxDecoration(
         color: highlighted
@@ -73,16 +83,19 @@ class BoardOrderCard extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+                // A Wrap, not a Row: with large text the "New" chip moves
+                // under the number instead of squeezing it onto two lines.
+                Wrap(
+                  alignment: WrapAlignment.spaceBetween,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  spacing: Gap.sm,
+                  runSpacing: Gap.xs,
                   children: [
-                    Expanded(
-                      child: Text(
-                        order.displayNumber,
-                        semanticsLabel: 'Order ${order.orderNo}',
-                        style: theme.textTheme.headlineMedium?.copyWith(
-                          fontWeight: FontWeight.w800,
-                        ),
+                    Text(
+                      order.displayNumber,
+                      semanticsLabel: 'Order ${order.orderNo}',
+                      style: theme.textTheme.headlineMedium?.copyWith(
+                        fontWeight: FontWeight.w800,
                       ),
                     ),
                     if (highlighted)
