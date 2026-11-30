@@ -409,3 +409,27 @@ Codes are exactly 10 characters: letters and the digits 2–9, without I, O,
 0 or 1 (they look alike). Spaces, dashes and lower case are fine when typing.
 Each code works for one stall only, can't be reused, and a stall can have up
 to 20 active codes.
+
+---
+
+## Admin dashboard (new stalls, menus, staff)
+
+Live at **https://qgo-admin.vercel.app**. Details in `admin/README.md`.
+
+1. Apply the migration once: `supabase db push --remote`.
+2. Make your account an admin. In the Supabase **SQL Editor**:
+
+   ```sql
+   insert into public.admins (user_id)
+   select id from auth.users where email = 'you@example.com';
+   ```
+
+   (Signing in to the dashboard without being an admin shows this line with
+   your own user id filled in.)
+3. Sign in at the dashboard with your app email and password.
+
+**Adding a stall:** **+ New stall** → name, hours, orders per slot, prep
+time and order letter → **Create stall**. The stall gets today's and
+tomorrow's pickup slots and a first invite code straight away. Then open
+**Menu** and add its dishes, and give the code to the stall's first staff
+member.

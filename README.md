@@ -6,9 +6,11 @@ when your food is ready.
 > **Core idea:** reduce queue anxiety by giving *certainty* ("ready at
 > 12:42"), not just speed.
 
-**New here?** Read **[docs/HOW_IT_WORKS.md](docs/HOW_IT_WORKS.md)** for a full
-walkthrough of the architecture, database, security and order flow, also
-online at **<https://qgo-guide.vercel.app>**.
+**New here?** Read **[docs/FLUTTER_GUIDE.md](docs/FLUTTER_GUIDE.md)** for how
+the app is built in Flutter (widgets, Riverpod, go_router, theming,
+accessibility, testing), and **[docs/HOW_IT_WORKS.md](docs/HOW_IT_WORKS.md)**
+for the whole system (database, security, order flow, push). Both are online
+at **<https://qgo-guide.vercel.app>**.
 
 A Flutter app with two roles in one app:
 
@@ -41,6 +43,8 @@ supabase/
   seed.sql     demo stalls, menus, slots and staff invite codes
   functions/   notify-order Edge Function (push via FCM)
   tests/local/ database tests against a throwaway local Postgres
+docs/FLUTTER_GUIDE.md how the Flutter app is built, explained
+admin/         web admin dashboard (React + Vite), qgo-admin.vercel.app
 docs/HOW_IT_WORKS.md  how the whole system works, explained
 docs/PHASES.md what each build phase delivers + review checklists
 docs/SETUP.md  every manual setup step

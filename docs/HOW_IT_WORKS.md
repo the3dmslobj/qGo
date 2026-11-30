@@ -43,6 +43,10 @@ when it's ready, and collects it by showing a **QR code** at the counter.
 | **Student** | Browse stalls and menus, order for a pickup slot, track the order live, show the QR code, cancel before the stall starts, reorder past meals. |
 | **Staff** | See a live board of their stall's orders, move each one along (Accept → Preparing → Ready → Collected), scan the student's QR code, delay or cancel orders, mark sold-out dishes, pause orders, set how many orders each slot takes. |
 
+Canteen **admins** use a separate web dashboard (`admin/`, hosted on Vercel)
+to add stalls, menus and invite codes; admins are listed in an `admins`
+table, apart from the student/staff role.
+
 Everyone signs up as a student. A student becomes staff by entering their
 stall's **invite code** (Profile → Join as stall staff). Staff make and turn
 off codes for their own stall on the **Capacity** screen; the first staff
@@ -196,6 +200,7 @@ transaction. The app calls them like an API (`supabase.rpc('place_order')`).
 | `join_stall` | Student | Turns the user into staff for the stall matching an invite code (spaces, dashes and lower case are ignored). |
 | `list_stall_invites` / `create_stall_invite` / `revoke_stall_invite` | Staff | List, add (random or chosen) and turn off invite codes for **their own** stall. Codes are 10 characters without look-alikes (I, O, 0, 1), unique across all stalls, max 20 active per stall. |
 | `create_stall_invite_as_admin` | Dashboard only | Makes a code for any stall by name, for the first staff member. App users can't run it. |
+| `admin_*` (stalls, menu, invites, staff) | Admins (web dashboard) | Create and edit stalls (with their slots and a first code), menus, invite codes and staff. Each checks the caller is in the `admins` table first. |
 | `ensure_slots` / `ensure_today_slots` | pg_cron / the app | Creates pickup slots for a day if they don't exist yet. |
 | `my_role` / `my_stall_id` | Security policies | Small helpers that look up the current user's role and stall. |
 
