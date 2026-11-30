@@ -1,6 +1,7 @@
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../../../core/utils/uuid.dart';
+import '../../auth/presentation/auth_providers.dart';
 import '../../cart/domain/cart.dart';
 import '../../cart/presentation/cart_providers.dart';
 import '../../slots/domain/slot.dart';
@@ -9,9 +10,24 @@ import '../domain/order.dart';
 
 part 'order_providers.g.dart';
 
+/// An order with its items and stall name, fetched once. Items never change;
+/// use [liveOrderProvider] for status and timing.
 @riverpod
 Future<Order> order(Ref ref, String orderId) =>
     ref.watch(orderRepositoryProvider).fetch(orderId);
+
+/// The order row, live. Null if it isn't visible to this user.
+@riverpod
+Stream<Order?> liveOrder(Ref ref, String orderId) =>
+    ref.watch(orderRepositoryProvider).watch(orderId);
+
+/// The signed-in student's recent orders, newest first, live.
+@riverpod
+Stream<List<Order>> myOrders(Ref ref) {
+  final uid = ref.watch(currentUserIdProvider);
+  if (uid == null) return Stream.value(const []);
+  return ref.watch(orderRepositoryProvider).watchMine(uid);
+}
 
 /// Places the cart as an order. State is the placed order, `null` before.
 ///

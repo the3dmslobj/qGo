@@ -39,6 +39,23 @@ class OrderRepository {
     return Order.fromJson(row);
   }
 
+  /// One order, live: status, delay and ready time update as staff work.
+  /// Emits null if it doesn't exist or isn't the student's.
+  Stream<Order?> watch(String orderId) => _client
+      .from('orders')
+      .stream(primaryKey: ['id'])
+      .eq('id', orderId)
+      .map((rows) => rows.isEmpty ? null : Order.fromJson(rows.first));
+
+  /// The student's recent orders, newest first, live.
+  Stream<List<Order>> watchMine(String userId) => _client
+      .from('orders')
+      .stream(primaryKey: ['id'])
+      .eq('user_id', userId)
+      .order('created_at', ascending: false)
+      .limit(50)
+      .map((rows) => rows.map(Order.fromJson).toList());
+
   /// One order with its items and stall name. Students can only read their
   /// own orders (Row Level Security).
   Future<Order> fetch(String orderId) async {
