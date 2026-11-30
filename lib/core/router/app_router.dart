@@ -14,6 +14,7 @@ import '../../features/profile/presentation/profile_screen.dart';
 import '../../features/staff/presentation/board_screen.dart';
 import '../../features/staff/presentation/menu_control_screen.dart';
 import '../../features/staff/presentation/order_detail_screen.dart';
+import '../../features/staff/presentation/scan_screen.dart';
 import '../../features/staff/presentation/settings_screen.dart';
 import '../../features/stalls/presentation/stall_menu_screen.dart';
 import '../../features/stalls/presentation/stalls_screen.dart';
@@ -121,6 +122,10 @@ StatefulShellRoute _staffShell() => StatefulShellRoute.indexedStack(
               builder: (context, state) => StaffOrderDetailScreen(
                 orderId: state.pathParameters['orderId']!,
               ),
+            ),
+            GoRoute(
+              path: 'scan',
+              builder: (context, state) => const StaffScanScreen(),
             ),
           ],
         ),
