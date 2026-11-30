@@ -387,3 +387,25 @@ dart run flutter_native_splash:create
 ```bash
 flutter test tool/screenshots   # writes docs/screenshots/*.png
 ```
+
+---
+
+## Invite codes for staff
+
+Apply the migration once: `supabase db push --remote`.
+
+- **Staff make codes in the app:** Capacity tab → **Invite staff** →
+  **New random code** or **Choose a code**. Copy it and give it to the new
+  team member, who enters it under Profile → Join as stall staff. **Turn off**
+  stops a code working; people who already joined stay staff.
+- **First staff member of a new stall:** in the Supabase **SQL Editor** run
+
+  ```sql
+  select create_stall_invite_as_admin('Noodle Bar');               -- random code
+  select create_stall_invite_as_admin('Noodle Bar', 'NDLBAR2468'); -- chosen code
+  ```
+
+Codes are exactly 10 characters: letters and the digits 2–9, without I, O,
+0 or 1 (they look alike). Spaces, dashes and lower case are fine when typing.
+Each code works for one stall only, can't be reused, and a stall can have up
+to 20 active codes.

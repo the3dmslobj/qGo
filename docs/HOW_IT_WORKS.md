@@ -44,7 +44,9 @@ when it's ready, and collects it by showing a **QR code** at the counter.
 | **Staff** | See a live board of their stall's orders, move each one along (Accept → Preparing → Ready → Collected), scan the student's QR code, delay or cancel orders, mark sold-out dishes, pause orders, set how many orders each slot takes. |
 
 Everyone signs up as a student. A student becomes staff by entering their
-stall's **invite code** (Profile → Join as stall staff).
+stall's **invite code** (Profile → Join as stall staff). Staff make and turn
+off codes for their own stall on the **Capacity** screen; the first staff
+member of a new stall gets one from the Supabase dashboard.
 
 Payment is **pay at pickup**. In-app payment (PromptPay / TrueMoney) was
 planned as an optional Phase 7 and deliberately skipped; the database already
@@ -191,7 +193,9 @@ transaction. The app calls them like an API (`supabase.rpc('place_order')`).
 | `set_order_status` | Staff | Moves an order to its next status, only if that change is allowed. Records `ready_at` when it becomes ready. Refuses no-show until 15 minutes after ready. Gives the place back on cancel. |
 | `delay_order` | Staff | Adds 5, 10 or 15 minutes to the ready time (max 2 hours total). |
 | `collect_order` | Staff | Hand-over: finds the order by QR token or typed order number, checks it belongs to this stall and is ready, marks it collected. |
-| `join_stall` | Student | Turns the user into staff for the stall matching an invite code. |
+| `join_stall` | Student | Turns the user into staff for the stall matching an invite code (spaces, dashes and lower case are ignored). |
+| `list_stall_invites` / `create_stall_invite` / `revoke_stall_invite` | Staff | List, add (random or chosen) and turn off invite codes for **their own** stall. Codes are 10 characters without look-alikes (I, O, 0, 1), unique across all stalls, max 20 active per stall. |
+| `create_stall_invite_as_admin` | Dashboard only | Makes a code for any stall by name, for the first staff member. App users can't run it. |
 | `ensure_slots` / `ensure_today_slots` | pg_cron / the app | Creates pickup slots for a day if they don't exist yet. |
 | `my_role` / `my_stall_id` | Security policies | Small helpers that look up the current user's role and stall. |
 
@@ -655,6 +659,8 @@ phone (via APNs on iPhone). See [section 9](#9-push-notifications).
 
 **How does staff become staff?**
 They sign up like anyone else, then enter their stall's invite code.
+Existing staff create codes on the Capacity screen (or the admin uses
+`create_stall_invite_as_admin` in the dashboard for a brand-new stall).
 `join_stall` checks the code and sets their role and stall in one step. The
 app's router notices the role change and switches to the staff screens.
 
