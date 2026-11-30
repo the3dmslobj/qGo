@@ -14,13 +14,21 @@ abstract final class Gap {
 }
 
 abstract final class Radii {
-  static const double sm = 8;
-  static const double md = 12;
-  static const double lg = 16;
-  static const double xl = 24;
+  static const double sm = 10;
+  static const double md = 14;
+  static const double lg = 20;
+  static const double xl = 26;
 
+  /// Cards and grouped rows.
   static const BorderRadius card = BorderRadius.all(Radius.circular(lg));
-  static const BorderRadius chip = BorderRadius.all(Radius.circular(sm));
+
+  /// Chips and pills: fully rounded.
+  static const BorderRadius chip = BorderRadius.all(Radius.circular(999));
+
+  /// The white sheet that slides over a cobalt top.
+  static const BorderRadius sheet = BorderRadius.vertical(
+    top: Radius.circular(xl),
+  );
 }
 
 /// Minimum tap target sizes.

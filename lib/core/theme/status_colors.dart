@@ -3,14 +3,17 @@ import 'package:material_ui/material_ui.dart';
 /// The semantic tones used everywhere status is shown, so a "Ready" chip
 /// looks identical on the student tracker and the staff board.
 ///
-/// qGo is monochrome, so tones differ by weight rather than hue, and every
-/// status also carries a label (and usually an icon):
+/// Cobalt is qGo's one brand colour; status colours stay small (dots, chips,
+/// the "Late" signal), always next to a label:
 ///
-/// * danger: solid black (white in dark mode). Full, cancelled, errors,
-///   late pickup, destructive buttons.
-/// * success: mid grey. Ready, collected, "Quiet".
-/// * warning: light grey. Preparing, busy, delayed.
-/// * info / neutral: the faintest greys, from the colour scheme.
+/// * success (green): ready, collected, "Quiet".
+/// * warning (amber): preparing, busy, delayed.
+/// * danger (red): late, cancelled, not collected, very busy, full, errors.
+/// * info (cobalt): received, new.
+/// * neutral (grey): everything else.
+///
+/// [ToneColors.base] is the dot / icon colour (3:1 against the page);
+/// [ToneColors.container] with [ToneColors.onContainer] is a chip (4.5:1).
 enum StatusTone { neutral, info, success, warning, danger }
 
 /// Colour pair for one tone: a strong foreground (icons, borders, text on the
@@ -51,37 +54,37 @@ class StatusColors extends ThemeExtension<StatusColors> {
 
   static const light = StatusColors(
     success: ToneColors(
-      base: Color(0xFF0A0A0A),
-      container: Color(0xFFD4D4D4),
-      onContainer: Color(0xFF0A0A0A),
+      base: Color(0xFF12A150),
+      container: Color(0xFFE3F5EA),
+      onContainer: Color(0xFF0E7A3D),
     ),
     warning: ToneColors(
-      base: Color(0xFF0A0A0A),
-      container: Color(0xFFEBEBEB),
-      onContainer: Color(0xFF0A0A0A),
+      base: Color(0xFFB8790C),
+      container: Color(0xFFFBF0DC),
+      onContainer: Color(0xFF8A5A00),
     ),
     danger: ToneColors(
-      base: Color(0xFF0A0A0A),
-      container: Color(0xFF0A0A0A),
-      onContainer: Color(0xFFFFFFFF),
+      base: Color(0xFFD23C2A),
+      container: Color(0xFFFDE8E5),
+      onContainer: Color(0xFFB3261E),
     ),
   );
 
   static const dark = StatusColors(
     success: ToneColors(
-      base: Color(0xFFFAFAFA),
-      container: Color(0xFF404040),
-      onContainer: Color(0xFFFAFAFA),
+      base: Color(0xFF3CCB7F),
+      container: Color(0xFF12301F),
+      onContainer: Color(0xFF7FE3AA),
     ),
     warning: ToneColors(
-      base: Color(0xFFFAFAFA),
-      container: Color(0xFF262626),
-      onContainer: Color(0xFFFAFAFA),
+      base: Color(0xFFF0B341),
+      container: Color(0xFF33260B),
+      onContainer: Color(0xFFF6CF80),
     ),
     danger: ToneColors(
-      base: Color(0xFFFAFAFA),
-      container: Color(0xFFFAFAFA),
-      onContainer: Color(0xFF0A0A0A),
+      base: Color(0xFFFF6B5A),
+      container: Color(0xFF3A1512),
+      onContainer: Color(0xFFFFA597),
     ),
   );
 

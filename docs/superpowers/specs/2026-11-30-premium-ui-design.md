@@ -116,7 +116,7 @@ The owner picked approach 1.
 | `line` | `#ECEEF2` | `#252A35` | dividers |
 | `mute` | `#6B7280` | `#9AA1AE` | secondary text |
 | `ok` / `okText` / `okSoft` | `#12A150` / `#0E7A3D` / `#E3F5EA` | `#3CCB7F` / `#7FE3AA` / `#12301F` | ready, collected, quiet |
-| `warn` / `warnText` / `warnSoft` | `#D08A10` / `#8A5A00` / `#FBF0DC` | `#F0B341` / `#F6CF80` / `#33260B` | preparing, busy, delayed |
+| `warn` / `warnText` / `warnSoft` | `#B8790C` / `#8A5A00` / `#FBF0DC` | `#F0B341` / `#F6CF80` / `#33260B` | preparing, busy, delayed |
 | `bad` / `badText` / `badSoft` | `#D23C2A` / `#B3261E` / `#FDE8E5` | `#FF6B5A` / `#FFA597` / `#3A1512` | late, cancelled, no-show, very busy, full, errors |
 
 - Dots use the base status colour (non-text, ≥3:1). Chips use `*Soft` fill
