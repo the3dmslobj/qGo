@@ -586,8 +586,7 @@ void main() {
         ),
     ];
 
-    // 1×: one line with a checkmark. 2× and 3×: two lines (the test font is
-    // wider than real ones, so it gets there sooner).
+    // Chips are always two lines (time over places left), no checkmark.
     for (final scale in [1.0, 2.0, 3.0]) {
       for (final mode in kModes) {
         testWidgets('chips show in full at ${scale.toInt()}× text '
@@ -612,7 +611,7 @@ void main() {
           await tester.pumpAndSettle();
           expect(tester.takeException(), isNull);
           expectNoClippedText(tester, within: find.byType(SlotPicker));
-          if (scale == 1) expect(find.text('12:10 · 8 left'), findsOneWidget);
+          if (scale == 1) expect(find.text('12:10\n8 left'), findsOneWidget);
           for (final slot in slots) {
             final chip = find.byKey(ValueKey('slot-${slot.id}'));
             await expectReachable(tester, chip);

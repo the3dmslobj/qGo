@@ -4,12 +4,14 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/theme/app_icons.dart';
 import '../../../core/router/routes.dart';
+import '../../../core/theme/qgo_colors.dart';
 import '../../../core/theme/status_colors.dart';
 import '../../../core/theme/tokens.dart';
 import '../../../core/errors/app_exception.dart';
 import '../../../core/utils/clock.dart';
 import '../../../core/utils/clock_time.dart';
 import '../../../core/utils/money.dart';
+import '../../../core/widgets/kicker.dart';
 import '../../../core/widgets/state_views.dart';
 import '../../../core/widgets/tone_chip.dart';
 import '../../orders/domain/order_errors.dart';
@@ -104,7 +106,7 @@ class _CartScreenState extends ConsumerState<CartScreen> {
 
     if (cart.isEmpty) {
       return Scaffold(
-        appBar: AppBar(title: const Text('Your cart')),
+        appBar: const _BackBar(),
         body: EmptyState(
           icon: PhosphorIconsRegular.shoppingBag,
           title: 'Your cart is empty',
@@ -119,13 +121,15 @@ class _CartScreenState extends ConsumerState<CartScreen> {
 
     final blocked = _blockedReason(cart, availability, now);
     final theme = Theme.of(context);
+    final qgo = context.qgo;
     final reconnecting =
         slotsValue.isReconnecting ||
         (menuValue?.isReconnecting ?? false) ||
         stallsValue.isReconnecting;
+    const gutter = EdgeInsets.symmetric(horizontal: Gap.screen + Gap.xs);
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Your cart')),
+      appBar: const _BackBar(),
       bottomNavigationBar: _CheckoutBar(
         totalCents: cart.totalCents,
         slot: slot,
@@ -146,19 +150,29 @@ class _CartScreenState extends ConsumerState<CartScreen> {
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: kMaxContentWidth),
             child: ListView(
-              padding: const EdgeInsets.symmetric(vertical: Gap.sm),
+              padding: const EdgeInsets.only(bottom: Gap.xl),
               children: [
                 Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: Gap.screen),
-                  child: Text(
-                    'From ${cart.stallName ?? 'this stall'}',
-                    style: theme.textTheme.titleMedium,
+                  padding: gutter,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Kicker(cart.stallName ?? 'This stall'),
+                      const SizedBox(height: Gap.xs),
+                      Semantics(
+                        header: true,
+                        child: Text(
+                          'Your order',
+                          style: theme.textTheme.headlineLarge,
+                        ),
+                      ),
+                    ],
                   ),
                 ),
                 if (blocked != null) ...[
                   const SizedBox(height: Gap.md),
                   Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: Gap.screen),
+                    padding: gutter,
                     child: ErrorBanner(message: blocked),
                   ),
                 ],
@@ -178,20 +192,14 @@ class _CartScreenState extends ConsumerState<CartScreen> {
                       onRemove: () => _remove(line),
                     ),
                   ),
-                const Divider(height: Gap.xl),
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: Gap.screen),
-                  child: Semantics(
-                    header: true,
-                    child: Text(
-                      'Pickup time',
-                      style: theme.textTheme.titleMedium,
-                    ),
-                  ),
+                const SizedBox(height: Gap.xl),
+                const Padding(
+                  padding: gutter,
+                  child: Kicker('Pickup time', header: true),
                 ),
-                const SizedBox(height: Gap.sm),
+                const SizedBox(height: Gap.md),
                 Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: Gap.screen),
+                  padding: gutter,
                   child: slots == null
                       ? _SlotsPlaceholder(
                           error: slotsValue.error,
@@ -209,8 +217,35 @@ class _CartScreenState extends ConsumerState<CartScreen> {
                         ),
                 ),
                 const SizedBox(height: Gap.xl),
+                const Padding(
+                  padding: gutter,
+                  child: Kicker('Payment', header: true),
+                ),
+                const SizedBox(height: Gap.sm),
                 Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: Gap.screen),
+                  padding: gutter,
+                  child: Row(
+                    children: [
+                      Icon(
+                        PhosphorIconsRegular.money,
+                        size: 20,
+                        color: qgo.mute,
+                      ),
+                      const SizedBox(width: Gap.sm),
+                      Expanded(
+                        child: Text(
+                          'Pay at pickup',
+                          style: theme.textTheme.bodyMedium?.copyWith(
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: Gap.xl),
+                Padding(
+                  padding: gutter,
                   child: TextField(
                     controller: _note,
                     onChanged: controller.setNote,
@@ -225,30 +260,34 @@ class _CartScreenState extends ConsumerState<CartScreen> {
                     ),
                   ),
                 ),
-                const SizedBox(height: Gap.sm),
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: Gap.screen),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          'Total',
-                          style: theme.textTheme.titleMedium,
-                        ),
-                      ),
-                      Text(
-                        formatBaht(cart.totalCents),
-                        key: const Key('cart-total'),
-                        style: theme.textTheme.titleLarge,
-                      ),
-                    ],
-                  ),
-                ),
               ],
             ),
           ),
         ),
       ),
+    );
+  }
+}
+
+/// Just a back button: the serif title lives in the page.
+class _BackBar extends StatelessWidget implements PreferredSizeWidget {
+  const _BackBar();
+
+  @override
+  Size get preferredSize => const Size.fromHeight(kToolbarHeight);
+
+  @override
+  Widget build(BuildContext context) {
+    final canPop = GoRouter.maybeOf(context)?.canPop() ?? false;
+    return AppBar(
+      automaticallyImplyLeading: false,
+      leading: canPop
+          ? IconButton(
+              tooltip: 'Back',
+              onPressed: () => Navigator.maybePop(context),
+              icon: const Icon(PhosphorIconsRegular.arrowLeft),
+            )
+          : null,
     );
   }
 }
@@ -293,65 +332,75 @@ class _LineTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final qgo = context.qgo;
     final item = line.item;
-    final muted = theme.colorScheme.onSurfaceVariant;
+    final price = line.quantity == 1
+        ? formatBaht(item.priceCents)
+        : '${formatBaht(item.priceCents)} each · '
+              '${formatBaht(line.totalCents)}';
 
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(
-        Gap.screen,
-        Gap.sm,
-        Gap.screen,
-        Gap.xs,
+    return DecoratedBox(
+      // Opaque, so the swipe background only shows as the row slides.
+      decoration: BoxDecoration(
+        color: theme.colorScheme.surface,
+        border: Border(bottom: BorderSide(color: qgo.line)),
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(item.name, style: theme.textTheme.titleSmall),
-                    const SizedBox(height: 2),
-                    Text(
-                      '${formatBaht(item.priceCents)} each',
-                      style: theme.textTheme.bodySmall?.copyWith(color: muted),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(
+          Gap.screen + Gap.xs,
+          Gap.md,
+          Gap.screen,
+          Gap.md,
+        ),
+        child: Row(
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    item.name,
+                    style: theme.textTheme.titleSmall?.copyWith(
+                      fontWeight: FontWeight.w600,
                     ),
-                    if (!item.available) ...[
-                      const SizedBox(height: Gap.xs),
-                      const ToneChip(
-                        label: 'Sold out',
-                        tone: StatusTone.danger,
-                        icon: PhosphorIconsRegular.prohibit,
-                      ),
-                    ],
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    price,
+                    style: theme.textTheme.bodySmall?.copyWith(color: qgo.mute),
+                  ),
+                  if (!item.available) ...[
+                    const SizedBox(height: Gap.xs),
+                    Wrap(
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      spacing: Gap.xs,
+                      children: [
+                        const ToneChip(
+                          label: 'Sold out',
+                          tone: StatusTone.danger,
+                          icon: PhosphorIconsRegular.prohibit,
+                        ),
+                        TextButton(
+                          onPressed: onRemove,
+                          child: const Text('Remove'),
+                        ),
+                      ],
+                    ),
                   ],
-                ),
+                ],
               ),
-              const SizedBox(width: Gap.md),
-              Text(
-                formatBaht(line.totalCents),
-                style: theme.textTheme.titleSmall,
-              ),
-            ],
-          ),
-          Row(
-            children: [
-              QuantityStepper(
-                quantity: line.quantity,
-                itemName: item.name,
-                onDecrement: onDecrement,
-                onIncrement: item.available && line.quantity < kMaxQuantity
-                    ? onIncrement
-                    : null,
-              ),
-              const Spacer(),
-              TextButton(onPressed: onRemove, child: const Text('Remove')),
-            ],
-          ),
-        ],
+            ),
+            const SizedBox(width: Gap.md),
+            QuantityStepper(
+              quantity: line.quantity,
+              itemName: item.name,
+              onDecrement: onDecrement,
+              onIncrement: item.available && line.quantity < kMaxQuantity
+                  ? onIncrement
+                  : null,
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -408,7 +457,8 @@ class _SlotsPlaceholder extends StatelessWidget {
   }
 }
 
-/// "Place order · ฿105", with what happens next or why it can't yet.
+/// The ink "Place order · 12:50  ฿105" pill, with what happens next or why
+/// it can't yet.
 class _CheckoutBar extends StatelessWidget {
   const _CheckoutBar({
     required this.totalCents,
@@ -433,6 +483,8 @@ class _CheckoutBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final qgo = context.qgo;
+    final dark = theme.brightness == Brightness.dark;
     final slot = this.slot;
     final enabled = !blocked && !placing && slot != null && onPlace != null;
     final caption = blocked
@@ -442,51 +494,102 @@ class _CheckoutBar extends StatelessWidget {
         : slotsLoading
         ? 'Loading pickup times…'
         : 'No pickup times left today.';
+    final label = slot == null
+        ? 'Place order'
+        : 'Place order · ${formatClock(slot.slotTime)}';
+    final textStyle = theme.textTheme.titleSmall?.copyWith(
+      fontWeight: FontWeight.w700,
+    );
 
     return Material(
-      color: theme.colorScheme.surfaceContainer,
+      color: theme.colorScheme.surface,
       child: SafeArea(
         top: false,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(
-            Gap.screen,
-            Gap.sm,
-            Gap.screen,
-            Gap.sm,
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              if (error != null) ...[
-                ErrorBanner(message: error!),
-                const SizedBox(height: Gap.sm),
-              ],
-              FilledButton(
-                key: const Key('place-order'),
-                onPressed: enabled ? onPlace : null,
-                style: FilledButton.styleFrom(
-                  minimumSize: const Size.fromHeight(56),
-                ),
-                child: placing
-                    ? Semantics(
-                        label: 'Placing your order',
-                        child: const SizedBox.square(
-                          dimension: 22,
-                          child: CircularProgressIndicator(strokeWidth: 2.5),
+        minimum: const EdgeInsets.only(bottom: Gap.sm),
+        child: Center(
+          heightFactor: 1,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: kMaxContentWidth),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(
+                Gap.screen,
+                Gap.sm,
+                Gap.screen,
+                Gap.xs,
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  if (error != null) ...[
+                    ErrorBanner(message: error!),
+                    const SizedBox(height: Gap.sm),
+                  ],
+                  DecoratedBox(
+                    decoration: BoxDecoration(
+                      borderRadius: Radii.chip,
+                      boxShadow: enabled
+                          ? [
+                              BoxShadow(
+                                color: Colors.black.withValues(
+                                  alpha: dark ? 0.5 : 0.16,
+                                ),
+                                blurRadius: 24,
+                                offset: const Offset(0, 8),
+                              ),
+                            ]
+                          : null,
+                    ),
+                    child: FilledButton(
+                      key: const Key('place-order'),
+                      onPressed: enabled ? onPlace : null,
+                      style: FilledButton.styleFrom(
+                        backgroundColor: qgo.ink,
+                        foregroundColor: qgo.onInk,
+                        minimumSize: const Size.fromHeight(56),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: Gap.lg + Gap.xs,
+                          vertical: Gap.sm,
                         ),
-                      )
-                    : Text('Place order · ${formatBaht(totalCents)}'),
+                        textStyle: textStyle,
+                      ),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: placing
+                                ? Align(
+                                    alignment: AlignmentDirectional.centerStart,
+                                    child: Semantics(
+                                      label: 'Placing your order',
+                                      child: SizedBox.square(
+                                        dimension: 22,
+                                        child: CircularProgressIndicator(
+                                          strokeWidth: 2.5,
+                                          color: qgo.onInk,
+                                        ),
+                                      ),
+                                    ),
+                                  )
+                                : Text(label),
+                          ),
+                          const SizedBox(width: Gap.md),
+                          Text(
+                            formatBaht(totalCents),
+                            key: const Key('cart-total'),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: Gap.xs),
+                  Text(
+                    caption,
+                    textAlign: TextAlign.center,
+                    style: theme.textTheme.bodySmall?.copyWith(color: qgo.mute),
+                  ),
+                ],
               ),
-              const SizedBox(height: Gap.xs),
-              Text(
-                caption,
-                textAlign: TextAlign.center,
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: theme.colorScheme.onSurfaceVariant,
-                ),
-              ),
-            ],
+            ),
           ),
         ),
       ),

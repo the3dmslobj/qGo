@@ -189,7 +189,7 @@ class _Checkout {
       await tester.pump();
       await tester.pump(const Duration(seconds: 1));
     }
-    expect(find.text('Your cart'), findsOneWidget);
+    expect(find.text('Your order'), findsOneWidget);
   }
 
   void answer(Future<Order> Function() result) {
@@ -211,6 +211,9 @@ class _Checkout {
 
   bool isSelected(String id) => tester.widget<ChoiceChip>(_chip(id)).selected;
 
+  String get total =>
+      tester.widget<Text>(find.byKey(const Key('cart-total'))).data!;
+
   FilledButton get button => tester.widget<FilledButton>(_placeButton);
 }
 
@@ -220,10 +223,11 @@ void main() {
       final checkout = _Checkout(tester);
       await checkout.open();
 
-      expect(find.text('Pickup time'), findsOneWidget);
-      expect(find.text('12:20 · 3 left'), findsOneWidget);
-      expect(find.text('12:30 · 8 left'), findsOneWidget);
-      expect(find.text('12:40 · 1 left'), findsOneWidget);
+      expect(find.text('PICKUP TIME'), findsOneWidget);
+      expect(find.text('Pay at pickup'), findsOneWidget);
+      expect(find.text('12:20\n3 left'), findsOneWidget);
+      expect(find.text('12:30\n8 left'), findsOneWidget);
+      expect(find.text('12:40\n1 left'), findsOneWidget);
     });
 
     testWidgets('a full slot shows "Full" and cannot be picked', (
@@ -232,7 +236,7 @@ void main() {
       final checkout = _Checkout(tester);
       await checkout.open();
 
-      expect(find.text('12:10 · Full'), findsOneWidget);
+      expect(find.text('12:10\nFull'), findsOneWidget);
       final full = tester.widget<ChoiceChip>(_chip('1210'));
       expect(full.onSelected, isNull);
       expect(full.isEnabled, isFalse);
@@ -265,7 +269,8 @@ void main() {
             .where((c) => c.selected),
         hasLength(1),
       );
-      expect(find.text('Place order · ฿105'), findsOneWidget);
+      expect(find.text('Place order · 12:20'), findsOneWidget);
+      expect(checkout.total, '฿105');
       expect(find.text('Pay at pickup · Ready at 12:20'), findsOneWidget);
       expect(checkout.button.onPressed, isNotNull);
     });
@@ -374,7 +379,7 @@ void main() {
       expect(find.text('Pay at pickup · Ready at 12:20'), findsOneWidget);
       // Fresh counts were fetched.
       expect(checkout.slotLoads, 2);
-      expect(find.text('12:30 · Full'), findsOneWidget);
+      expect(find.text('12:30\nFull'), findsOneWidget);
 
       // Picking another time clears the error.
       await tester.tap(_chip('1240'));

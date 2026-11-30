@@ -1,16 +1,17 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../../../core/theme/qgo_colors.dart';
 import '../../../../core/theme/tokens.dart';
 import '../../../../core/utils/clock_time.dart';
 import '../../domain/slot.dart';
 
-/// Chips for each 10-minute pickup slot: "12:40 · 3 left", or "Full"
-/// (disabled). Slots sooner than the stall's prep time are already filtered
-/// out by `pickableSlots`.
+/// Chips for each 10-minute pickup slot: the time in bold with "3 left" (or
+/// "Full", dimmed and disabled) below it. The chosen chip is cobalt. Slots
+/// sooner than the stall's prep time are already filtered out by
+/// `pickableSlots`.
 ///
-/// A chip's label never wraps (it fades out instead), so when a one-line
-/// label wouldn't fit the row, e.g. with very large text, every chip puts
-/// the places left on a second line.
+/// Each chip is two short lines, so it stays narrow and never clips with
+/// large text; the row wraps onto more lines instead.
 class SlotPicker extends StatelessWidget {
   const SlotPicker({
     super.key,
@@ -27,69 +28,76 @@ class SlotPicker extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final qgo = context.qgo;
     if (slots.isEmpty) {
       return Text(
         'No pickup times left today.',
-        style: Theme.of(context).textTheme.bodyMedium
-            ?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant),
+        style: theme.textTheme.bodyMedium?.copyWith(color: qgo.mute),
       );
     }
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final stacked = !_oneLineFits(context, constraints.maxWidth);
-        return Wrap(
-          spacing: Gap.sm,
-          runSpacing: Gap.xs,
-          children: [
-            for (final slot in slots)
-              ChoiceChip(
-                key: ValueKey('slot-${slot.id}'),
-                // The checkmark takes a label-tall square: no room for it
-                // next to a two-line label. The fill still shows the choice.
-                showCheckmark: !stacked,
-                label: Text(
-                  '${formatClock(slot.slotTime)}'
-                  '${stacked ? '\n' : ' · '}${_left(slot)}',
-                  textAlign: TextAlign.center,
-                  // Chips limit labels to one line unless told otherwise.
-                  maxLines: stacked ? 2 : null,
-                  semanticsLabel: slot.isFull
-                      ? '${formatClock(slot.slotTime)}, full'
-                      : '${formatClock(slot.slotTime)}, '
-                            '${slot.left} ${slot.left == 1 ? 'place' : 'places'} left',
-                ),
-                selected: slot.id == selected?.id,
-                onSelected: slot.isFull ? null : (_) => onSelected(slot),
-              ),
-          ],
-        );
-      },
+    return Wrap(
+      spacing: Gap.sm,
+      runSpacing: Gap.sm,
+      children: [
+        for (final slot in slots)
+          _chip(context, slot, selected: slot.id == selected?.id),
+      ],
     );
   }
 
-  /// Whether the longest one-line label, plus the chip's padding and
-  /// checkmark, fits in [width].
-  bool _oneLineFits(BuildContext context, double width) {
-    final style =
-        ChipTheme.of(context).labelStyle ??
-        Theme.of(context).textTheme.labelLarge;
-    var fits = true;
-    for (final slot in slots) {
-      final painter = TextPainter(
-        text: TextSpan(
-          text: '${formatClock(slot.slotTime)} · ${_left(slot)}',
-          style: style,
+  Widget _chip(BuildContext context, Slot slot, {required bool selected}) {
+    final theme = Theme.of(context);
+    final qgo = context.qgo;
+    final scheme = theme.colorScheme;
+    final time = formatClock(slot.slotTime);
+    final fg = selected ? qgo.onCobalt : scheme.onSurface;
+    final sub = selected ? qgo.onCobalt.withValues(alpha: 0.85) : qgo.mute;
+
+    final chip = ChoiceChip(
+      key: ValueKey('slot-${slot.id}'),
+      showCheckmark: false,
+      materialTapTargetSize: MaterialTapTargetSize.padded,
+      padding: const EdgeInsets.symmetric(horizontal: Gap.xs, vertical: 6),
+      labelPadding: const EdgeInsets.symmetric(horizontal: Gap.sm),
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.all(Radius.circular(Radii.md)),
+      ),
+      side: BorderSide(color: selected ? qgo.cobalt : qgo.line),
+      backgroundColor: scheme.surface,
+      disabledColor: scheme.surface,
+      selectedColor: qgo.cobalt,
+      label: Text.rich(
+        TextSpan(
+          children: [
+            TextSpan(
+              text: time,
+              style: theme.textTheme.titleSmall?.copyWith(
+                color: fg,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+            const TextSpan(text: '\n'),
+            TextSpan(
+              text: _left(slot),
+              style: theme.textTheme.labelSmall?.copyWith(
+                color: sub,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ],
         ),
-        textDirection: Directionality.of(context),
-        textScaler: MediaQuery.textScalerOf(context),
-        maxLines: 1,
-      )..layout();
-      // Padding and label padding (8 each side), the border, and a
-      // label-tall checkmark.
-      fits = painter.width + 2 * 8 + 2 * 8 + 2 + painter.height <= width;
-      painter.dispose();
-      if (!fits) break;
-    }
-    return fits;
+        textAlign: TextAlign.center,
+        // Chips limit labels to one line unless told otherwise.
+        maxLines: 2,
+        semanticsLabel: slot.isFull
+            ? '$time, full'
+            : '$time, ${slot.left} ${slot.left == 1 ? 'place' : 'places'} left',
+      ),
+      selected: selected,
+      onSelected: slot.isFull ? null : (_) => onSelected(slot),
+    );
+    // Full slots are dimmed; they're disabled, so screen readers say so too.
+    return slot.isFull ? Opacity(opacity: 0.75, child: chip) : chip;
   }
 }

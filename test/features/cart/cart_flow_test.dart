@@ -115,7 +115,7 @@ String _total(WidgetTester tester) =>
 Future<void> _openCart(WidgetTester tester) async {
   await tester.tap(find.byKey(const Key('cart-bar')));
   await tester.pumpAndSettle();
-  expect(find.text('Your cart'), findsOneWidget);
+  expect(find.text('Your order'), findsOneWidget);
 }
 
 void main() {
@@ -141,13 +141,13 @@ void main() {
 
     await _openCart(tester);
     expect(_total(tester), '฿105');
-    expect(find.text('Place order · ฿105'), findsOneWidget);
+    expect(find.text('Place order · 12:10'), findsOneWidget);
     expect(find.text('Pay at pickup · Ready at 12:10'), findsOneWidget);
 
     await tester.tap(find.byTooltip('One more Soup'));
     await tester.pump();
     expect(_total(tester), '฿120');
-    expect(find.text('Place order · ฿120'), findsOneWidget);
+    expect(find.text('Place order · 12:10'), findsOneWidget);
 
     await tester.tap(find.byTooltip('One less Khao Man Gai'));
     await tester.pump();
@@ -172,7 +172,8 @@ void main() {
     await tester.pump();
     await _openCart(tester);
 
-    await tester.tap(find.widgetWithText(TextButton, 'Remove'));
+    // At one, the stepper's minus is a bin.
+    await tester.tap(find.byTooltip('Remove Soup'));
     await tester.pumpAndSettle();
     expect(find.text('Your cart is empty'), findsOneWidget);
 
@@ -194,9 +195,12 @@ void main() {
     await tester.tap(find.byTooltip('Add Soup'));
     await tester.pump();
     await _openCart(tester);
-    expect(find.text('Place order · ฿60'), findsOneWidget);
+    expect(find.text('Place order · 12:10'), findsOneWidget);
+    expect(_total(tester), '฿60');
     expect(find.text('Pay at pickup · Ready at 12:10'), findsOneWidget);
     expect(_placeOrder(tester).onPressed, isNotNull);
+    // A separate "Remove" button only shows for sold-out lines.
+    expect(find.widgetWithText(TextButton, 'Remove'), findsNothing);
 
     // Staff mark it sold out while the student is looking at the cart.
     menu.add([_rice.copyWith(available: false), _soup]);
@@ -207,6 +211,7 @@ void main() {
       findsOneWidget,
     );
     expect(find.text('Sold out'), findsOneWidget);
+    expect(find.widgetWithText(TextButton, 'Remove'), findsOneWidget);
     expect(find.byTooltip('One more Khao Man Gai'), findsOneWidget);
     final plus = tester.widget<IconButton>(
       find.widgetWithIcon(IconButton, PhosphorIconsRegular.plus).first,
@@ -219,7 +224,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.textContaining('sold out'), findsNothing);
     expect(_total(tester), '฿15');
-    expect(find.text('Place order · ฿15'), findsOneWidget);
+    expect(find.text('Place order · 12:10'), findsOneWidget);
     expect(find.text('Pay at pickup · Ready at 12:10'), findsOneWidget);
     expect(_placeOrder(tester).onPressed, isNotNull);
   });

@@ -671,6 +671,7 @@ Future<void> _loadFonts() async {
   await jakarta.load();
 
   for (final (family, file) in [
+    ('InstrumentSerif', 'InstrumentSerif-Regular.ttf'),
     ('PhosphorRegular', 'Phosphor-Regular.ttf'),
     ('PhosphorFill', 'Phosphor-Fill.ttf'),
   ]) {
