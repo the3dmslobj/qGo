@@ -11,8 +11,8 @@ phase starts. Your manual setup steps for each phase are in
 | [2](#phase-2--stalls-menu-and-cart) | Stalls list, menu, cart | ✅ Done |
 | [3](#phase-3--slots-ordering-and-security) | Slots, ordering in one safe step, security rules, seed data | ✅ Done |
 | [4](#phase-4--staff-order-board) | Staff order board (live) | ✅ Done |
-| [5](#phase-5--live-tracker-qr-and-push-notifications) | Live tracker, QR code, push notifications | ⏳ Next |
-| [6](#phase-6--handover-late-pickup-and-polish) | QR handover, late pickup, edge cases, polish | Planned |
+| [5](#phase-5--live-tracker-qr-and-push-notifications) | Live tracker, QR code, push notifications | ✅ Done |
+| [6](#phase-6--handover-late-pickup-and-polish) | QR handover, late pickup, edge cases, polish | ⏳ Next |
 | [7](#phase-7-optional--promptpay-and-truemoney) | PromptPay / TrueMoney payments | Optional |
 
 **Rules that apply to every phase**
@@ -415,7 +415,7 @@ students can never take the same last place.
 
 ## Phase 5 · Live tracker, QR and push notifications
 
-**Status:** ⏳ Next.
+**Status:** ✅ Done.
 
 **Goal:** the student always knows exactly when their food is ready.
 
@@ -452,6 +452,40 @@ students can never take the same last place.
 - Tracker widget test: each status shows the right step and colour.
 - Edge Function unit test for building the push message.
 
+### Built
+- **Live tracker** (`/s/orders/:id`, replaces the Phase 3 confirmation):
+  stepper in the shared status colours, "Ready at 12:42" with a countdown,
+  the delay and new time when staff push it back, the QR code and order
+  number with the screen kept awake, and cancelled / not collected /
+  collected states. Status changes are announced to screen readers.
+- **Orders tab:** active orders on top, past below, live. **Reorder** checks
+  today's menu, lists sold-out or removed dishes before adding the rest, and
+  asks before replacing a cart.
+- **Push in the app** (`lib/core/push`): Firebase starts only when its
+  values are in `env.json`; otherwise push is off and nothing else changes.
+  The token is saved after sign-in, follows refreshes, and is cleared (and
+  deleted on the device) before sign-out. Pushes that arrive while the app
+  is open show as a banner with **View**; tapping a notification opens the
+  tracker or the staff order.
+- **`notify-order` Edge Function** (`supabase/functions/notify-order`):
+  called by a database webhook on `orders` with a shared secret. New order →
+  staff of the stall; ready, delayed, cancelled → the student. Signs its own
+  FCM HTTP v1 token from the service account, removes dead tokens, never
+  logs full tokens or secrets.
+- Firebase settings come from `env.json` rather than `flutterfire
+  configure`, so the app builds without a Firebase project.
+- A student cancelling their own order gets no push (they did it).
+
+### Tests
+- **Flutter (313 passing in total):** countdown and stepper rules, reorder
+  plan, tracker (each status's step and colour, live updates, delay, QR and
+  wakelock, accessibility), order history and every reorder path, push token
+  sync, the in-app banner and notification taps.
+- **Edge Function (51 Deno tests):** which pushes go to whom, Bangkok times
+  across midnight, JWT signing and token caching, the FCM v1 request body,
+  dead-token handling, secret check and payload validation.
+- **Database:** 102 checks, unchanged.
+
 ### Review checklist
 - [ ] The tracker updates live as staff tap through statuses.
 - [ ] A push arrives with the app **closed**, on both Android and iOS.
@@ -462,7 +496,7 @@ students can never take the same last place.
 
 ## Phase 6 · Handover, late pickup and polish
 
-**Status:** Planned.
+**Status:** ⏳ Next.
 
 **Goal:** the full loop works, and the rough edges are gone.
 
