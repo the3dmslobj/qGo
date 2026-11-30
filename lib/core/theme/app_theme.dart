@@ -88,6 +88,9 @@ abstract final class AppTheme {
         style: IconButton.styleFrom(minimumSize: buttonMinSize),
       ),
       inputDecorationTheme: InputDecorationTheme(
+        // Let errors and hints wrap instead of ending in "…" with large text.
+        errorMaxLines: 6,
+        helperMaxLines: 2,
         filled: true,
         fillColor: scheme.surfaceContainerHighest.withValues(alpha: 0.5),
         border: const OutlineInputBorder(
