@@ -9,6 +9,7 @@ import '../../stalls/domain/stall.dart';
 import '../data/staff_repository.dart';
 import '../domain/staff_errors.dart';
 import 'staff_providers.dart';
+import 'widgets/invite_codes_section.dart';
 
 // Database limits (check constraints on `stalls`).
 const _minCapacity = 1;
@@ -46,7 +47,8 @@ class _Pending {
   final Object base;
 }
 
-/// Staff "Capacity" tab: pause orders, orders per slot and prep time.
+/// Staff "Capacity" tab: pause orders, orders per slot, prep time and
+/// invite codes for new staff.
 class StaffSettingsScreen extends ConsumerStatefulWidget {
   const StaffSettingsScreen({super.key});
 
@@ -231,6 +233,9 @@ class _StaffSettingsScreenState extends ConsumerState<StaffSettingsScreen> {
                   : () =>
                         _save(stall, _Field.prepMinutes, nextPrepMinutes(prep)),
             ),
+            const SizedBox(height: Gap.xl),
+            const _SectionLabel('Invite staff'),
+            const InviteCodesSection(),
           ],
         ),
       ),
