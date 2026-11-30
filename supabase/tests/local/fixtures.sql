@@ -4,7 +4,8 @@
 insert into auth.users (id, email) values
   ('aaaaaaaa-0000-4000-8000-000000000001', 's1@uni.ac.th'),
   ('aaaaaaaa-0000-4000-8000-000000000002', 's2@uni.ac.th'),
-  ('aaaaaaaa-0000-4000-8000-000000000003', 'staff@uni.ac.th');
+  ('aaaaaaaa-0000-4000-8000-000000000003', 'staff@uni.ac.th'),
+  ('aaaaaaaa-0000-4000-8000-000000000004', 'teststaff@uni.ac.th');
 
 -- Staff of Khao Man Gai Corner.
 update public.profiles
@@ -24,6 +25,11 @@ values
   ('99999999-0000-4000-8000-000000000001', '99999999-9999-4999-8999-999999999999', 'Rice', 4500, true, 1),
   ('99999999-0000-4000-8000-000000000002', '99999999-9999-4999-8999-999999999999', 'Soup', 1500, true, 2),
   ('99999999-0000-4000-8000-000000000003', '99999999-9999-4999-8999-999999999999', 'Gone', 9900, false, 3);
+
+-- Staff of the test stall.
+update public.profiles
+   set role = 'staff', stall_id = '99999999-9999-4999-8999-999999999999'
+ where id = 'aaaaaaaa-0000-4000-8000-000000000004';
 
 select public.ensure_slots(public.canteen_today());
 
