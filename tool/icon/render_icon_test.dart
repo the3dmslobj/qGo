@@ -8,8 +8,9 @@
 //   dart run flutter_launcher_icons
 //   dart run flutter_native_splash:create
 //
-// The mark is a lowercase "q" drawn as a steaming canteen bowl; its shapes
-// live in lib/core/widgets/qgo_mark.dart, shared with the in-app wordmark.
+// The mark is a bold, geometric lowercase "q" whose stem is a pair of
+// crossed chopsticks; its shapes live in lib/core/widgets/qgo_mark.dart,
+// shared with the in-app wordmark.
 import 'dart:io';
 import 'dart:ui' as ui;
 

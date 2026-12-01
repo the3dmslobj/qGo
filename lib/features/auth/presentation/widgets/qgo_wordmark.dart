@@ -3,8 +3,8 @@ import 'package:material_ui/material_ui.dart';
 import '../../../../core/theme/qgo_colors.dart';
 import '../../../../core/widgets/qgo_mark.dart';
 
-/// "qGo" wordmark: the steaming-bowl "q" mark (the app icon's mark, see
-/// [QgoMark]) followed by a bold "Go" in the brand colour, on one baseline.
+/// "qGo" wordmark: the app icon's "q" mark (see [QgoMark]) followed by a
+/// bold "Go" in the brand colour, on one baseline.
 ///
 /// With [onDark] it's drawn all in white, for a cobalt background.
 ///
@@ -31,8 +31,7 @@ class QgoWordmark extends StatelessWidget {
         textBaseline: TextBaseline.alphabetic,
         children: [
           QgoMark(size: size, color: onDark ? onCobalt : scheme.onSurface),
-          // The mark's stem stands in for the q's; a small gap keeps it
-          // from touching the G.
+          // A small gap keeps the stem from touching the G.
           SizedBox(width: size * 0.06),
           Text(
             'Go',

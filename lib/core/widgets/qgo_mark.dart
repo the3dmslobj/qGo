@@ -2,37 +2,36 @@ import 'dart:math' as math;
 
 import 'package:flutter/widgets.dart';
 
-/// The qGo mark: a lowercase "q" drawn as a steaming canteen bowl. The bowl
-/// is the q's round body, the q's stem stands in it like a chopstick, and
-/// three wisps of steam rise above the rim.
+/// The qGo mark: a bold, geometric lowercase "q" whose stem is a pair of
+/// chopsticks crossed in a shallow X. The crossing sits behind the ring, so
+/// a narrow V shows above it and an upturned V below.
 ///
 /// One definition, used by the in-app wordmark ([QgoMark]) and by
 /// `tool/icon/render_icon_test.dart`, which paints the launcher icon and
 /// splash PNGs from it.
 ///
-/// Geometry is in "units": the bowl's radius is 1 and the rim's centre line
-/// is the origin. Like a letter, the mark sits on a baseline at y = 1 (the
-/// bowl's bottom), its x-height reaches y = -1 (the stem's top) and its
-/// stem descends to y = [QgoMarkGeometry.descender].
+/// Geometry is in "units": the ring's outer radius is 1 and its centre is
+/// the origin. Like a letter, the mark sits on a baseline at y = 1, its
+/// x-height reaches y = -1 (the chopsticks' top) and the chopsticks descend
+/// to y = [QgoMarkGeometry.descender].
 abstract final class QgoMarkGeometry {
-  /// Bowl and stem thickness.
-  static const stem = 0.46;
+  /// Ring thickness.
+  static const stroke = 0.44;
 
-  /// Bottom of the stem, below the baseline like a q's descender.
+  /// Bottom of the chopsticks, below the baseline like a q's descender.
   static const descender = 1.85;
 
-  /// Rim: across the bowl a little above its centre, so the bowl is deep
-  /// and round like a q's body, and a little wider on the left, like a lip.
-  static const rimY = -0.22;
-  static const rimLeft = -1.1;
-  static const rimHalfHeight = 0.14;
+  /// Chopsticks: x of each stick's centre line at the top and at the tip.
+  /// Mirrored, so they cross halfway down.
+  static const sticks = [(0.6, 0.9), (0.9, 0.6)];
 
-  /// Steam stroke thickness.
-  static const steam = 0.21;
+  /// Each stick's thickness at the held end (top) and at the tip.
+  static const stickTop = 0.26;
+  static const stickTip = 0.2;
 
   /// Left, right, top and bottom of the whole mark.
-  static const left = rimLeft;
-  static const right = 1.0;
+  static const left = -1.0;
+  static const right = 0.9 + stickTop / 2;
   static const top = -1.0;
   static const bottom = descender;
 
@@ -45,13 +44,36 @@ abstract final class QgoMarkGeometry {
   /// Distance from [centre] to the furthest point of the mark, for fitting
   /// it inside a circular safe zone (Android adaptive icons, splash).
   static final radius = [
-    const Offset(right, bottom),
     const Offset(right, top),
-    const Offset(left, rimY),
+    const Offset(right, bottom),
+    const Offset(left, 0),
   ].map((p) => (p - centre).distance).reduce(math.max);
 }
 
 typedef _G = QgoMarkGeometry;
+
+/// One chopstick from [topX] (held end, at the x-height) to [tipX] (tip, at
+/// the descender), tapering from [_G.stickTop] to [_G.stickTip], as three
+/// shapes: the body and two round end caps.
+List<Path> _chopstick(double topX, double tipX) {
+  const rt = _G.stickTop / 2;
+  const rb = _G.stickTip / 2;
+  // End-cap centres sit inside the mark's bounds, so the caps touch them.
+  final top = Offset(topX, _G.top + rt);
+  final tip = Offset(tipX, _G.descender - rb);
+  final d = tip - top;
+  final across = Offset(-d.dy, d.dx) / d.distance; // Unit normal.
+  return [
+    Path()
+      ..moveTo((top + across * rt).dx, (top + across * rt).dy)
+      ..lineTo((tip + across * rb).dx, (tip + across * rb).dy)
+      ..lineTo((tip - across * rb).dx, (tip - across * rb).dy)
+      ..lineTo((top - across * rt).dx, (top - across * rt).dy)
+      ..close(),
+    Path()..addOval(Rect.fromCircle(center: top, radius: rt)),
+    Path()..addOval(Rect.fromCircle(center: tip, radius: rb)),
+  ];
+}
 
 /// Paints the mark in [color], with the point [anchor] of the mark (in units)
 /// at [at] on the canvas and [unit] pixels per unit.
@@ -72,76 +94,21 @@ void paintQgoMark(
     ..color = color
     ..isAntiAlias = true;
 
-  // Bowl: the part of a circle below the rim, with a rounded rim on top.
-  final bowl = Path.combine(
-    PathOperation.intersect,
-    Path()..addOval(Rect.fromCircle(center: Offset.zero, radius: 1)),
-    Path()..addRect(const Rect.fromLTRB(-1, _G.rimY, 1, 1)),
-  );
-  final rim = Path()
-    ..addRRect(
-      RRect.fromLTRBR(
-        _G.rimLeft,
-        _G.rimY - _G.rimHalfHeight,
-        _G.right,
-        _G.rimY + _G.rimHalfHeight,
-        const Radius.circular(_G.rimHalfHeight),
-      ),
-    );
-
-  // Stem: flush with the bowl's right edge, from the x-height down through
-  // the bowl, rounded at both ends like a chopstick.
-  final stem = Path()
-    ..addRRect(
-      RRect.fromLTRBAndCorners(
-        _G.right - _G.stem,
-        _G.top,
-        _G.right,
-        _G.descender,
-        topLeft: const Radius.circular(_G.stem / 2),
-        topRight: const Radius.circular(_G.stem / 2),
-        bottomLeft: const Radius.circular(_G.stem / 2),
-        bottomRight: const Radius.circular(_G.stem / 2),
-      ),
-    );
-
   canvas.drawPath(
     Path.combine(
-      PathOperation.union,
-      Path.combine(PathOperation.union, bowl, rim),
-      stem,
+      PathOperation.difference,
+      Path()..addOval(Rect.fromCircle(center: Offset.zero, radius: 1)),
+      Path()
+        ..addOval(Rect.fromCircle(center: Offset.zero, radius: 1 - _G.stroke)),
     ),
     fill,
   );
-
-  // Steam: three gentle waves between the rim and the x-height, the middle
-  // one tallest.
-  final steam = Paint()
-    ..color = color
-    ..style = PaintingStyle.stroke
-    ..strokeWidth = _G.steam
-    ..strokeCap = StrokeCap.round
-    ..isAntiAlias = true;
-  for (final (x, top) in const [
-    (-0.58, -0.86),
-    (-0.16, -0.98),
-    (0.26, -0.86),
-  ]) {
-    const bottom = -0.52;
-    final h = bottom - top;
-    canvas.drawPath(
-      Path()
-        ..moveTo(x, bottom)
-        ..cubicTo(
-          x + 0.12,
-          bottom - h / 3,
-          x - 0.12,
-          bottom - h * 2 / 3,
-          x,
-          top,
-        ),
-      steam,
-    );
+  // Drawn piece by piece in the same colour: no need to merge the shapes
+  // (merging thin overlapping paths can drop pieces).
+  for (final (topX, tipX) in _G.sticks) {
+    for (final part in _chopstick(topX, tipX)) {
+      canvas.drawPath(part, fill);
+    }
   }
 
   canvas.restore();
@@ -164,18 +131,20 @@ class QgoMark extends LeafRenderObjectWidget {
 
   @override
   RenderObject createRenderObject(BuildContext context) =>
-      _RenderQgoMark(size, color);
+      RenderQgoMark(size, color);
 
   @override
-  void updateRenderObject(BuildContext context, _RenderQgoMark renderObject) {
+  void updateRenderObject(BuildContext context, RenderQgoMark renderObject) {
     renderObject
       ..fontSize = size
       ..color = color;
   }
 }
 
-class _RenderQgoMark extends RenderBox {
-  _RenderQgoMark(this._fontSize, this._color);
+/// Lays out and paints [QgoMark].
+class RenderQgoMark extends RenderBox {
+  /// Creates the render object for a mark matching [fontSize].
+  RenderQgoMark(this._fontSize, this._color);
 
   double _fontSize;
   set fontSize(double value) {
@@ -216,7 +185,7 @@ class _RenderQgoMark extends RenderBox {
   @override
   double computeMaxIntrinsicHeight(double width) => _natural.height;
 
-  // The baseline is the bowl's bottom (y = 1), two units below the top.
+  // The baseline is the ring's bottom (y = 1), two units below the top.
   @override
   double computeDistanceToActualBaseline(TextBaseline baseline) =>
       (1 - QgoMarkGeometry.top) * _unit;
